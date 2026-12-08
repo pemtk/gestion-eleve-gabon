@@ -18,5 +18,12 @@
   },
   "devDependencies": {
     "prettier": "^3.4.2"
+  },
+  "overrides": {
+    "esbuild": "^0.28.2",
+    "undici": "^6.29.2",
+    "@nestjs/cli": { "minimatch": "^11.0.12" },
+    "@expo/fingerprint": { "minimatch": "^11.0.12" },
+    "external-editor": { "tmp": "^0.2.7" }
   }
 }
