@@ -10,6 +10,9 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code?: string,
+    /** Corps d'erreur complet de l'API (champs additionnels comme `child` ou `attemptsLeft`). */
+    readonly details?: unknown,
   ) {
     super(message);
   }
@@ -104,6 +107,8 @@ export async function request<T>(
       Array.isArray(data?.message)
         ? data.message.join(' · ')
         : (data?.message ?? 'Une erreur est survenue.'),
+      typeof data?.code === 'string' ? data.code : undefined,
+      data,
     );
   return data as T;
 }

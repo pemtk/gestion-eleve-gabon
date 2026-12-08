@@ -43,17 +43,22 @@ export function NewTaskScreen() {
   const publish = async () => {
     if (!title.trim()) return setError('Le titre est obligatoire.');
     try {
-      await send('POST', '/me/teacher/tasks', {
-        classId: current.id,
-        subject: current.subject,
-        type,
-        title,
-        description: desc,
-        due,
-        estimateMinutes: est ? Number(est) : undefined,
-        requirePhoto: photo,
-        graded: type === 'Devoir' && graded,
-      });
+      await send(
+        'POST',
+        '/me/teacher/tasks',
+        {
+          classId: current.id,
+          subject: current.subject,
+          type,
+          title,
+          description: desc,
+          due,
+          estimateMinutes: est ? Number(est) : undefined,
+          requirePhoto: photo,
+          graded: type === 'Devoir' && graded,
+        },
+        `${type} « ${title.trim()} » · ${current.name}`,
+      );
       router.replace('/prof');
     } catch (e) {
       setError(errorMessage(e, 'Publication impossible.'));

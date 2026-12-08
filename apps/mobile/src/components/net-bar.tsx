@@ -1,12 +1,14 @@
+import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { C } from '@/theme';
 import { useSession } from '@/lib/session';
 import { B } from './ui';
 import { Icon } from './icon';
 
-/** Indicateur réseau et file d'attente : le hors-ligne se voit toujours (bandeau + compteur « en attente »). */
+/** Indicateur réseau et file d'attente : le hors-ligne et les échecs de synchronisation se voient toujours. */
 export function NetBar() {
-  const { offline, setOffline, pending } = useSession();
+  const { offline, setOffline, pending, failed } = useSession();
+  const router = useRouter();
   return (
     <View style={{ backgroundColor: C.bg }}>
       <View
@@ -34,6 +36,35 @@ export function NetBar() {
           </B>
         </Pressable>
       </View>
+      {failed.length > 0 && (
+        <Pressable
+          onPress={() => router.push('/file-attente')}
+          accessibilityRole="button"
+          accessibilityLabel="Voir les actions en échec de synchronisation"
+          style={{
+            marginHorizontal: 14,
+            marginBottom: 6,
+            padding: 10,
+            borderRadius: 7,
+            backgroundColor: C.a[200],
+            borderWidth: 1,
+            borderColor: C.a[400],
+            flexDirection: 'row',
+            gap: 10,
+            alignItems: 'center',
+          }}
+        >
+          <Icon name="triangle-alert" size={17} color={C.a[900]} />
+          <B size={12.5} color={C.a[900]} style={{ flex: 1 }}>
+            {failed.length > 1
+              ? `${failed.length} actions n’ont pas pu être synchronisées.`
+              : 'Une action n’a pas pu être synchronisée.'}
+          </B>
+          <B size={12.5} semi color={C.a[900]}>
+            Régler
+          </B>
+        </Pressable>
+      )}
       {(offline || pending > 0) && (
         <View
           accessibilityLiveRegion="polite"

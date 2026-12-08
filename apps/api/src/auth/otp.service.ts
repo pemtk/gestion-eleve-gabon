@@ -39,17 +39,25 @@ export class OtpService {
       .from(otpCodes)
       .where(eq(otpCodes.phone, phone));
     if (!otp || otp.expiresAt.getTime() < Date.now())
-      throw new UnauthorizedException('Code expiré. Demandez-en un nouveau.');
+      throw new UnauthorizedException({
+        code: 'otp_expired',
+        message: 'Code expiré. Demandez-en un nouveau.',
+      });
     if (otp.attempts >= MAX_ATTEMPTS)
-      throw new UnauthorizedException(
-        'Trop d’essais. Demandez un nouveau code.',
-      );
+      throw new UnauthorizedException({
+        code: 'otp_locked',
+        message: 'Trop d’essais. Demandez un nouveau code.',
+      });
     if (otp.code !== code) {
       await this.db
         .update(otpCodes)
         .set({ attempts: otp.attempts + 1 })
         .where(eq(otpCodes.phone, phone));
-      throw new UnauthorizedException('Code incorrect.');
+      throw new UnauthorizedException({
+        code: 'otp_wrong',
+        message: 'Code incorrect.',
+        attemptsLeft: MAX_ATTEMPTS - otp.attempts - 1,
+      });
     }
     await this.db.delete(otpCodes).where(eq(otpCodes.phone, phone));
   }

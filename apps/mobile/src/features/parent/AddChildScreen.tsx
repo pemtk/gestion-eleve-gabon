@@ -6,6 +6,19 @@ import { Avatar, B, Btn, H, Header, Muted, Screen, Seg, Chips } from '@/componen
 import { api, ApiError } from '@/lib/api';
 import { C, F, R } from '@/theme';
 
+const RELATIONS = ['père', 'mère', 'tuteur', 'tutrice'] as const;
+
+type LinkResult =
+  | { kind: 'active' | 'pending'; child: { name: string; className: string }; note: string }
+  | { kind: 'conflict'; child: { name: string; className: string }; note: string };
+
+const ICONS = { active: 'circle-check', pending: 'hourglass', conflict: 'user-x' } as const;
+const TITLES = {
+  active: 'Rattachement actif',
+  pending: 'En attente de validation',
+  conflict: 'Déjà rattaché à votre compte',
+} as const;
+
 /** Rattacher un enfant avec le code d'invitation fourni par l'école. */
 export function AddChildScreen() {
   const router = useRouter();
@@ -13,24 +26,34 @@ export function AddChildScreen() {
   const [code, setCode] = useState('');
   const [rel, setRel] = useState<(typeof RELATIONS)[number] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{
-    status: 'active' | 'pending';
-    child: { name: string; className: string };
-    note: string;
-  } | null>(null);
+  const [done, setDone] = useState<LinkResult | null>(null);
   const ready = rel && (mode === 'qr' || code.length === 6);
   const submit = async () => {
     try {
       setError(null);
-      setDone(
-        await api.post('/me/parent/children/link', {
-          mode,
-          code: mode === 'code' ? code : undefined,
-          relation: rel,
-        }),
-      );
+      const res = await api.post<{
+        status: 'active' | 'pending';
+        child: { name: string; className: string };
+        note: string;
+      }>('/me/parent/children/link', {
+        mode,
+        code: mode === 'code' ? code : undefined,
+        relation: rel,
+      });
+      setDone({ kind: res.status, child: res.child, note: res.note });
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Rattachement impossible.');
+      if (e instanceof ApiError && e.code === 'already_linked') {
+        const d = e.details as { child?: { name: string; className: string } } | undefined;
+        setDone({
+          kind: 'conflict',
+          child: d?.child ?? { name: 'Cet enfant', className: '' },
+          note: 'Il figure déjà dans votre liste d’enfants : aucun nouveau rattachement n’est nécessaire.',
+        });
+      } else {
+        setError(
+          e instanceof ApiError ? e.message : 'Rattachement impossible. Vérifiez le réseau.',
+        );
+      }
     }
   };
   return (
@@ -48,20 +71,16 @@ export function AddChildScreen() {
           <H size={26} semi>
             {done.child.name}
           </H>
-          <Muted>{done.child.className}</Muted>
+          {!!done.child.className && <Muted>{done.child.className}</Muted>}
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-            <Icon
-              name={done.status === 'active' ? 'circle-check' : 'hourglass'}
-              size={18}
-              color={C.a[800]}
-            />
+            <Icon name={ICONS[done.kind]} size={18} color={C.a[800]} />
             <B color={C.a[800]} semi>
-              {done.status === 'active' ? 'Rattachement actif' : 'En attente de validation'}
+              {TITLES[done.kind]}
             </B>
           </View>
           <Muted style={{ textAlign: 'center' }}>{done.note}</Muted>
           <Btn
-            label="Retour à l’accueil"
+            label={done.kind === 'conflict' ? 'Voir mes enfants' : 'Retour à l’accueil'}
             onPress={() => router.replace('/parent')}
             style={{ marginTop: 10 }}
           />
@@ -91,7 +110,7 @@ export function AddChildScreen() {
                   minHeight: 64,
                   textAlign: 'center',
                   borderWidth: 1,
-                  borderColor: C.divider,
+                  borderColor: error ? C.a[700] : C.divider,
                   borderRadius: R.lg,
                   fontFamily: F.heading,
                   fontSize: 36,
@@ -126,12 +145,28 @@ export function AddChildScreen() {
               onChange={setRel}
             />
           </View>
-          {error && <B color={C.a[800]}>{error}</B>}
+          {error && (
+            <View
+              accessibilityRole="alert"
+              style={{
+                flexDirection: 'row',
+                gap: 8,
+                padding: 12,
+                borderRadius: R.lg,
+                backgroundColor: C.a[100],
+                borderWidth: 1,
+                borderColor: C.a[300],
+              }}
+            >
+              <Icon name="circle-alert" size={17} color={C.a[800]} />
+              <B size={13.5} color={C.a[800]} style={{ flex: 1 }}>
+                {error}
+              </B>
+            </View>
+          )}
           <Btn label="Rattacher mon enfant" onPress={submit} disabled={!ready} />
         </>
       )}
     </Screen>
   );
 }
-
-const RELATIONS = ['père', 'mère', 'tuteur', 'tutrice'] as const;

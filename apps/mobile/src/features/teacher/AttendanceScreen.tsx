@@ -53,11 +53,16 @@ export function AttendanceScreen() {
       justification: r.status !== 'P' && justOf(r) !== 'Non justifié' ? justOf(r) : undefined,
     }));
     try {
-      const res = await send('POST', '/me/teacher/attendance', {
-        classId: current.id,
-        date: day,
-        entries,
-      });
+      const res = await send(
+        'POST',
+        '/me/teacher/attendance',
+        {
+          classId: current.id,
+          date: day,
+          entries,
+        },
+        `Appel du ${day} · ${current.name}`,
+      );
       setSaved(
         res.queued
           ? 'Appel gardé sur le téléphone. Il partira dès le retour du réseau.'

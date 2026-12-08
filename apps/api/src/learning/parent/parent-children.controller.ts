@@ -190,18 +190,22 @@ export class ParentChildrenController {
       .innerJoin(classes, eq(classes.id, students.classId))
       .where(eq(students.code, body.code));
     if (!row)
-      throw new NotFoundException(
-        'Ce code ne correspond à aucun élève. Vérifiez la fiche remise par l’école.',
-      );
+      throw new NotFoundException({
+        code: 'link_code_invalid',
+        message:
+          'Ce code ne correspond à aucun élève. Vérifiez la fiche remise par l’école.',
+      });
     const child = `${row.s.firstName} ${row.s.lastName}`;
     const existing = await this.db
       .select()
       .from(studentParents)
       .where(eq(studentParents.studentId, row.s.id));
     if (existing.some((p) => p.parentUserId === user.sub))
-      throw new ConflictException(
-        'Cet enfant est déjà rattaché à votre compte.',
-      );
+      throw new ConflictException({
+        code: 'already_linked',
+        message: 'Cet enfant est déjà rattaché à votre compte.',
+        child: { name: child, className: row.className },
+      });
     if (existing.length >= 2) {
       await this.db.insert(linkRequests).values({
         id: randomUUID(),
@@ -216,7 +220,7 @@ export class ParentChildrenController {
       return {
         status: 'pending' as const,
         child: { name: child, className: row.className },
-        note: 'L’école doit valider votre demande.',
+        note: 'Code déjà utilisé deux fois : l’école confirme le lien sous 48 h. Vous serez prévenu par SMS.',
       };
     }
     await this.db.insert(studentParents).values({
