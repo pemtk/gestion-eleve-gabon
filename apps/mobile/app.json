@@ -42,6 +42,12 @@
         {
           "photosPermission": "Choisir une photo de votre cahier ou de votre profil."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lire le QR code de rattachement remis par l’école."
+        }
       ]
     ],
     "experiments": {

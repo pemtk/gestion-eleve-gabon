@@ -1,10 +1,11 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Avatar, B, Btn, H, Header, Muted, Screen, Seg, Chips } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { C, F, R } from '@/theme';
+import { QrScanner } from './components/QrScanner';
 
 const RELATIONS = ['père', 'mère', 'tuteur', 'tutrice'] as const;
 
@@ -22,12 +23,13 @@ const TITLES = {
 /** Rattacher un enfant avec le code d'invitation fourni par l'école. */
 export function AddChildScreen() {
   const router = useRouter();
-  const [mode, setMode] = useState<'code' | 'qr'>('code');
-  const [code, setCode] = useState('');
+  const { code: linked } = useLocalSearchParams<{ code?: string }>();
+  const [mode, setMode] = useState<'code' | 'qr'>(linked ? 'qr' : 'code');
+  const [code, setCode] = useState(linked && /^\d{6}$/.test(linked) ? linked : '');
   const [rel, setRel] = useState<(typeof RELATIONS)[number] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<LinkResult | null>(null);
-  const ready = rel && (mode === 'qr' || code.length === 6);
+  const ready = !!rel && code.length === 6;
   const submit = async () => {
     try {
       setError(null);
@@ -37,7 +39,7 @@ export function AddChildScreen() {
         note: string;
       }>('/me/parent/children/link', {
         mode,
-        code: mode === 'code' ? code : undefined,
+        code,
         relation: rel,
       });
       setDone({ kind: res.status, child: res.child, note: res.note });
@@ -121,20 +123,39 @@ export function AddChildScreen() {
               <Muted size={12.5}>Le code figure sur la fiche remise par l’école.</Muted>
             </View>
           ) : (
-            <View
-              style={{
-                height: 200,
-                borderRadius: R.lg,
-                borderWidth: 1.5,
-                borderStyle: 'dashed',
-                borderColor: C.a[400],
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
-            >
-              <Icon name="scan-line" size={44} color={C.a[700]} />
-              <Muted>caméra · visez le QR code</Muted>
+            <View style={{ gap: 8 }}>
+              <QrScanner
+                onCode={(c) => {
+                  setCode(c);
+                  setError(null);
+                }}
+                onInvalid={() =>
+                  setError('Ce QR code ne vient pas de l’école. Visez la fiche de rattachement.')
+                }
+              />
+              {code.length === 6 ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: 8,
+                    alignItems: 'center',
+                    padding: 10,
+                    borderRadius: R.lg,
+                    borderWidth: 1,
+                    borderColor: C.a[300],
+                    backgroundColor: C.a[100],
+                  }}
+                >
+                  <Icon name="circle-check" size={17} color={C.a[800]} />
+                  <B size={13.5} color={C.a[800]}>
+                    QR lu · code {code}
+                  </B>
+                </View>
+              ) : (
+                <Muted size={12.5}>
+                  Visez le QR code figurant sur la fiche remise par l’école.
+                </Muted>
+              )}
             </View>
           )}
           <View style={{ gap: 8 }}>
