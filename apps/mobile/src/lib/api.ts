@@ -117,6 +117,6 @@ export const api = {
   get: <T>(p: string) => request<T>('GET', p),
   post: <T>(p: string, b?: unknown, h?: Record<string, string>) => request<T>('POST', p, b, h),
   put: <T>(p: string, b?: unknown) => request<T>('PUT', p, b),
-  del: <T>(p: string) => request<T>('DELETE', p),
+  del: <T>(p: string, b?: unknown) => request<T>('DELETE', p, b),
   upload: <T>(p: string, form: FormData) => request<T>('POST', p, form),
 };

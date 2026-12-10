@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import type { Role, SessionUser } from '@sge/shared';
 import { api, ApiError, getRefreshToken, NetworkError, onSession, request, setTokens } from './api';
 import { local, secure } from './storage';
+import { registerPush, unregisterPush } from './push';
 
 export interface QueuedAction {
   id: string;
@@ -100,6 +101,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         if (t && r && u) {
           setTokens(t, r);
           setUser(JSON.parse(u));
+          void registerPush();
         }
         if (q) {
           queueRef.current = JSON.parse(q);
@@ -118,6 +120,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(async (token: string, refresh: string, u: SessionUser) => {
     setTokens(token, refresh);
     setUser(u);
+    void registerPush();
     await Promise.all([
       secure.set('sge.token', token),
       secure.set('sge.refresh', refresh),
@@ -139,6 +142,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   /** Déconnexion volontaire : le jeton de renouvellement est révoqué côté serveur (au mieux : sans réseau, il expirera seul). */
   const signOut = useCallback(async () => {
     const refresh = getRefreshToken();
+    await unregisterPush();
     if (refresh) await api.post('/auth/logout', { refreshToken: refresh }).catch(() => undefined);
     await clear();
   }, [clear]);

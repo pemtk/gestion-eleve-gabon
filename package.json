@@ -2,8 +2,13 @@
   "name": "suivi-gestion-eleves",
   "private": true,
   "description": "Plateforme de suivi et de gestion des élèves (Gabon) : API NestJS, espace web React Router, application mobile Expo.",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build:packages": "npm run build -w @sge/design-tokens -w @sge/shared",
     "dev:api": "npm run start:dev -w @sge/api",
@@ -22,8 +27,14 @@
   "overrides": {
     "esbuild": "^0.28.2",
     "undici": "^6.29.2",
-    "@nestjs/cli": { "minimatch": "^11.0.12" },
-    "@expo/fingerprint": { "minimatch": "^11.0.12" },
-    "external-editor": { "tmp": "^0.2.7" }
+    "@nestjs/cli": {
+      "minimatch": "^11.0.12"
+    },
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.12"
+    },
+    "external-editor": {
+      "tmp": "^0.2.7"
+    }
   }
 }

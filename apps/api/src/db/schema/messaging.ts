@@ -110,3 +110,45 @@ export const notificationReads = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.notificationId] })],
 );
+
+/* --------------------------- Notifications réelles --------------------------- */
+/**
+ * Une notification destinée à un utilisateur (élève, parent ou enseignant), créée par un événement
+ * métier (absence, note publiée, tâche à échéance, inactivité…). `dedupe` garantit qu'un même
+ * événement ne notifie pas deux fois la même personne.
+ */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    icon: text('icon').notNull(),
+    text: text('text').notNull(),
+    /** Cible in-app (chemin de l'écran à ouvrir), vide si aucune. */
+    target: text('target').notNull().default(''),
+    /** Clé métier d'unicité (ex. a3:{studentId}:{date}) : une seule notification par événement. */
+    dedupe: text('dedupe').unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('notifications_user_idx').on(t.userId, t.createdAt)],
+);
+
+/** Jetons Expo Push d'un utilisateur (un par appareil connecté). */
+export const pushTokens = pgTable(
+  'push_tokens',
+  {
+    token: text('token').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    platform: text('platform').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('push_tokens_user_idx').on(t.userId)],
+);

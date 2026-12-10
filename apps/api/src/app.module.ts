@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
+import { ScheduleModule } from '@nestjs/schedule';
 import { IndicatorsService } from './indicators/indicators.service.js';
 import {
   FilesController,
@@ -69,7 +70,11 @@ import { AuthService } from './auth/authentication.service.js';
 import { ConversationsController } from './messaging/conversations.controller.js';
 import { NavController } from './nav/nav.controller.js';
 import { NavService } from './nav/nav.service.js';
-import { MessagingController } from './messaging/messaging.controller.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
+import { PushTokensController } from './notifications/push-tokens.controller.js';
+import { PushService } from './notifications/push.service.js';
+import { AlertsScheduler } from './notifications/alerts.scheduler.js';
 import { PartnerController } from './partner/partner.controller.js';
 import { PartnerService } from './partner/partner.service.js';
 import { CasesService } from './school/cases.service.js';
@@ -89,6 +94,7 @@ export function jwtSecret(): string {
 @Module({
   imports: [
     DbModule,
+    ScheduleModule.forRoot(),
     JwtModule.register({
       global: true,
       secret: jwtSecret(),
@@ -120,7 +126,8 @@ export function jwtSecret(): string {
     TeacherReportsController,
     TeacherAnnouncementsController,
     AccountController,
-    MessagingController,
+    NotificationsController,
+    PushTokensController,
     ConversationsController,
     NavController,
     AgentController,
@@ -152,6 +159,9 @@ export function jwtSecret(): string {
     AuditService,
     FilesService,
     TeacherRosterService,
+    NotificationsService,
+    PushService,
+    AlertsScheduler,
     StudentEnrollmentService,
     ParentChildrenService,
     ConversationGroupsService,

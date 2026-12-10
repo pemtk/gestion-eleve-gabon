@@ -5,7 +5,7 @@ import {
   Inject,
   Post,
 } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { gradeInputSchema } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -16,7 +16,13 @@ import {
   type AuthUser,
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { evaluations, grades } from '../../db/schema.js';
+import {
+  evaluations,
+  grades,
+  studentParents,
+  students,
+} from '../../db/schema.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import { assertTeaches } from '../context.js';
 import { todayIso } from './teacher.shared.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
@@ -28,6 +34,7 @@ export class TeacherGradesController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly roster: TeacherRosterService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -50,7 +57,8 @@ export class TeacherGradesController {
       throw new BadRequestException(
         'Une note concerne un élève qui n’est pas dans cette classe.',
       );
-    return this.db.transaction(async (tx) => {
+    let inserted: { id: number; studentId: string }[] = [];
+    const summary = await this.db.transaction(async (tx) => {
       await tx
         .insert(evaluations)
         .values({
@@ -76,7 +84,7 @@ export class TeacherGradesController {
             eq(evaluations.label, body.label),
           ),
         );
-      const inserted = await tx
+      inserted = await tx
         .insert(grades)
         .values(
           body.entries.map((e) => ({
@@ -87,7 +95,7 @@ export class TeacherGradesController {
           })),
         )
         .onConflictDoNothing()
-        .returning({ id: grades.id });
+        .returning({ id: grades.id, studentId: grades.studentId });
       return {
         evaluationId: ev!.id,
         published: inserted.length,
@@ -95,5 +103,39 @@ export class TeacherGradesController {
         notified: inserted.length,
       };
     });
+    // §5.4 — une note publiée prévient l'élève et ses parents (une fois par note).
+    if (inserted.length) {
+      const ids = inserted.map((g) => g.studentId);
+      const rows = await this.db
+        .select()
+        .from(students)
+        .where(inArray(students.id, ids));
+      const links = await this.db
+        .select()
+        .from(studentParents)
+        .where(inArray(studentParents.studentId, ids));
+      for (const g of inserted) {
+        const s = rows.find((r) => r.id === g.studentId);
+        if (!s) continue;
+        const text = `Nouvelle note : ${body.subject}, publiée (${body.label}).`;
+        await this.notifications.notify([s.userId], {
+          icon: 'award',
+          text,
+          target: '/resultats',
+          dedupe: `a4:${g.id}:eleve`,
+        });
+        await this.notifications.notify(
+          links.filter((l) => l.studentId === s.id).map((l) => l.parentUserId),
+          {
+            icon: 'award',
+            text: `Nouvelle note pour ${s.firstName} : ${body.subject} (${body.label}).`,
+            target: '/activite',
+            pref: 'a4',
+            dedupe: `a4:${g.id}`,
+          },
+        );
+      }
+    }
+    return summary;
   }
 }

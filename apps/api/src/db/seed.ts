@@ -18,6 +18,7 @@ import {
   DEMO_PASSWORD,
   DEMO_USERS,
   LINK_REQUESTS,
+  NOTIFICATIONS,
   ORGANIZATIONS,
   REWARDS,
   SCHOOL_YEAR,
@@ -61,7 +62,9 @@ const TABLES = [
   t.conversationMembers,
   t.conversationReads,
   t.conversationMessages,
+  t.notifications,
   t.notificationReads,
+  t.pushTokens,
   t.organizations,
   t.orgSubscriptions,
   t.institutionalUsers,
@@ -769,6 +772,36 @@ export async function seedDemo(
         text: v.text,
       })),
     );
+    // Notifications de démonstration : les trois comptes mobiles reçoivent leurs exemples (§3.2).
+    const now = Date.now();
+    const notifAt = (w: string) => {
+      const min = /(\d+)\s*min/.exec(w);
+      if (min) return now - Number(min[1]) * 60_000;
+      const hour = /(\d+)\s*h\b/.exec(w);
+      if (hour) return now - Number(hour[1]) * 3_600_000;
+      if (/hier/i.test(w)) return now - 86_400_000;
+      const clock = /^(\d{1,2}):(\d{2})$/.exec(w);
+      if (clock)
+        return new Date().setHours(Number(clock[1]), Number(clock[2]), 0, 0);
+      return now - 7_200_000;
+    };
+    const demoUsers = {
+      eleve: STUDENT_ID,
+      parent: PARENT_ID,
+      enseignant: TEACHER_ID,
+    };
+    for (const [role, userId] of Object.entries(demoUsers)) {
+      for (const n of NOTIFICATIONS[role as keyof typeof demoUsers]) {
+        await tx.insert(t.notifications).values({
+          id: `demo-${role}-${n.id}`,
+          userId,
+          icon: n.icon,
+          text: n.text,
+          target: n.target,
+          createdAt: new Date(notifAt(n.when)),
+        });
+      }
+    }
   });
 
   return true;

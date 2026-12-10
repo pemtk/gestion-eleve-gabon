@@ -17,7 +17,8 @@ import {
   type AuthUser,
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { attendanceRecords } from '../../db/schema.js';
+import { attendanceRecords, studentParents } from '../../db/schema.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import { assertTeaches } from '../context.js';
 import { todayIso } from './teacher.shared.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
@@ -29,6 +30,7 @@ export class TeacherAttendanceController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly roster: TeacherRosterService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Appel d'un jour : un élève sans ligne est « présent » par défaut. */
@@ -71,9 +73,8 @@ export class TeacherAttendanceController {
   ) {
     const sid = schoolOf(user);
     await assertTeaches(this.db, user, body.classId);
-    const ids = new Set(
-      (await this.roster.roster(sid, body.classId)).map((s) => s.id),
-    );
+    const roster = await this.roster.roster(sid, body.classId);
+    const ids = new Set(roster.map((s) => s.id));
     if (body.entries.some((e) => !ids.has(e.studentId)))
       throw new BadRequestException(
         'Un élève de l’appel n’appartient pas à cette classe.',
@@ -104,6 +105,24 @@ export class TeacherAttendanceController {
             takenBy: sql`excluded.taken_by`,
           },
         });
+    }
+    // §5.4 — absence ou retard : les parents rattachés sont prévenus (une fois par jour et élève).
+    for (const e of body.entries.filter((x) => x.status !== 'P')) {
+      const s = roster.find((r) => r.id === e.studentId);
+      if (!s) continue;
+      const parents = (
+        await this.db
+          .select({ parentUserId: studentParents.parentUserId })
+          .from(studentParents)
+          .where(eq(studentParents.studentId, e.studentId))
+      ).map((r) => r.parentUserId);
+      await this.notifications.notify(parents, {
+        icon: 'user-x',
+        text: `${s.firstName} a été signalé${e.status === 'R' ? ' en retard' : ' absent'} le ${body.date}.`,
+        target: '/activite',
+        pref: 'a3',
+        dedupe: `a3:${e.studentId}:${body.date}`,
+      });
     }
     return {
       saved: body.entries.length,

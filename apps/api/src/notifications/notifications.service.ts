@@ -1,0 +1,76 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, eq, inArray } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { DB, type Db } from '../db/db.module.js';
+import { alertPrefs, notifications } from '../db/schema.js';
+import { PushService } from './push.service.js';
+
+/** Préférences d'alerte du parent (§5.4) : a1 échéance 24 h, a2 inactivité 3 j, a3 absence, a4 note. */
+export type AlertPref = 'a1' | 'a2' | 'a3' | 'a4';
+
+export interface Notice {
+  icon: string;
+  text: string;
+  /** Chemin in-app ouvert au toucher (écran de détail), vide si aucun. */
+  target?: string;
+  /** Préférence associée : les destinataires qui l'ont désactivée ne sont pas notifiés. */
+  pref?: AlertPref;
+  /** Clé d'unicité métier : le même événement ne notifie pas deux fois la même personne. */
+  dedupe?: string;
+}
+
+/** Brique centrale : crée les notifications in-app et déclenche le push correspondant. */
+@Injectable()
+export class NotificationsService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly push: PushService,
+  ) {}
+
+  /** Notifie chaque destinataire (dédoublonné, préférences respectées, un seul tir par `dedupe`). */
+  async notify(userIds: (string | null | undefined)[], notice: Notice) {
+    let ids = [...new Set(userIds.filter((x): x is string => !!x))];
+    if (!ids.length) return;
+    if (notice.pref) {
+      const off = new Set(
+        (
+          await this.db
+            .select({ userId: alertPrefs.userId })
+            .from(alertPrefs)
+            .where(
+              and(
+                inArray(alertPrefs.userId, ids),
+                eq(alertPrefs.id, notice.pref),
+                eq(alertPrefs.on, false),
+              ),
+            )
+        ).map((r) => r.userId),
+      );
+      ids = ids.filter((id) => !off.has(id));
+      if (!ids.length) return;
+    }
+    const inserted = await this.db
+      .insert(notifications)
+      .values(
+        ids.map((userId) => ({
+          id: randomUUID(),
+          userId,
+          icon: notice.icon,
+          text: notice.text,
+          target: notice.target ?? '',
+          dedupe: notice.dedupe ? `${notice.dedupe}:${userId}` : null,
+        })),
+      )
+      .onConflictDoNothing()
+      .returning({ userId: notifications.userId });
+    const reached = inserted.map((r) => r.userId);
+    if (reached.length)
+      await this.push
+        .sendToUsers(reached, {
+          title: 'Suivi et Gestion des Élèves',
+          body: notice.text,
+          data: notice.target ? { target: notice.target } : undefined,
+        })
+        .catch(() => undefined);
+  }
+}

@@ -48,7 +48,8 @@
         {
           "cameraPermission": "Lire le QR code de rattachement remis par l’école."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": false
