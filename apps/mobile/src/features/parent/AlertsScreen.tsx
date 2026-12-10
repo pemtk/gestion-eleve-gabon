@@ -1,12 +1,13 @@
 import { View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { B, Card, H, Hairline, Loading, Muted, Screen, Toggle } from '@/components/ui';
-import { api } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
+import { useSession } from '@/lib/session';
 import { C } from '@/theme';
 
 /** Alertes du parent (absences, retards, notes) et leurs réglages. */
 export function AlertsScreen() {
+  const { send } = useSession();
   const { data, error, setData } = useApi<{
     alerts: { icon: string; text: string; when: string; hot: boolean }[];
     prefs: { id: string; label: string; on: boolean }[];
@@ -15,10 +16,16 @@ export function AlertsScreen() {
   const toggle = async (id: string) => {
     const prefs = data.prefs.map((p) => (p.id === id ? { ...p, on: !p.on } : p));
     setData({ ...data, prefs });
-    await api.put(
-      '/me/parent/alert-prefs',
-      prefs.map(({ id, on }) => ({ id, on })),
-    );
+    try {
+      await send(
+        'PUT',
+        '/me/parent/alert-prefs',
+        prefs.map(({ id, on }) => ({ id, on })),
+        'Réglages des alertes',
+      );
+    } catch {
+      setData(data);
+    }
   };
   return (
     <Screen gap={18}>

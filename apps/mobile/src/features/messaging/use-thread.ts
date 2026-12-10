@@ -54,7 +54,12 @@ export function useThread(id: string) {
       pending: true,
     };
     try {
-      const res = await send<Message>('POST', `/threads/${id}/messages`, { ...outgoing, clientId });
+      const res = await send<Message>(
+        'POST',
+        `/threads/${id}/messages`,
+        { ...outgoing, clientId },
+        `Message · ${summary?.name ?? 'conversation'}`,
+      );
       const shown = res.queued || !res.data ? pending : res.data;
       setMessages((current) => mergeMessages(current ?? [], [shown]));
       if (res.data?.seq) lastSeq.current = Math.max(lastSeq.current, res.data.seq);

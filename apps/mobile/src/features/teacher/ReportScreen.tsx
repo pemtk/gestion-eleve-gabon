@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Avatar, B, Btn, Card, Field, H, Header, Muted, Screen } from '@/components/ui';
-import { api } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { C, R } from '@/theme';
 import { errorMessage } from './format';
 import { ErrorNote, SuccessNote } from './components/Notices';
@@ -11,6 +11,7 @@ import { ErrorNote, SuccessNote } from './components/Notices';
 /** Signaler une difficulté ou un fait de vie scolaire concernant un élève (§6.7). */
 export function ReportScreen() {
   const router = useRouter();
+  const { send } = useSession();
   const { student, studentId } = useLocalSearchParams<{ student?: string; studentId?: string }>();
   const [kind, setKind] = useState<'conduite' | 'confidentiel' | null>(null);
   const [text, setText] = useState('');
@@ -19,11 +20,18 @@ export function ReportScreen() {
   const name = student ?? 'Élève';
   const submit = async () => {
     try {
-      await api.post('/me/teacher/reports', { studentId, kind, description: text });
+      const res = await send(
+        'POST',
+        '/me/teacher/reports',
+        { studentId, kind, description: text },
+        `Signalement ${kind ?? ''} · ${name}`,
+      );
       setSent(
-        kind === 'confidentiel'
-          ? 'Signalement envoyé. Le référent est prévenu, sans le détail.'
-          : 'Signalement envoyé à l’école.',
+        res.queued
+          ? 'Signalement gardé sur le téléphone ; il partira au retour du réseau.'
+          : kind === 'confidentiel'
+            ? 'Signalement envoyé. Le référent est prévenu, sans le détail.'
+            : 'Signalement envoyé à l’école.',
       );
     } catch (e) {
       setError(errorMessage(e, 'Envoi impossible.'));

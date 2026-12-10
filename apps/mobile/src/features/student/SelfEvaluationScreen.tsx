@@ -34,11 +34,16 @@ export function SelfEvaluationScreen() {
         streak: number;
         message: string;
         newBadges: { id: string; label: string }[];
-      }>('POST', `/me/student/tasks/${id}/complete`, {
-        evaluation: choice,
-        proofFileId,
-        seconds: Number(sec),
-      });
+      }>(
+        'POST',
+        `/me/student/tasks/${id}/complete`,
+        {
+          evaluation: choice,
+          proofFileId,
+          seconds: Number(sec),
+        },
+        `Tâche « ${title ?? 'sans titre'} » terminée`,
+      );
       router.replace({
         pathname: '/eleve/bravo',
         params: {

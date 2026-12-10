@@ -30,6 +30,7 @@ export function AnnouncementScreen() {
         'POST',
         '/me/teacher/announcements',
         { classId: current.id, message },
+        `Annonce · ${current.name}`,
       );
       setSent(
         r.queued

@@ -52,6 +52,7 @@ export function GradesScreen() {
           coefficient: Number(coef),
           entries,
         },
+        `Notes « ${label.trim()} » · ${current.name}`,
       );
       const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
       const published = res.data?.published ?? entries.length;

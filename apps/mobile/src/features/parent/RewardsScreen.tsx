@@ -4,8 +4,8 @@ import { TextInput, View } from 'react-native';
 import { formatInt } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { B, Bar, Btn, Card, H, Header, Loading, Muted, Num, Screen, Chips } from '@/components/ui';
-import { api } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
+import { useSession } from '@/lib/session';
 import { C, F, R } from '@/theme';
 
 /** Récompenses fixées par le parent, avec le seuil de points à atteindre (§5.6). */
@@ -16,13 +16,31 @@ export function RewardsScreen() {
     points: number;
     rewards: { id: string; label: string; threshold: number; reached: boolean; left: number }[];
   }>(kid ? `/me/parent/rewards/${kid}` : '/me/parent/rewards');
+  const { send } = useSession();
   const [label, setLabel] = useState('');
   const [threshold, setThreshold] = useState<string | null>('2000');
+  const [note, setNote] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   if (!data) return <Loading error={error} />;
   const add = async () => {
-    await api.post('/me/parent/rewards', { label, threshold: Number(threshold) });
-    setLabel('');
-    void reload();
+    try {
+      const res = await send(
+        'POST',
+        '/me/parent/rewards',
+        { label: label.trim(), threshold: Number(threshold) },
+        `Récompense « ${label.trim()} »${data.child ? ` · ${data.child}` : ''}`,
+      );
+      setProblem(null);
+      setNote(
+        res.queued
+          ? 'Récompense gardée sur le téléphone ; elle apparaîtra au retour du réseau.'
+          : null,
+      );
+      setLabel('');
+      if (!res.queued) void reload();
+    } catch {
+      setProblem('Ajout impossible pour le moment.');
+    }
   };
   return (
     <Screen gap={16}>
@@ -85,6 +103,22 @@ export function RewardsScreen() {
           onChange={setThreshold}
         />
         <Btn icon="plus" label="Ajouter" onPress={add} disabled={!label.trim()} />
+        {note && (
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Icon name="clock" size={15} color={C.a[800]} />
+            <B size={13} color={C.a[800]} style={{ flex: 1 }}>
+              {note}
+            </B>
+          </View>
+        )}
+        {problem && (
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Icon name="circle-alert" size={15} color={C.a[800]} />
+            <B size={13} color={C.a[800]} style={{ flex: 1 }}>
+              {problem}
+            </B>
+          </View>
+        )}
         <Muted size={12.5}>
           C’est vous qui offrez la récompense. L’application vous prévient quand le seuil est
           atteint.

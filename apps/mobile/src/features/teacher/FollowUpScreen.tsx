@@ -16,8 +16,8 @@ import {
   Screen,
   Seg,
 } from '@/components/ui';
-import { api } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
+import { useSession } from '@/lib/session';
 import { C } from '@/theme';
 import { errorMessage } from './format';
 import { ErrorNote, SuccessNote } from './components/Notices';
@@ -25,6 +25,7 @@ import { ErrorNote, SuccessNote } from './components/Notices';
 /** Suivi d'une tâche : qui l'a faite, qui a des doutes, invalider ou signaler. */
 export function FollowUpScreen() {
   const router = useRouter();
+  const { send } = useSession();
   const { task } = useLocalSearchParams<{ task?: string }>();
   const list = useApi<{ id: string }[]>('/me/teacher/tasks');
   const id = task ?? list.data?.[0]?.id ?? null;
@@ -56,9 +57,20 @@ export function FollowUpScreen() {
   const invalidate = async (r: StudentFollowUp) => {
     setProblem(null);
     try {
-      await api.post(`/me/teacher/tasks/${data.task.id}/invalidate/${r.studentId}`);
-      setNote(`Tâche renvoyée à ${r.name.split(' ')[0]}. Les points sont annulés.`);
-      void reload();
+      const res = await send(
+        'POST',
+        `/me/teacher/tasks/${data.task.id}/invalidate/${r.studentId}`,
+        undefined,
+        `Invalidation · ${r.name} · ${data.task.title}`,
+      );
+      if (res.queued) {
+        setNote(
+          `Invalidation gardée sur le téléphone : elle partira au retour du réseau. D'ici là, la tâche reste affichée terminée pour ${r.name.split(' ')[0]}.`,
+        );
+      } else {
+        setNote(`Tâche renvoyée à ${r.name.split(' ')[0]}. Les points sont annulés.`);
+        void reload();
+      }
     } catch (e) {
       setProblem(errorMessage(e, 'Invalidation impossible.'));
     }
