@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { DB, type Db } from '../db/db.module.js';
 import { pushTokens } from '../db/schema.js';
 
@@ -24,7 +24,9 @@ export class PushService {
   }
 
   async unregister(userId: string, token: string) {
-    await this.db.delete(pushTokens).where(eq(pushTokens.token, token));
+    await this.db
+      .delete(pushTokens)
+      .where(and(eq(pushTokens.token, token), eq(pushTokens.userId, userId)));
     return { ok: true };
   }
 

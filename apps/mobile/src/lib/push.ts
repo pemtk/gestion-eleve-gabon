@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import { api } from './api';
 
 /**
@@ -35,7 +36,10 @@ export async function registerPush() {
       perm.status === 'granted' ||
       (await Notifications.requestPermissionsAsync()).status === 'granted';
     if (!granted) return;
-    const token = (await Notifications.getExpoPushTokenAsync()).data;
+    // Requis sur build natif (dev/prod) : rempli par `eas init` dans extra.eas.projectId.
+    const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)
+      ?.eas?.projectId;
+    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     if (token === registeredToken) return;
     await api.post('/me/push-token', { token, platform: Platform.OS });
     registeredToken = token;
