@@ -1,6 +1,7 @@
-/* Traduction d'un libellé d'échéance de tâche (« Demain », « Vendredi 13 nov. ») en date.
- * `tasks.due` stocke un libellé affichable ; le scheduler d'alertes a besoin d'une vraie date —
- * null est renvoyé pour les libellés indatables (l'alerte est alors simplement ignorée). */
+/* Échéances de tâches : `tasks.due` stocke un timestamp ; le client envoie un jour ISO
+ * (« 2025-11-14 ») calculé au clic (une création en file hors-ligne doit dater du choix
+ * du prof, pas de la synchronisation). `dueLabel` régénère le libellé français à la
+ * lecture ; `dueToDate` convertit les choix du sélecteur (« Demain », « Vendredi »). */
 
 const WEEKDAYS: Record<string, number> = {
   dimanche: 0,
@@ -43,12 +44,50 @@ const MONTHS: Record<string, number> = {
 const DAY_MS = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
+const WEEKDAY_LABELS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const MONTH_LABELS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
+/** Libellé français d'une échéance : « Aujourd’hui », « Demain », « Vendredi » (≤ 6 j) ou « 12 nov. ». */
+export function dueLabel(due: Date, now = new Date()): string {
+  const diff = Math.round((startOfDay(due).getTime() - startOfDay(now).getTime()) / DAY_MS);
+  if (diff === 0) return 'Aujourd’hui';
+  if (diff === 1) return 'Demain';
+  if (diff === -1) return 'Hier';
+  if (diff > 1 && diff <= 6) return WEEKDAY_LABELS[due.getDay()]!;
+  return `${due.getDate()} ${MONTH_LABELS[due.getMonth()]}`;
+}
+
+/** Jour ISO local (« 2025-11-14 ») — `toISOString` décalerait d'un jour en UTC positif. */
+export function isoDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Inverse : « 2025-11-14 » → midi heure locale (au centre du jour, immunisé contre les fuseaux). */
+export function dayFromIso(day: string): Date {
+  return new Date(`${day}T12:00:00`);
+}
+
 /** Date approximative de l'échéance ; « Aujourd'hui »/« Demain » comptent pour le jour même. */
 export function dueToDate(label: string, now = new Date()): Date | null {
   const t = label.toLowerCase().trim();
   const today = startOfDay(now);
   if (t.startsWith('aujourd')) return today;
   if (t.startsWith('demain')) return new Date(today.getTime() + DAY_MS);
+  if (t.startsWith('hier')) return new Date(today.getTime() - DAY_MS);
   const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(t);
   if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
   // « 12 nov. » ou « vendredi 13 nov » : jour + mois, année = la prochaine occurrence.

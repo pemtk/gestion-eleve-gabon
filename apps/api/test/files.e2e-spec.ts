@@ -498,7 +498,7 @@ describe('Fichiers (PostgreSQL)', () => {
             subject: 'Mathématiques',
             type: 'Devoir',
             title: 'Devoir maison',
-            due: 'Vendredi',
+            due: '2025-11-14',
             requirePhoto: true,
           })
           .expect(201)

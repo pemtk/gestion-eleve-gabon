@@ -29,7 +29,7 @@ import {
   TECH_INCIDENTS,
   VISIT_REPORTS,
 } from '@sge/shared';
-import { initials, normalizePhone } from '@sge/shared';
+import { dueToDate, initials, normalizePhone } from '@sge/shared';
 import { hashPassword } from '../auth/password.js';
 import type { Db } from './db.module.js';
 import * as t from './schema.js';
@@ -357,7 +357,7 @@ export async function seedDemo(
             : '',
         subject: k.subject,
         type: k.type,
-        due: k.due,
+        due: dueToDate(k.due) ?? new Date(),
         estimate: k.estimate,
         graded: k.type === 'Devoir',
       })),

@@ -312,7 +312,7 @@ describe('Isolation entre établissements', () => {
       title: 'Tâche du Collège Bessieux',
       subject: 'Français',
       type: 'Cours',
-      due: 'Demain',
+      due: new Date('2025-11-14T12:00:00'),
     });
     const eleve = await c.token('eleve'); // élève du Lycée Léon Mba
     const prof = await c.token('enseignant');
@@ -337,7 +337,7 @@ describe('Isolation entre établissements', () => {
         type: 'Cours',
         title: 'Chapitre 4',
         description: '',
-        due: 'Demain',
+        due: '2025-11-14',
       }).expect(201)
     ).body;
     const [row] = await db

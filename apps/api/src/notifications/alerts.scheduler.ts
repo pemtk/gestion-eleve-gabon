@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { and, eq, gt, isNotNull } from 'drizzle-orm';
-import { dueToDate } from '@sge/shared';
+import { dueLabel } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import {
   studentParents,
@@ -38,8 +38,8 @@ export class AlertsScheduler {
     const soon = now.getTime() + DAY_MS;
     const all = await this.db.select().from(tasks);
     const due = all.filter((t) => {
-      const d = dueToDate(t.due, now);
-      return d && d.getTime() <= soon && d.getTime() >= now.getTime() - DAY_MS;
+      const d = t.due;
+      return d.getTime() <= soon && d.getTime() >= now.getTime() - DAY_MS;
     });
     for (const task of due) {
       const roster = await this.db
@@ -63,13 +63,13 @@ export class AlertsScheduler {
         const parents = await this.parentsOf(s.id);
         await this.notifications.notify([s.userId], {
           icon: 'clock',
-          text: `« ${task.title} » (${task.subject}) est à rendre ${task.due.toLowerCase()}.`,
+          text: `« ${task.title} » (${task.subject}) est à rendre ${dueLabel(task.due).toLowerCase()}.`,
           target: `/taches/${task.id}`,
           dedupe: `a1:${task.id}:${s.id}`,
         });
         await this.notifications.notify(parents, {
           icon: 'clock',
-          text: `${s.firstName} n’a pas encore fait « ${task.title} » (${task.due.toLowerCase()}).`,
+          text: `${s.firstName} n’a pas encore fait « ${task.title} » (${dueLabel(task.due).toLowerCase()}).`,
           target: '/activite',
           pref: 'a1',
           dedupe: `a1:${task.id}:${s.id}`,

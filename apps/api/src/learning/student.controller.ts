@@ -10,7 +10,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { and, eq, ne } from 'drizzle-orm';
-import { DAILY_GOAL, POINTS_PER_TASK, selfEvaluationSchema } from '@sge/shared';
+import {
+  DAILY_GOAL,
+  dueLabel,
+  POINTS_PER_TASK,
+  selfEvaluationSchema,
+} from '@sge/shared';
 import { z } from 'zod';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
@@ -57,7 +62,7 @@ export class StudentController {
         title: t.title,
         subject: t.subject,
         type: t.type,
-        due: t.due,
+        due: dueLabel(t.due),
         estimate: t.estimate,
         status: taskStatusOf(c),
         redo: c?.status === 'redo',

@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
-import { formatCode, initials } from '@sge/shared';
+import { dueLabel, formatCode, initials } from '@sge/shared';
 import {
   CurrentUser,
   Roles,
@@ -72,7 +72,7 @@ export class TeacherClassesController {
         id: last.id,
         title: last.title,
         className: cls?.className ?? '',
-        due: last.due,
+        due: dueLabel(last.due),
         done: rows.filter((r) => r.status === 'done').length,
         total: cls?.students ?? 0,
         doubts: rows.filter(

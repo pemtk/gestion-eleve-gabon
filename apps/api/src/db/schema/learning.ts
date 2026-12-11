@@ -28,7 +28,7 @@ export const tasks = pgTable(
     description: text('description').notNull().default(''),
     subject: text('subject').notNull(),
     type: text('type').notNull(),
-    due: text('due').notNull(),
+    due: timestamp('due', { withTimezone: true }).notNull(),
     estimate: text('estimate').notNull().default('—'),
     requirePhoto: boolean('require_photo').notNull().default(false),
     graded: boolean('graded').notNull().default(false),

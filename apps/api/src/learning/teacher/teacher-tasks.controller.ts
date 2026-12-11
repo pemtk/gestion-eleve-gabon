@@ -10,7 +10,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
-import { initials, taskInputSchema } from '@sge/shared';
+import { dayFromIso, dueLabel, initials, taskInputSchema } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -68,7 +68,7 @@ export class TeacherTasksController {
         id: t.id,
         title: t.title,
         className: c?.className ?? '',
-        due: t.due,
+        due: dueLabel(t.due),
         done: done.filter((d) => d.taskId === t.id).length,
         total: c?.students ?? 0,
       };
@@ -102,7 +102,7 @@ export class TeacherTasksController {
         description: body.description,
         subject: mine.subject,
         type: body.type,
-        due: body.due,
+        due: dayFromIso(body.due),
         estimate: body.estimateMinutes ? `${body.estimateMinutes} min` : '—',
         requirePhoto: body.requirePhoto,
         graded: body.graded,
@@ -156,7 +156,12 @@ export class TeacherTasksController {
       };
     });
     return {
-      task: { id: t.id, title: t.title, due: t.due, className: cls.className },
+      task: {
+        id: t.id,
+        title: t.title,
+        due: dueLabel(t.due),
+        className: cls.className,
+      },
       rows,
       doubts: rows.filter((r) => r.evaluation === 'doubt').length,
     };

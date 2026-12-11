@@ -101,7 +101,7 @@ describe('Espace enseignant (PostgreSQL)', () => {
         type: 'Exercice',
         title: 'Équations',
         description: 'Exercices 1 à 5',
-        due: 'Demain',
+        due: '2025-11-14',
       }).expect(201);
       expect(created.body.notified).toEqual({ students: 2, parents: 2 });
       const ids = async (t: string) =>
@@ -123,7 +123,7 @@ describe('Espace enseignant (PostgreSQL)', () => {
         type: 'Cours',
         title: 'Hors classe',
         description: '',
-        due: 'Demain',
+        due: '2025-11-14',
       };
       await post('/me/teacher/tasks', prof, { ...body, classId: '5b' }).expect(
         404,

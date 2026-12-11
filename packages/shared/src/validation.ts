@@ -89,7 +89,8 @@ export const taskInputSchema = z.object({
   type: z.enum(TASK_TYPES),
   title: z.string().trim().min(1, 'Le titre est obligatoire.'),
   description: z.string().default(''),
-  due: z.string().min(1),
+  /** Jour d'échéance au format ISO (« 2025-11-14 »), calculé par le client au moment du clic. */
+  due: z.iso.date(),
   estimateMinutes: z.number().int().positive().optional(),
   attachment: z.string().optional(),
   requirePhoto: z.boolean().default(false),

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { TASK_TYPES, type TaskType } from '@sge/shared';
+import { dueToDate, isoDay, TASK_TYPES, type TaskType } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import {
   B,
@@ -52,7 +52,7 @@ export function NewTaskScreen() {
           type,
           title,
           description: desc,
-          due,
+          due: isoDay(dueToDate(due) ?? new Date()),
           estimateMinutes: est ? Number(est) : undefined,
           requirePhoto: photo,
           graded: type === 'Devoir' && graded,
