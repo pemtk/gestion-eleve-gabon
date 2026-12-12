@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import {
   pct,
   pctLabel,
@@ -11,7 +11,12 @@ import { DB, type Db } from '../db/db.module.js';
 import { alertsOf } from './alerts.js';
 import { byPct } from './charts.js';
 import { WEEK, measures } from './measures.js';
-import { userScopes, visitReports } from '../db/schema.js';
+import {
+  institutionalUsers,
+  organizations,
+  userScopes,
+  visitReports,
+} from '../db/schema.js';
 import {
   IndicatorsService,
   totals,
@@ -27,12 +32,23 @@ export class AgentDashboardService {
     private readonly indicators: IndicatorsService,
   ) {}
 
+  /** Écoles assignées, bornées au pays du compte (même règle que `AgentController.scope`). */
   private async scopeIds(userId: string): Promise<string[]> {
+    const [iu] = await this.db
+      .select({ country: institutionalUsers.country })
+      .from(institutionalUsers)
+      .where(eq(institutionalUsers.userId, userId));
     return (
       await this.db
         .select({ id: userScopes.orgId })
         .from(userScopes)
-        .where(eq(userScopes.userId, userId))
+        .innerJoin(organizations, eq(organizations.id, userScopes.orgId))
+        .where(
+          and(
+            eq(userScopes.userId, userId),
+            iu ? eq(organizations.country, iu.country) : undefined,
+          ),
+        )
     ).map((r) => r.id);
   }
 

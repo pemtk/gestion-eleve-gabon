@@ -160,3 +160,6 @@ export const countryByCode = (code: string) =>
 /** Pays d'un numéro international (« +236… » → CF) ; undefined si indicatif inconnu. */
 export const countryOfPhone = (phone: string) =>
   COUNTRIES.find((c) => phone.startsWith(`+${c.dialCode}`));
+
+/** Sentinelle du formulaire d'invitation : un partenaire voit toutes les régions de son pays (stocké `provinces = null`). */
+export const ALL_REGIONS = 'Toutes les provinces';

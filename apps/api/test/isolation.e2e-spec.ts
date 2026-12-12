@@ -451,26 +451,25 @@ describe('Isolation entre établissements', () => {
     const names = (await get('/agent/schools', agent).expect(200)).body.map(
       (s: { name: string }) => s.name,
     );
-    expect(names).toContain('Collège Émile Gentil');
+    expect(names).toContain('Collège de Nzeng-Ayong');
 
     await db
       .delete(userScopes)
       .where(
         and(
           eq(userScopes.userId, DEMO_USERS.agent.id),
-          eq(userScopes.orgId, SECOND_SCHOOL_ID),
+          eq(userScopes.orgId, 'o4'),
         ),
       );
     const after = (await get('/agent/schools', agent).expect(200)).body.map(
       (s: { name: string }) => s.name,
     );
-    expect(after).not.toContain('Collège Émile Gentil');
-    await get(
-      '/agent/schools/Coll%C3%A8ge%20%C3%89mile%20Gentil',
-      agent,
-    ).expect(404);
+    expect(after).not.toContain('Collège de Nzeng-Ayong');
+    await get('/agent/schools/Coll%C3%A8ge%20de%20Nzeng-Ayong', agent).expect(
+      404,
+    );
     await post('/agent/reports', agent, {
-      schoolId: 'Collège Émile Gentil',
+      schoolId: 'Collège de Nzeng-Ayong',
       date: '2026-11-10',
       observations: 'hors périmètre',
     }).expect(404);

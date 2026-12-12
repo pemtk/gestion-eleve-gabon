@@ -203,8 +203,10 @@ export class IndicatorsService {
     return new Map(rows.map((r) => [r.school_id, n(r.total)]));
   }
 
-  /** Signalements comptés par type et par statut (ouvert : reçu ou accusé ; en cours : évaluation ou plan d'action ; clos). */
-  async reportCounts(): Promise<
+  /** Signalements comptés par type et par statut (ouvert : reçu ou accusé ; en cours : évaluation ou plan d'action ; clos). `schoolIds` borne le périmètre (partenaire) ; absent = toutes les écoles. */
+  async reportCounts(
+    schoolIds?: string[],
+  ): Promise<
     { type: string; open: number; inProgress: number; closed: number }[]
   > {
     const rows = await this.rows<{
@@ -215,7 +217,18 @@ export class IndicatorsService {
     }>(sql`
       SELECT CASE WHEN kind = 'conduite' THEN 'Conduite / engagement' ELSE 'Confidentiel — ' || lower(type) END AS label,
              count(*) FILTER (WHERE step <= 2)::int AS open, count(*) FILTER (WHERE step IN (3, 4))::int AS in_progress, count(*) FILTER (WHERE step = 5)::int AS closed
-      FROM cases GROUP BY 1 ORDER BY 1`);
+      FROM cases ${
+        schoolIds
+          ? sql`WHERE ${
+              schoolIds.length
+                ? sql`school_id IN (${sql.join(
+                    schoolIds.map((id) => sql`${id}`),
+                    sql`, `,
+                  )})`
+                : sql`false`
+            }`
+          : sql``
+      } GROUP BY 1 ORDER BY 1`);
     return rows.map((r) => ({
       type: r.label,
       open: n(r.open),

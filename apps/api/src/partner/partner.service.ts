@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import {
   DASHBOARDS,
   PRIVACY_THRESHOLD,
@@ -10,8 +10,9 @@ import {
   type BarRow,
   type Kpi,
 } from '@sge/shared';
+import type { AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
-import { organizations } from '../db/schema.js';
+import { institutionalUsers, organizations } from '../db/schema.js';
 import {
   IndicatorsService,
   totals,
@@ -90,12 +91,38 @@ export class PartnerService {
     private readonly indicators: IndicatorsService,
   ) {}
 
-  private async stats(): Promise<SchoolStats[]> {
+  /** Périmètre du compte partenaire : pays obligatoire, régions optionnelles (null = tout le pays). */
+  private async perimeter(user: AuthUser) {
+    const [row] = await this.db
+      .select({
+        country: institutionalUsers.country,
+        provinces: institutionalUsers.provinces,
+      })
+      .from(institutionalUsers)
+      .where(eq(institutionalUsers.userId, user.sub));
+    return row ?? { country: '__aucun__', provinces: null };
+  }
+
+  /** Pays du périmètre du compte (alimente les filtres de la vue). */
+  async countryOf(user: AuthUser) {
+    return (await this.perimeter(user)).country;
+  }
+
+  private async stats(user: AuthUser): Promise<SchoolStats[]> {
+    const p = await this.perimeter(user);
     const ids = (
       await this.db
         .select({ id: organizations.id })
         .from(organizations)
-        .where(eq(organizations.type, 'École'))
+        .where(
+          and(
+            eq(organizations.type, 'École'),
+            eq(organizations.country, p.country),
+            p.provinces?.length
+              ? inArray(organizations.province, p.provinces)
+              : undefined,
+          ),
+        )
     ).map((o) => o.id);
     return this.indicators.schools(ids, DAYS);
   }
@@ -104,16 +131,16 @@ export class PartnerService {
     return this.indicators.casesBySchool();
   }
 
-  async provinces(region: string, level: string) {
+  async provinces(user: AuthUser, region: string, level: string) {
     return aggregateProvinces(
-      filterSchools(await this.stats(), region, level),
+      filterSchools(await this.stats(user), region, level),
       await this.casesBySchool(),
     );
   }
 
   /** Indicateurs nationaux (30 jours) et taux de présence par province. */
-  async nationalIndicators() {
-    const stats = await this.stats();
+  async nationalIndicators(user: AuthUser) {
+    const stats = await this.stats(user);
     const t = totals(stats.flatMap((s) => s.classes));
     const shown = (v: string | null) =>
       v === null
@@ -178,8 +205,9 @@ export class PartnerService {
     };
   }
 
-  async reports() {
-    return (await this.indicators.reportCounts()).map((r) => ({
+  async reports(user: AuthUser) {
+    const ids = (await this.stats(user)).map((s) => s.id);
+    return (await this.indicators.reportCounts(ids)).map((r) => ({
       type: r.type,
       open: maskSmallCell(r.open),
       inProgress: maskSmallCell(r.inProgress),
@@ -189,10 +217,11 @@ export class PartnerService {
 
   /** Export CSV : les cellules masquées restent vides ; les chiffres sont ceux affichés à l'écran. */
   async exportCsv(
+    user: AuthUser,
     dataset: 'signalements' | 'provinces' = 'signalements',
   ): Promise<string> {
     if (dataset === 'provinces') {
-      const rows = await this.provinces('Toutes', 'Tous');
+      const rows = await this.provinces(user, 'Toutes', 'Tous');
       return [
         'province;établissements;activation;complétion;présence;signalements',
         ...rows.map((r) =>
@@ -202,7 +231,7 @@ export class PartnerService {
     }
     return [
       'type;ouverts;en cours;clos',
-      ...(await this.reports()).map((r) =>
+      ...(await this.reports(user)).map((r) =>
         [r.type, r.open ?? '', r.inProgress ?? '', r.closed ?? ''].join(';'),
       ),
     ].join('\n');

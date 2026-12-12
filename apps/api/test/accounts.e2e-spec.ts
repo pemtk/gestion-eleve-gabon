@@ -376,6 +376,98 @@ describe('Création des comptes (PostgreSQL)', () => {
     expect(account).toBeTruthy();
   });
 
+  it('périmètre pays : partenaire et agent ne voient que les écoles de leur pays', async () => {
+    const admin = await c.token('admin');
+
+    // Une région d'un autre pays est refusée à l'invitation d'un partenaire.
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Erreur',
+        phone: '+236 70 88 11 33',
+        role: 'partenaire',
+        country: 'CF',
+        scopes: ['Estuaire'],
+      })
+      .expect(400);
+
+    // Partenaire centrafricain, périmètre Bangui : il ne voit que les écoles de ce pays/région.
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Enseignement catholique — Centrafrique',
+        phone: '+236 70 88 11 22',
+        role: 'partenaire',
+        country: 'CF',
+        scopes: ['Bangui'],
+      })
+      .expect(201);
+    const partner = await activate('+236 70 88 11 22');
+    const body = (
+      await c
+        .api()
+        .get('/partner/provinces?region=Toutes&level=Tous')
+        .set(c.as(partner.accessToken))
+        .expect(200)
+    ).body;
+    expect(body.country).toBe('CF');
+    expect(body.rows.map((r: { province: string }) => r.province)).toEqual([
+      'Bangui',
+    ]);
+
+    // Agent gabonais auquel on assigne l'école de Bangui : rien n'est résolu (hors pays).
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Agent GA',
+        phone: '+241 07 44 55 66',
+        role: 'agent',
+        country: 'GA',
+        scopes: ['Collège Émile Gentil'],
+      })
+      .expect(201);
+    const agentGa = await activate('+241 07 44 55 66');
+    const gaSchools = (
+      await c
+        .api()
+        .get('/agent/schools')
+        .set(c.as(agentGa.accessToken))
+        .expect(200)
+    ).body;
+    expect(gaSchools).toHaveLength(0);
+
+    // Agent centrafricain : la même école est bien dans son périmètre.
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Agent CF',
+        phone: '+236 70 88 99 00',
+        role: 'agent',
+        country: 'CF',
+        scopes: ['Collège Émile Gentil'],
+      })
+      .expect(201);
+    const agentCf = await activate('+236 70 88 99 00');
+    const cfSchools = (
+      await c
+        .api()
+        .get('/agent/schools')
+        .set(c.as(agentCf.accessToken))
+        .expect(200)
+    ).body;
+    expect(cfSchools.map((s: { name: string }) => s.name)).toEqual([
+      'Collège Émile Gentil',
+    ]);
+  });
+
   it('l’import CSV crée un compte par élève et signale les numéros déjà pris', async () => {
     const school = await c.token('etablissement');
     const csv = [

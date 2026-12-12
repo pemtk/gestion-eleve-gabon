@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Form } from 'react-router';
-import { AGENT_SCOPES, PARTNER_SCOPES } from '@sge/shared';
+import { ALL_REGIONS, COUNTRIES, countryByCode, type CountryCode } from '@sge/shared';
 import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Chips, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
@@ -8,9 +8,15 @@ import { str } from '~/lib/form';
 import type { Route } from './+types/users';
 
 type U = { name: string; role: string; scope: string; status: string };
+type Org = { id: string; name: string; type: string; country: string };
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return { users: await (await spaceApi(request, 'admin')).get<U[]>('/admin/users') };
+  const api = await spaceApi(request, 'admin');
+  const [users, orgs] = await Promise.all([
+    api.get<U[]>('/admin/users'),
+    api.get<Org[]>('/admin/organizations'),
+  ]);
+  return { users, schools: orgs.filter((o) => o.type === 'École') };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -23,6 +29,7 @@ export async function action({ request }: Route.ActionArgs) {
         name: str(fd, 'name'),
         phone: str(fd, 'phone'),
         role,
+        country: str(fd, 'country'),
         scopes: fd.getAll('scope').map(String),
       }),
     'Invitation envoyée par email et SMS.',
@@ -31,10 +38,19 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminUsers({ loaderData: d, actionData }: Route.ComponentProps) {
   const [role, setRole] = useState('Agent');
+  const [country, setCountry] = useState<CountryCode>('GA');
   const [scopes, setScopes] = useState<string[]>([]);
-  const options = role === 'Agent' ? AGENT_SCOPES : PARTNER_SCOPES;
+  const options =
+    role === 'Agent'
+      ? d.schools.filter((s) => s.country === country).map((s) => s.name)
+      : [ALL_REGIONS, ...(countryByCode(country).regions as readonly string[])];
   const toggle = (s: string) =>
-    setScopes((x) => (x.includes(s) ? x.filter((v) => v !== s) : [...x, s]));
+    setScopes((x) => {
+      // « Toutes les provinces » est exclusif : le choisir efface les régions, et vice versa.
+      if (s === ALL_REGIONS) return x.includes(s) ? [] : [s];
+      const next = x.filter((v) => v !== ALL_REGIONS);
+      return next.includes(s) ? next.filter((v) => v !== s) : [...next, s];
+    });
   return (
     <>
       <PageHeader kicker="Utilisateurs institutionnels" title="Agents et partenaires" />
@@ -43,6 +59,7 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
         <Section title="Inviter">
           <Form method="post" className="flex flex-col gap-3.5">
             <input type="hidden" name="role" value={role} />
+            <input type="hidden" name="country" value={country} />
             <Field label="Profil">
               <Chips
                 name="role-ui"
@@ -50,6 +67,18 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
                 value={role}
                 onChange={(r) => {
                   setRole(r);
+                  setScopes([]);
+                }}
+              />
+            </Field>
+            <Field label="Pays du périmètre">
+              <Chips
+                name="country-ui"
+                options={COUNTRIES.map((c) => `${c.flag} ${c.name}`)}
+                value={`${countryByCode(country).flag} ${countryByCode(country).name}`}
+                onChange={(label) => {
+                  const c = COUNTRIES.find((x) => label.endsWith(x.name));
+                  setCountry((c?.code ?? 'GA') as CountryCode);
                   setScopes([]);
                 }}
               />

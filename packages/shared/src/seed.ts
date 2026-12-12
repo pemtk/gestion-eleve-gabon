@@ -1315,29 +1315,54 @@ export const PLAN_FEATURES: [string, number][] = [
   ['Hiérarchie diocésaine et agents dédiés', 3],
 ];
 
+/** Personnel institutionnel de démonstration. `country` = pays du périmètre ; `provinces` (partenaire) null = tout le pays. */
 export const AGENT_USERS = [
-  { name: 'Jean-Paul Mouélé', role: 'Agent', scope: '8 écoles · Estuaire', status: 'Actif' },
-  { name: 'Sylvie Bekale', role: 'Agent', scope: '6 écoles · Haut-Ogooué', status: 'Actif' },
+  {
+    name: 'Jean-Paul Mouélé',
+    role: 'Agent',
+    scope: '5 écoles · Estuaire',
+    country: 'GA',
+    status: 'Actif',
+  },
+  {
+    name: 'Sylvie Bekale',
+    role: 'Agent',
+    scope: '6 écoles · Haut-Ogooué',
+    country: 'GA',
+    status: 'Actif',
+  },
+  {
+    name: 'Aimée Koyassoum',
+    role: 'Agent',
+    scope: '1 école · Bangui',
+    country: 'CF',
+    status: 'Actif',
+  },
   {
     name: 'Ministère — Direction régionale',
     role: 'Partenaire',
     scope: 'Toutes les provinces',
+    country: 'GA',
+    provinces: null as string[] | null,
     status: 'Actif',
   },
   {
     name: 'UNICEF Gabon (programme éducation)',
     role: 'Partenaire',
     scope: 'Estuaire, Ngounié',
+    country: 'GA',
+    provinces: ['Estuaire', 'Ngounié'],
+    status: 'Invitation envoyée',
+  },
+  {
+    name: 'Enseignement catholique — Centrafrique',
+    role: 'Partenaire',
+    scope: 'Bangui',
+    country: 'CF',
+    provinces: ['Bangui'],
     status: 'Invitation envoyée',
   },
 ];
-export const AGENT_SCOPES = [
-  'Lycée Léon Mba',
-  'Collège Émile Gentil',
-  'École Saint-Michel',
-  'École Akébé-Plaine',
-];
-export const PARTNER_SCOPES = ['Estuaire', 'Haut-Ogooué', 'Ngounié', 'Woleu-Ntem'];
 
 export const TECH_INCIDENTS: TechIncident[] = [
   {

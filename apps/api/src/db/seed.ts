@@ -243,10 +243,10 @@ export async function seedDemo(
         schoolId: x.school,
       })),
     );
-    // Périmètre de l'agent : les six écoles de son tableau de bord.
+    // Périmètre de l'agent démo : les cinq écoles gabonaises de son tableau de bord
+    // (le Collège Émile Gentil est à Bangui : un agent gabonais n'a pas d'école centrafricaine).
     const agentScope = [
       'Lycée Léon Mba',
-      'Collège Émile Gentil',
       'École Saint-Michel',
       'Lycée d’Owendo',
       'Collège de Nzeng-Ayong',
@@ -747,6 +747,8 @@ export async function seedDemo(
         name: u.name,
         role: u.role,
         scope: u.scope,
+        country: u.country,
+        provinces: 'provinces' in u ? u.provinces : null,
         status: u.status,
       })),
     );

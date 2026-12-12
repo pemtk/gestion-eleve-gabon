@@ -73,8 +73,8 @@ export class DashboardController {
       };
     }
     if (space === 'partenaire') {
-      const national = await this.partner.nationalIndicators();
-      const rows = await this.partner.reports();
+      const national = await this.partner.nationalIndicators(user);
+      const rows = await this.partner.reports(user);
       const table = {
         ...data.table,
         rows: rows.map((r) => [

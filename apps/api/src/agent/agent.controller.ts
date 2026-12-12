@@ -7,13 +7,14 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
-import { desc, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import { visitReportSchema } from '@sge/shared';
 import { z } from 'zod';
 import { CurrentUser, Roles, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import {
   files,
+  institutionalUsers,
   organizations,
   userScopes,
   visitReports,
@@ -48,12 +49,22 @@ export class AgentController {
     }));
   }
 
-  private scope(user: AuthUser) {
+  /** Écoles assignées, bornées au pays du compte (un agent gabonais ne couvre pas une école de Bangui). */
+  private async scope(user: AuthUser) {
+    const [iu] = await this.db
+      .select({ country: institutionalUsers.country })
+      .from(institutionalUsers)
+      .where(eq(institutionalUsers.userId, user.sub));
     return this.db
       .select({ id: organizations.id, name: organizations.name })
       .from(userScopes)
       .innerJoin(organizations, eq(organizations.id, userScopes.orgId))
-      .where(eq(userScopes.userId, user.sub));
+      .where(
+        and(
+          eq(userScopes.userId, user.sub),
+          iu ? eq(organizations.country, iu.country) : undefined,
+        ),
+      );
   }
 
   /** §8.1 — établissements dont l'agent a la charge, avec leurs indicateurs de la semaine. */

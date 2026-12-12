@@ -453,7 +453,6 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
       );
       expect(list.map((r) => r.name).sort()).toEqual([
         'Collège de Nzeng-Ayong',
-        'Collège Émile Gentil',
         'Lycée Léon Mba',
         'Lycée d’Owendo',
         'École Akébé-Plaine',
@@ -466,7 +465,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
 
     it('la barre latérale de l’agent compte ses écoles et ses alertes (pas les valeurs de la maquette)', async () => {
       const agent = await c.token('agent');
-      expect(await badge(agent, 'Mes écoles')).toBe('6'); // périmètre de démonstration, et non « 8 »
+      expect(await badge(agent, 'Mes écoles')).toBe('5'); // périmètre de démonstration gabonais, et non « 8 »
       const alerts = (await get('/agent/alerts', agent).expect(200))
         .body as unknown[];
       expect(Number((await badge(agent, 'Alertes')) ?? 0)).toBe(alerts.length);
@@ -477,6 +476,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
       await dbOf(app)
         .delete(userScopes)
         .where(eq(userScopes.userId, DEMO_USERS.agent.id));
+      // Une école d'un autre pays, même explicitement assignée, reste invisible (filtre pays du compte).
       await dbOf(app)
         .insert(userScopes)
         .values({ userId: DEMO_USERS.agent.id, orgId: 'o6' });
@@ -484,7 +484,16 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         (await get('/agent/schools', agent).expect(200)).body.map(
           (r: { name: string }) => r.name,
         ),
-      ).toEqual(['Collège Émile Gentil']);
+      ).toEqual([]);
+      // Une école gabonaise, elle, apparaît dans son périmètre.
+      await dbOf(app)
+        .insert(userScopes)
+        .values({ userId: DEMO_USERS.agent.id, orgId: 'o7' });
+      expect(
+        (await get('/agent/schools', agent).expect(200)).body.map(
+          (r: { name: string }) => r.name,
+        ),
+      ).toEqual(['École Saint-Michel']);
       await get('/agent/schools/Lyc%C3%A9e%20L%C3%A9on%20Mba', agent).expect(
         404,
       );
@@ -650,7 +659,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         (k) => k.label === 'Établissements',
       )!;
       expect(Number(after.value)).toBe(Number(before.value) + 1);
-      expect(after.sub).toMatch(/dans 3 provinces/);
+      expect(after.sub).toMatch(/dans 2 provinces/);
     });
   });
 

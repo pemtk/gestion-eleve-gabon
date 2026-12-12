@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { PRIVACY_THRESHOLD } from '@sge/shared';
+import { PRIVACY_THRESHOLD, countryByCode, type CountryCode } from '@sge/shared';
 import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { Chips, Field, Notice } from '~/components/ui';
 import { spaceApi } from '~/lib/api.server';
@@ -7,6 +7,7 @@ import type { Route } from './+types/regions';
 
 type Data = {
   threshold: number;
+  country: CountryCode;
   rows: { province: string; schools: number; cells: (string | null)[] }[];
 };
 
@@ -35,7 +36,11 @@ export default function Regions({ loaderData: d }: Route.ComponentProps) {
         <Field label="Région">
           <Chips
             name="region"
-            options={['Toutes', 'Estuaire', 'Intérieur']}
+            options={
+              d.country === 'GA'
+                ? ['Toutes', 'Estuaire', 'Intérieur']
+                : ['Toutes', ...(countryByCode(d.country).regions as readonly string[])]
+            }
             value={params.get('region') ?? 'Toutes'}
             onChange={set('region')}
           />
