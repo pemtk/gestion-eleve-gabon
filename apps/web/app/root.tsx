@@ -22,7 +22,7 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-export const meta: Route.MetaFunction = () => [{ title: 'Suivi et Gestion des Élèves' }];
+export const meta: Route.MetaFunction = () => [{ title: 'Scovia' }];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

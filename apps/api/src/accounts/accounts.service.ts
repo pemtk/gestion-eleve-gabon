@@ -111,10 +111,10 @@ export class AccountsService {
     const place = where ? ` (${where})` : '';
     const how = WEB_ROLES.has(user.role as Role)
       ? `Rendez-vous sur ${process.env.WEB_URL ?? 'http://localhost:5173'}`
-      : 'Installez l’application Gestion Élève Gabon';
+      : 'Installez l’application Scovia';
     this.sms.send(
       user.phone,
-      `Bonjour ${first}, votre compte Gestion Élève Gabon${place} est prêt. ${how}, choisissez « Code SMS » et saisissez le ${user.phone} pour l’activer.`,
+      `Bonjour ${first}, votre compte Scovia${place} est prêt. ${how}, choisissez « Code SMS » et saisissez le ${user.phone} pour l’activer.`,
     );
   }
 }

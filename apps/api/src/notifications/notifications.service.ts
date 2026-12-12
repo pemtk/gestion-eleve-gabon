@@ -67,7 +67,7 @@ export class NotificationsService {
     if (reached.length)
       await this.push
         .sendToUsers(reached, {
-          title: 'Suivi et Gestion des Élèves',
+          title: 'Scovia',
           body: notice.text,
           data: notice.target ? { target: notice.target } : undefined,
         })
