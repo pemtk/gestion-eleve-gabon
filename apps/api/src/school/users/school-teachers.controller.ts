@@ -93,7 +93,7 @@ export class SchoolTeachersController {
           schoolId: sid,
           userId: account.id,
           name: body.name,
-          phone: `+241 ${account.phone}`,
+          phone: account.phone,
           status: 'Invitation envoyée',
         })
         .returning();

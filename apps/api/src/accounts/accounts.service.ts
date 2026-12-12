@@ -7,13 +7,18 @@ import {
 import { eq } from 'drizzle-orm';
 import type { NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
-import { initials, normalizePhone, type Role } from '@sge/shared';
+import {
+  initials,
+  normalizePhone,
+  type CountryCode,
+  type Role,
+} from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { SmsGateway } from '../auth/sms.gateway.js';
 import { DB, type Db } from '../db/db.module.js';
 import { isUniqueViolation } from '../db/errors.js';
 import * as schema from '../db/schema.js';
-import { users } from '../db/schema.js';
+import { organizations, users } from '../db/schema.js';
 
 /** Base de données ou transaction : permet de créer un compte dans la même transaction que la fiche qu'il accompagne. */
 export type Executor = PgDatabase<NodePgQueryResultHKT, typeof schema>;
@@ -57,12 +62,20 @@ export class AccountsService {
     return !!row;
   }
 
+  /** Pays de l'organisation de rattachement : un numéro national prend son indicatif. */
+  private async countryOf(schoolId: string | null | undefined, ex: Executor) {
+    if (!schoolId) return 'GA' as CountryCode;
+    const [org] = await ex
+      .select({ country: organizations.country })
+      .from(organizations)
+      .where(eq(organizations.id, schoolId));
+    return (org?.country ?? 'GA') as CountryCode;
+  }
+
   async create(a: NewAccount, ex: Executor = this.db) {
-    const phone = normalizePhone(a.phone);
-    if (phone.length < 8 || phone.length > 9)
-      throw new BadRequestException(
-        'Numéro de téléphone invalide (format +241…).',
-      );
+    const phone = normalizePhone(a.phone, await this.countryOf(a.schoolId, ex));
+    if (!/^\+[1-9]\d{6,14}$/.test(phone))
+      throw new BadRequestException('Numéro de téléphone invalide.');
     if (await this.phoneTaken(phone, ex))
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
     try {

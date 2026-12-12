@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Form } from 'react-router';
-import { PROVINCE_NAMES, SCHOOL_LEVELS, type Organization } from '@sge/shared';
+import {
+  COUNTRIES,
+  countryByCode,
+  SCHOOL_LEVELS,
+  type CountryCode,
+  type Organization,
+} from '@sge/shared';
 import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Chips, Field, Input, Section, Select } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
@@ -30,6 +36,7 @@ export async function action({ request }: Route.ActionArgs) {
         phone: str(fd, 'phone'),
         email: str(fd, 'email'),
         parentId: str(fd, 'parentId') || undefined,
+        country: str(fd, 'country') || 'GA',
         province: type === 'École' ? str(fd, 'province') || undefined : undefined,
         level: type === 'École' ? str(fd, 'level') || undefined : undefined,
         director,
@@ -42,7 +49,9 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Organizations({ loaderData: d, actionData }: Route.ComponentProps) {
   const [type, setType] = useState('École');
+  const [country, setCountry] = useState<CountryCode>('GA');
   const parents = d.orgs.filter((o) => o.type !== 'École');
+  const regions = countryByCode(country).regions;
   return (
     <>
       <PageHeader kicker="Organisations" title="Créer une organisation" />
@@ -85,12 +94,25 @@ export default function Organizations({ loaderData: d, actionData }: Route.Compo
                 </Select>
               </Field>
             )}
+            <Field label="Pays" hint="Détermine l’indicatif téléphonique et les régions">
+              <Select
+                name="country"
+                value={country}
+                onChange={(e) => setCountry(e.target.value as CountryCode)}
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} (+{c.dialCode})
+                  </option>
+                ))}
+              </Select>
+            </Field>
             {type === 'École' && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Province" hint="Sert aux indicateurs par région">
+                <Field label="Région" hint="Sert aux indicateurs par région">
                   <Select name="province">
                     <option value="">Non renseignée</option>
-                    {PROVINCE_NAMES.map((p) => (
+                    {regions.map((p) => (
                       <option key={p} value={p}>
                         {p}
                       </option>
@@ -115,7 +137,11 @@ export default function Organizations({ loaderData: d, actionData }: Route.Compo
                   <Input name="directorName" />
                 </Field>
                 <Field label="Direction — téléphone">
-                  <Input name="directorPhone" inputMode="tel" placeholder="+241 07 …" />
+                  <Input
+                    name="directorPhone"
+                    inputMode="tel"
+                    placeholder={`+${countryByCode(country).dialCode} …`}
+                  />
                 </Field>
               </div>
             )}
@@ -127,14 +153,15 @@ export default function Organizations({ loaderData: d, actionData }: Route.Compo
         <DataGrid
           title="Arborescence"
           note={`${d.orgs.length} organisations`}
-          columns="1.8fr .8fr 1fr 1fr"
-          head={['Organisation', 'Type', 'Formule', 'Statut']}
+          columns="1.8fr .8fr .9fr 1fr 1fr"
+          head={['Organisation', 'Type', 'Pays', 'Formule', 'Statut']}
           rows={d.orgs.map((o) => [
             <span key="n" style={{ paddingLeft: o.parentId ? 14 : 0 }}>
               {o.parentId && '↳ '}
               {o.name}
             </span>,
             o.type,
+            o.country ? countryByCode(o.country).name : '—',
             o.plan,
             <Cell key="s">{o.status}</Cell>,
           ])}

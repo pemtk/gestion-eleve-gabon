@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { isPasswordValid, normalizePhone, passwordRules } from '@sge/shared';
+import { formatPhone, isPasswordValid, isPhoneValid, passwordRules } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { B, Btn, Field, H, Rules, Screen } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -64,16 +64,12 @@ export function ForgotPasswordScreen() {
             </B>
             <PhoneField value={phone} onChange={setPhone} />
             <ErrorNote text={error} />
-            <Btn
-              label="Recevoir un code"
-              onPress={next}
-              disabled={normalizePhone(phone).length < 8}
-            />
+            <Btn label="Recevoir un code" onPress={next} disabled={!isPhoneValid(phone)} />
           </>
         ) : (
           <>
             <B color={C.n[700]}>
-              Code envoyé au <B>+241 {normalizePhone(phone)}</B>.
+              Code envoyé au <B>{formatPhone(phone)}</B>.
             </B>
             <CodeBoxes value={code} onChange={setCode} />
             <Field

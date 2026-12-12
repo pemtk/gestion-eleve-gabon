@@ -352,7 +352,7 @@ describe('Isolation entre établissements', () => {
     // un parent d'une autre école se connecte : il ne voit aucune conversation de A, même en devinant l'identifiant
     await db.insert(users).values({
       id: 'u-parent-b',
-      phone: '06998877',
+      phone: '+24106998877',
       name: 'Parent Bessieux',
       initials: 'PB',
       role: 'parent',
@@ -365,7 +365,11 @@ describe('Isolation entre établissements', () => {
       await c
         .api()
         .post('/auth/login')
-        .send({ mode: 'password', phone: '06998877', password: DEMO_PASSWORD })
+        .send({
+          mode: 'password',
+          phone: '+24106998877',
+          password: DEMO_PASSWORD,
+        })
         .expect(201)
     ).body.accessToken;
     expect((await get('/threads', parentB).expect(200)).body).toEqual([]);
@@ -395,7 +399,7 @@ describe('Isolation entre établissements', () => {
     const db = dbOf(app);
     await db.insert(users).values({
       id: 'u-parent-2',
-      phone: '06112233',
+      phone: '+24106112233',
       name: 'Autre Parent',
       initials: 'AP',
       role: 'parent',
@@ -408,7 +412,11 @@ describe('Isolation entre établissements', () => {
       await c
         .api()
         .post('/auth/login')
-        .send({ mode: 'password', phone: '06112233', password: DEMO_PASSWORD })
+        .send({
+          mode: 'password',
+          phone: '+24106112233',
+          password: DEMO_PASSWORD,
+        })
         .expect(201)
     ).body.accessToken;
     const parent = await c.token('parent');

@@ -40,9 +40,13 @@ describe('mot de passe', () => {
 });
 
 describe('téléphone', () => {
-  it("retire l'indicatif +241", () => {
-    expect(normalizePhone('+241 07 12 34 56')).toBe('07123456');
-    expect(normalizePhone('00241 07 12 34 56')).toBe('07123456');
+  it('normalise en E.164 avec le pays par défaut ou explicite', () => {
+    expect(normalizePhone('07 12 34 56')).toBe('+24107123456');
+    expect(normalizePhone('+241 07 12 34 56')).toBe('+24107123456');
+    expect(normalizePhone('00241 07 12 34 56')).toBe('+24107123456');
+    expect(normalizePhone('241 07 12 34 56')).toBe('+24107123456');
+    expect(normalizePhone('70 11 22 33', 'CF')).toBe('+23670112233');
+    expect(normalizePhone('+236 70 11 22 33')).toBe('+23670112233');
   });
   it('valide la connexion par mot de passe ou OTP', () => {
     expect(loginSchema.safeParse({ mode: 'otp', phone: '07 12 34 56' }).success).toBe(true);
@@ -72,7 +76,7 @@ describe('tâches', () => {
       subject: 'Maths',
       type: 'Exercice',
       description: '',
-      due: 'Demain',
+      due: '2025-12-15',
     };
     expect(taskInputSchema.safeParse({ ...base, title: '  ' }).success).toBe(false);
     expect(taskInputSchema.safeParse({ ...base, title: 'Fractions' }).success).toBe(true);

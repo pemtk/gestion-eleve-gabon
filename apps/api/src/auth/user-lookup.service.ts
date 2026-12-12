@@ -1,6 +1,6 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { type SessionUser } from '@sge/shared';
+import { normalizePhone, type SessionUser } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import { users } from '../db/schema.js';
 import { toSessionUser } from './auth.shared.js';
@@ -14,7 +14,7 @@ export class UserLookupService {
     const [row] = await this.db
       .select()
       .from(users)
-      .where(eq(users.phone, phone));
+      .where(eq(users.phone, normalizePhone(phone)));
     return row;
   }
 

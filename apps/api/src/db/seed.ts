@@ -170,7 +170,7 @@ export async function seedDemo(
     await tx.insert(t.users).values(
       accounts.map((u) => ({
         id: u.id,
-        phone: u.phone,
+        phone: normalizePhone(u.phone),
         name: u.name,
         initials: u.initials,
         role: u.role,
@@ -279,7 +279,7 @@ export async function seedDemo(
         lastName: s.lastName,
         classId: s.classId,
         userId: s.phone ? (s.id === 's1' ? STUDENT_ID : `u-${s.id}`) : null,
-        phone: s.phone,
+        phone: s.phone ? normalizePhone(s.phone) : null,
         code: s.code,
         activated: s.activated,
       })),
@@ -298,7 +298,7 @@ export async function seedDemo(
       TEACHERS.map((x) => ({
         id: x.id,
         name: x.name,
-        phone: x.phone,
+        phone: normalizePhone(x.phone),
         status: x.status,
         schoolId: S,
         userId:
@@ -649,7 +649,7 @@ export async function seedDemo(
         lastName: s.lastName,
         classId: s.classId,
         userId: `u-${s.id}`,
-        phone: s.phone,
+        phone: normalizePhone(s.phone),
         code: s.code,
         activated: true,
       })),
@@ -666,7 +666,7 @@ export async function seedDemo(
     await tx.insert(t.teachers).values({
       id: D.teacher.id,
       name: D.teacher.name,
-      phone: D.teacher.phone,
+      phone: normalizePhone(D.teacher.phone),
       status: D.teacher.status,
       schoolId: B,
       userId: `u-${D.teacher.id}`,

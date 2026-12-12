@@ -1,5 +1,6 @@
 import { useFetcher } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
+import { formatPhone } from '@sge/shared';
 import { Avatar, Button, Notice, Section } from '~/components/ui';
 import type { StudentRow } from '~/lib/types';
 
@@ -29,7 +30,7 @@ export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
             {s.firstName} {s.lastName}
           </div>
           <div className="text-[12.5px] text-neutral-700">
-            {s.className} · {s.phone ? `+241 ${s.phone}` : 'pas de téléphone'}
+            {s.className} · {s.phone ? formatPhone(s.phone) : 'pas de téléphone'}
           </div>
         </div>
       </div>

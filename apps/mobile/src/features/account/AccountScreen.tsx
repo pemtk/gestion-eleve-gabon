@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, Switch, View } from 'react-native';
-import { SUPPORT, initials } from '@sge/shared';
+import { formatPhone, SUPPORT, initials } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { Avatar, B, Btn, H, Kicker, Muted, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -68,7 +68,7 @@ export function AccountScreen() {
         <H size={26} semi>
           {user.name}
         </H>
-        <Muted>+241 {user.phone.replace(/(\d{2})(?=\d)/g, '$1 ')}</Muted>
+        <Muted>{formatPhone(user.phone)}</Muted>
         <View
           style={{
             paddingHorizontal: 10,

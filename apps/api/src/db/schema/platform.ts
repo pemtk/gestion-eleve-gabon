@@ -18,7 +18,9 @@ export const organizations = pgTable('organizations', {
   status: text('status').notNull(),
   due: text('due').notNull().default(''),
   parentId: text('parent_id'),
-  /** Province et niveau (écoles) : indicateurs par région du partenaire. */
+  /** Pays (code ISO « GA », « CF »…) : indicatif téléphonique et liste des régions. */
+  country: text('country').notNull().default('GA'),
+  /** Région et niveau (écoles) : indicateurs par région du partenaire. */
   province: text('province'),
   level: text('level'),
 });

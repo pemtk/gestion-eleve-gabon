@@ -1,4 +1,4 @@
-import { normalizePhone } from './validation.js';
+import { isPhoneValid, normalizePhone } from './validation.js';
 
 export interface CsvStudentRow {
   line: number;
@@ -37,7 +37,7 @@ export function validateStudentRow(
 ): string | undefined {
   if (!row.nom.trim()) return 'Nom manquant';
   if (!row.prenom.trim()) return 'Prénom manquant';
-  if (normalizePhone(row.phone).length < 8) return 'Numéro trop court';
+  if (!isPhoneValid(row.phone)) return 'Numéro invalide';
   if (!knownClasses.some((c) => c.toLowerCase() === row.classe.trim().toLowerCase()))
     return 'Classe inconnue';
   return undefined;

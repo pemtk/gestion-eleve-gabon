@@ -127,14 +127,14 @@ describe('Création des comptes (PostgreSQL)', () => {
         })
         .expect(201)
     ).body;
-    expect(created.director.phone).toBe('07203041');
-    expect(sent().find((s) => s.phone === '07203041')?.text).toMatch(
+    expect(created.director.phone).toBe('+24107203041');
+    expect(sent().find((s) => s.phone === '+24107203041')?.text).toMatch(
       /Collège Neuf.*Code SMS/s,
     );
     const [directorRow] = await dbOf(app)
       .select()
       .from(users)
-      .where(eq(users.phone, '07203041'));
+      .where(eq(users.phone, '+24107203041'));
     expect(directorRow).toMatchObject({
       role: 'etablissement',
       schoolId: created.id,
@@ -216,7 +216,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         .expect(201)
     ).body;
     expect(teacher.userId).toBeUndefined(); // détail interne
-    expect(sent().some((s) => s.phone === '07203042')).toBe(true);
+    expect(sent().some((s) => s.phone === '+24107203042')).toBe(true);
     const { student, smsSent } = (
       await c
         .api()
@@ -231,7 +231,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         .expect(201)
     ).body;
     expect(smsSent).toBe(true);
-    expect(sent().some((s) => s.phone === '07203043')).toBe(true);
+    expect(sent().some((s) => s.phone === '+24107203043')).toBe(true);
 
     // 5. Un numéro ne peut avoir qu'un compte : doublon refusé, sans fiche orpheline.
     await c
@@ -326,7 +326,7 @@ describe('Création des comptes (PostgreSQL)', () => {
     const rows = await dbOf(app)
       .select()
       .from(users)
-      .where(eq(users.phone, '07660002'));
+      .where(eq(users.phone, '+24107660002'));
     expect(rows[0]).toMatchObject({ role: 'eleve', activated: false });
     await activate('07 66 00 02');
   });
@@ -344,11 +344,11 @@ describe('Création des comptes (PostgreSQL)', () => {
         scopes: ['Lycée Léon Mba'],
       })
       .expect(201);
-    expect(sent().some((s) => s.phone === '07770001')).toBe(true);
+    expect(sent().some((s) => s.phone === '+24107770001')).toBe(true);
     const [u] = await dbOf(app)
       .select()
       .from(users)
-      .where(eq(users.phone, '07770001'));
+      .where(eq(users.phone, '+24107770001'));
     expect(u).toMatchObject({ role: 'agent', activated: false });
     expect(
       await dbOf(app)

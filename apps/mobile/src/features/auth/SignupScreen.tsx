@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { isPasswordValid, normalizePhone, passwordRules } from '@sge/shared';
+import { isPasswordValid, isPhoneValid, normalizePhone, passwordRules } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { B, Btn, Field, H, Rules, Screen } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -18,10 +18,7 @@ export function SignupScreen() {
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const ok =
-    f.firstName.trim() &&
-    f.lastName.trim() &&
-    normalizePhone(f.phone).length >= 8 &&
-    isPasswordValid(f.password);
+    f.firstName.trim() && f.lastName.trim() && isPhoneValid(f.phone) && isPasswordValid(f.password);
   const submit = async () => {
     try {
       await api.post('/auth/signup', f);

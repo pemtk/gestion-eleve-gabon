@@ -38,6 +38,7 @@ export class StudentEnrollmentService {
             id: randomUUID(),
             schoolId,
             ...v,
+            phone: account.phone,
             userId: account.id,
             code: code(),
             activated: false,

@@ -14,7 +14,7 @@ export function TeachersTab({ d }: { d: UsersData }) {
             <Input name="name" placeholder="Ex. Rachel Nziengui" required />
           </Field>
           <Field label="Téléphone">
-            <Input name="phone" inputMode="tel" placeholder="+241 07 …" required />
+            <Input name="phone" inputMode="tel" placeholder="+241 07 … ou +236 75 …" required />
           </Field>
           <Button type="submit" icon="send" disabled={!d.sms}>
             Inviter par SMS

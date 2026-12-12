@@ -10,7 +10,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
-import { organizationSchema } from '@sge/shared';
+import { localisationSchema, organizationSchema } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Roles } from '../common/auth.js';
@@ -18,7 +18,7 @@ import { DB, type Db } from '../db/db.module.js';
 import { organizations, orgSubscriptions } from '../db/schema.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 
-const localisation = organizationSchema.pick({ province: true, level: true });
+const localisation = localisationSchema;
 
 /** Organisations : écoles, diocèses et réseaux, avec le compte de direction à la création (§10.1). */
 @Roles('admin')
@@ -66,6 +66,7 @@ export class AdminOrganizationsController {
           status: 'Essai · 30 j',
           due: '',
           parentId: body.parentId ?? null,
+          country: body.country,
           province: body.type === 'École' ? (body.province ?? null) : null,
           level: body.type === 'École' ? (body.level ?? null) : null,
         })
@@ -113,7 +114,11 @@ export class AdminOrganizationsController {
   ) {
     const [org] = await this.db
       .update(organizations)
-      .set({ province: body.province ?? null, level: body.level ?? null })
+      .set({
+        country: body.country,
+        province: body.province ?? null,
+        level: body.level ?? null,
+      })
       .where(and(eq(organizations.id, id), eq(organizations.type, 'École')))
       .returning();
     if (!org) throw new NotFoundException('École introuvable.');

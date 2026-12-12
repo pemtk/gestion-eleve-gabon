@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { formatPhone } from '@sge/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -111,7 +112,7 @@ export function OtpScreen() {
         <View>
           <H size={34}>Code de vérification</H>
           <B color={C.n[700]} style={{ marginTop: 10 }}>
-            Saisissez le code reçu par SMS au <B>+241 {phone}</B>.
+            Saisissez le code reçu par SMS au <B>{formatPhone(phone)}</B>.
           </B>
         </View>
         <CodeBoxes value={code} onChange={setCode} />

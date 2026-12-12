@@ -152,13 +152,13 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
               <Field label="Numéro de téléphone">
                 <div className="flex gap-2">
                   <div className="tnum flex min-h-12 items-center rounded-md border border-divider px-3.5">
-                    +241
+                    +
                   </div>
                   <Input
                     name="phone"
                     inputMode="tel"
                     autoComplete="username"
-                    placeholder="07 00 00 00"
+                    placeholder="241 07 00 00 00"
                     required
                     className="tnum !min-h-12 flex-1 text-[16px]"
                   />

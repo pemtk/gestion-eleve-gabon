@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { PROVINCE_NAMES, SCHOOL_LEVELS } from './types.js';
+import { COUNTRIES, countryByCode, DEFAULT_COUNTRY, type CountryCode } from './countries.js';
+import { SCHOOL_LEVELS } from './types.js';
 
 /** Seuil de confidentialité : une cellule de moins de 10 individus est masquée (§9.2). */
 export const PRIVACY_THRESHOLD = 10;
@@ -24,20 +25,34 @@ export function passwordRules(password: string): PasswordRule[] {
 }
 export const isPasswordValid = (password: string) => passwordRules(password).every((r) => r.ok);
 
-/** Numéro gabonais : indicatif +241, 8 chiffres minimum (7 ou 8 selon l'opérateur). */
-export function normalizePhone(input: string): string {
-  const digits = input.replace(/\D/g, '').replace(/^(00)?241/, '');
-  return digits;
+/** Numéro international E.164 (« +24107123456 ») ; une saisie nationale reçoit l'indicatif du pays. */
+export function normalizePhone(input: string, country: CountryCode = DEFAULT_COUNTRY): string {
+  const t = input.trim();
+  const digits = t.replace(/\D/g, '');
+  if (t.startsWith('+')) return `+${digits}`;
+  if (digits.startsWith('00')) return `+${digits.slice(2)}`;
+  // Déjà international sans le « + » (« 24107123456 ») : indicatif connu + reliquat plausible.
+  const dial = COUNTRIES.map((c) => c.dialCode).find((d) => {
+    const rest = digits.length - d.length;
+    return digits.startsWith(d) && rest >= 7 && rest <= 10;
+  });
+  if (dial) return `+${digits}`;
+  return `+${countryByCode(country).dialCode}${digits}`;
 }
 export function formatPhone(input: string): string {
-  const d = normalizePhone(input);
-  return d.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
+  const digits = normalizePhone(input).slice(1);
+  const dial = COUNTRIES.map((c) => c.dialCode).find((d) => digits.startsWith(d));
+  const local = dial ? digits.slice(dial.length) : digits;
+  return `+${dial ?? ''} ${local.replace(/(\d{2})(?=\d)/g, '$1 ').trim()}`.replace(/^\+ /, '');
 }
+
+/** Vrai si la saisie devient un numéro international plausible une fois normalisée. */
+export const isPhoneValid = (input: string) => /^\+[1-9]\d{6,14}$/.test(normalizePhone(input));
 
 export const phoneSchema = z
   .string()
-  .transform(normalizePhone)
-  .refine((d) => d.length >= 8 && d.length <= 9, 'Numéro de téléphone invalide (format +241…)');
+  .transform((s) => normalizePhone(s))
+  .refine((d) => /^\+[1-9]\d{6,14}$/.test(d), 'Numéro de téléphone invalide');
 
 export const passwordSchema = z.string().refine(isPasswordValid, 'Mot de passe trop faible');
 
@@ -187,19 +202,34 @@ export const directorSchema = z.object({
   phone: phoneSchema,
 });
 
-export const organizationSchema = z.object({
+/** Région cohérente avec le pays choisi (province gabonaise, préfecture centrafricaine…). */
+const regionCheck = (o: { country: CountryCode; province?: string }, ctx: z.RefinementCtx) => {
+  if (!o.province) return;
+  if (!(countryByCode(o.country).regions as readonly string[]).includes(o.province))
+    ctx.addIssue({ code: 'custom', path: ['province'], message: 'Région inconnue pour ce pays.' });
+};
+
+const organizationBase = z.object({
   type: z.enum(['École', 'Diocèse', 'Réseau']),
   name: z.string().trim().min(1),
   address: z.string().default(''),
   phone: z.string().default(''),
   email: z.string().default(''),
   parentId: z.string().optional(),
-  /** Province et niveau de l'école : indicateurs par région et par niveau du partenaire. */
-  province: z.enum(PROVINCE_NAMES).optional(),
+  /** Pays de l'organisation : détermine l'indicatif téléphonique et la liste des régions. */
+  country: z.enum(COUNTRIES.map((c) => c.code) as [CountryCode, ...CountryCode[]]).default('GA'),
+  /** Région de l'école (province ou préfecture selon le pays) : indicateurs par région du partenaire. */
+  province: z.string().optional(),
   level: z.enum(SCHOOL_LEVELS).optional(),
   /** Direction de l'école : son compte est créé et invité par SMS. Sans objet pour un diocèse ou un réseau. */
   director: directorSchema.optional(),
 });
+
+export const organizationSchema = organizationBase.superRefine(regionCheck);
+/** Pays/région/niveau d'une école existante (PATCH admin : .pick() sur la base, sans les champs de création). */
+export const localisationSchema = organizationBase
+  .pick({ country: true, province: true, level: true })
+  .superRefine(regionCheck);
 
 /** Premier administrateur de la plateforme (commande `admin:create`). */
 export const platformAdminSchema = z.object({

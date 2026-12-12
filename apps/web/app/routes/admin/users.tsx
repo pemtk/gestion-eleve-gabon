@@ -58,7 +58,7 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
               <Input name="name" required />
             </Field>
             <Field label="Téléphone">
-              <Input name="phone" inputMode="tel" placeholder="+241 07 …" required />
+              <Input name="phone" inputMode="tel" placeholder="+241 07 … ou +236 75 …" required />
             </Field>
             <Field
               label={

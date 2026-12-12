@@ -16,7 +16,7 @@ describe('parseStudentCsv', () => {
     expect(missingColumns).toEqual([]);
     expect(rows.map((r) => r.error)).toEqual([
       undefined,
-      'Numéro trop court',
+      'Numéro invalide',
       'Prénom manquant',
       'Classe inconnue',
     ]);
@@ -43,7 +43,7 @@ describe('validateStudentRow / buildStudentCsv', () => {
       phone: '+241 07 55 12 90',
       classe: '3ème B',
     };
-    expect(validateStudentRow({ ...row, phone: '07 7' }, classes)).toBe('Numéro trop court');
+    expect(validateStudentRow({ ...row, phone: '07 7' }, classes)).toBe('Numéro invalide');
     expect(validateStudentRow(row, classes)).toBeUndefined();
   });
   it('reconstruit un CSV relisible', () => {

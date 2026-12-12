@@ -55,12 +55,12 @@ export async function createUser(
 ) {
   const { users } = await import('../src/db/schema.js');
   const { hashPassword } = await import('../src/auth/password.js');
-  const { DEMO_PASSWORD } = await import('@sge/shared');
+  const { DEMO_PASSWORD, normalizePhone } = await import('@sge/shared');
   await dbOf(app)
     .insert(users)
     .values({
       id: u.id,
-      phone: u.phone,
+      phone: normalizePhone(u.phone),
       name: u.name ?? 'Compte test',
       initials: 'CT',
       role: u.role,

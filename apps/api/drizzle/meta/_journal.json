@@ -78,6 +78,13 @@
       "when": 1797003303097,
       "tag": "0010_striped_weapon_omega",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797081608350,
+      "tag": "0011_certain_spyke",
+      "breakpoints": true
     }
   ]
 }
