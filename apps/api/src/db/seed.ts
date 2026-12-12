@@ -146,6 +146,7 @@ export async function seedDemo(
         status: o.status,
         due: o.due,
         parentId: o.parentId ?? null,
+        country: o.country ?? 'GA',
         province: o.province ?? null,
         level: o.level ?? null,
       })),
@@ -245,7 +246,7 @@ export async function seedDemo(
     // Périmètre de l'agent : les six écoles de son tableau de bord.
     const agentScope = [
       'Lycée Léon Mba',
-      'Collège Bessieux',
+      'Collège Émile Gentil',
       'École Saint-Michel',
       'Lycée d’Owendo',
       'Collège de Nzeng-Ayong',
@@ -627,7 +628,7 @@ export async function seedDemo(
       { [PARENT_ID]: 1, [DIRECTOR_ID]: 2 },
     );
 
-    // 4. Collège Bessieux : un second établissement, distinct, pour montrer et tester le cloisonnement.
+    // 4. Collège Émile Gentil : un second établissement, distinct, pour montrer et tester le cloisonnement.
     const B = SECOND_SCHOOL_ID;
     const D = SECOND_SCHOOL_DATA;
     await tx.insert(t.classes).values(

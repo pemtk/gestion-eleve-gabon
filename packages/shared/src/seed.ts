@@ -29,7 +29,7 @@ export const SCHOOL_NAME = 'Lycée Léon Mba';
 /** Établissements de démonstration (identifiants d'organisation). Chaque donnée scolaire appartient à l'un d'eux. */
 export const DEMO_SCHOOL_ID = 'o2';
 export const SECOND_SCHOOL_ID = 'o6';
-export const SECOND_SCHOOL_NAME = 'Collège Bessieux';
+export const SECOND_SCHOOL_NAME = 'Collège Émile Gentil';
 /** École Saint-Michel : celle de Junior, le second enfant du parent de démonstration. */
 export const THIRD_SCHOOL_ID = 'o7';
 export const JUNIOR = {
@@ -873,7 +873,7 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
       legendB: 'À surveiller',
       rows: [
         bar('Lycée Léon Mba', 74),
-        bar('Collège Bessieux', 71),
+        bar('Collège Émile Gentil', 71),
         bar('École Saint-Michel', 69),
         bar('Lycée d’Owendo', 66),
         bar('Collège de Nzeng-Ayong', 42),
@@ -885,7 +885,7 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
       items: [
         {
           icon: 'file-text',
-          title: 'Collège Bessieux · 6 nov.',
+          title: 'Collège Émile Gentil · 6 nov.',
           text: 'Formation des enseignants à la saisie des notes : 14 présents.',
           cta: 'Lire',
         },
@@ -911,7 +911,7 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
       head: ['Établissement', 'Actifs', 'Complétion', 'Absences', 'Statut'],
       rows: [
         ['Lycée Léon Mba', '1 204', '74 %', '31', 'Actif'],
-        ['Collège Bessieux', '846', '71 %', '18', 'Actif'],
+        ['Collège Émile Gentil', '846', '71 %', '18', 'Actif'],
         ['École Saint-Michel', '512', '69 %', '9', 'Actif'],
         ['Collège de Nzeng-Ayong', '688', '42 %', '27', 'Faible activation'],
         ['École Akébé-Plaine', '301', '37 %', '22', 'En retard de saisie'],
@@ -1107,7 +1107,11 @@ export const NETWORK_DASHBOARD: Pick<DashboardData, 'kpis' | 'chart' | 'side' | 
     sub: '7 derniers jours',
     legendA: 'Normal',
     legendB: 'Engagement faible (< 45 %)',
-    rows: [bar('Lycée Léon Mba', 74), bar('Collège Bessieux', 71), bar('École Saint-Michel', 69)],
+    rows: [
+      bar('Lycée Léon Mba', 74),
+      bar('Collège Émile Gentil', 71),
+      bar('École Saint-Michel', 69),
+    ],
   },
   side: {
     title: 'Alertes du réseau',
@@ -1121,7 +1125,7 @@ export const NETWORK_DASHBOARD: Pick<DashboardData, 'kpis' | 'chart' | 'side' | 
       },
       {
         icon: 'clock',
-        title: 'Collège Bessieux · notes',
+        title: 'Collège Émile Gentil · notes',
         text: 'Physique 3ème A : saisie en retard de 4 jours.',
         cta: 'Relancer',
       },
@@ -1140,7 +1144,7 @@ export const NETWORK_DASHBOARD: Pick<DashboardData, 'kpis' | 'chart' | 'side' | 
     head: ['Établissement', 'Élèves actifs', 'Parents', 'Complétion', 'Formule'],
     rows: [
       ['Lycée Léon Mba', '812 / 940', '63 %', '74 %', 'Actif'],
-      ['Collège Bessieux', '588 / 640', '58 %', '71 %', 'Actif'],
+      ['Collège Émile Gentil', '588 / 640', '58 %', '71 %', 'Actif'],
       ['École Saint-Michel', '402 / 470', '52 %', '69 %', 'Actif'],
     ],
   },
@@ -1183,7 +1187,7 @@ export const AGENT_SCHOOL = {
 export const VISIT_REPORTS = [
   {
     id: 'v1',
-    school: 'Collège Bessieux',
+    school: 'Collège Émile Gentil',
     date: '6 nov.',
     text: 'Formation des enseignants à la saisie des notes : 14 présents.',
   },
@@ -1251,14 +1255,24 @@ export const ORGANIZATIONS: Organization[] = [
     level: 'Primaire',
   },
   {
+    id: 'o10',
+    name: 'Diocèse de Bangui',
+    type: 'Diocèse',
+    plan: 'Diocésain',
+    status: 'Actif',
+    due: '31/08/2027',
+    country: 'CF',
+  },
+  {
     id: 'o6',
-    name: 'Collège Bessieux',
+    name: 'Collège Émile Gentil',
     type: 'École',
     plan: 'Essentiel',
     status: 'Actif',
     due: '30/06/2027',
-    parentId: 'o1',
-    province: 'Estuaire',
+    parentId: 'o10',
+    country: 'CF',
+    province: 'Bangui',
     level: 'Collège',
   },
   {
@@ -1319,7 +1333,7 @@ export const AGENT_USERS = [
 ];
 export const AGENT_SCOPES = [
   'Lycée Léon Mba',
-  'Collège Bessieux',
+  'Collège Émile Gentil',
   'École Saint-Michel',
   'École Akébé-Plaine',
 ];
@@ -1432,12 +1446,13 @@ export const IMPORT_PREVIEW: ImportRow[] = [
 ];
 export const IMPORT_TOTALS = { lines: 940, errors: 6 };
 
-/* ---- Second établissement de démonstration : sert à vérifier le cloisonnement entre écoles ---- */
+/* ---- Second établissement de démonstration, centrafricain : cloisonnement entre écoles
+ * et numéros +236 (pays lu sur l'organisation à la création des comptes) ---- */
 export const SECOND_SCHOOL_DIRECTOR: SessionUser = {
   id: 'u-ecole-2',
-  name: 'Marc Obame',
-  initials: 'MO',
-  phone: '07000005',
+  name: 'Étienne Ngakola',
+  initials: 'EN',
+  phone: '+23670000005',
   role: 'etablissement',
   title: `Direction · ${SECOND_SCHOOL_NAME}`,
   organization: SECOND_SCHOOL_NAME,
@@ -1464,27 +1479,27 @@ export const SECOND_SCHOOL_DATA = {
   students: [
     {
       id: 'bs1',
-      firstName: 'Nadège',
-      lastName: 'Bivigou',
+      firstName: 'Sandrine',
+      lastName: 'Nzakara',
       classId: 'b6a',
-      phone: '07445566',
+      phone: '+23670445566',
       code: '120045',
-      parents: [['Alice Bivigou', 'mère']] as [string, string][],
+      parents: [['Alice Nzakara', 'mère']] as [string, string][],
     },
     {
       id: 'bs2',
-      firstName: 'Kevin',
-      lastName: 'Ayingone',
+      firstName: 'Axel',
+      lastName: 'Gbemongo',
       classId: 'b5a',
-      phone: '07556677',
+      phone: '+23670556677',
       code: '230156',
       parents: [] as [string, string][],
     },
   ],
   teacher: {
     id: 'bt1',
-    name: 'Hélène Mavoungou',
-    phone: '+24107667788',
+    name: 'Véronique Zoungba',
+    phone: '+23672667788',
     assignments: 'Français · 6ème A',
     status: 'Activé' as const,
   },

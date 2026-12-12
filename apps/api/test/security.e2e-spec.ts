@@ -292,7 +292,7 @@ describe('Sécurité de base (PostgreSQL)', () => {
 
   describe('journal d’audit des signalements confidentiels', () => {
     let a: string; // direction du Lycée Léon Mba
-    let b: string; // direction du Collège Bessieux
+    let b: string; // direction du Collège Émile Gentil
     beforeEach(async () => {
       a = await c.token('etablissement');
       b = (await login(SECOND_SCHOOL_DIRECTOR.phone, DEMO_PASSWORD).expect(201))

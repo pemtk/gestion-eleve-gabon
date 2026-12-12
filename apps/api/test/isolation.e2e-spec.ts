@@ -13,14 +13,14 @@ import { tasks, userScopes, users } from '../src/db/schema.js';
 import { client, createApp, createUser, dbOf, reset } from './helpers.js';
 
 /**
- * Cloisonnement entre établissements : deux écoles (Lycée Léon Mba = o2, Collège Bessieux = o6) partagent la
+ * Cloisonnement entre établissements : deux écoles (Lycée Léon Mba = o2, Collège Émile Gentil = o6) partagent la
  * même base ; aucune ne doit voir ni modifier les données de l'autre, quel que soit l'identifiant demandé.
  */
 describe('Isolation entre établissements', () => {
   let app: INestApplication<App>;
   let c: ReturnType<typeof client>;
   let a: string; // direction du Lycée Léon Mba
-  let b: string; // direction du Collège Bessieux
+  let b: string; // direction du Collège Émile Gentil
 
   beforeAll(async () => {
     app = await createApp();
@@ -50,7 +50,7 @@ describe('Isolation entre établissements', () => {
       'Lycée Léon Mba',
     );
     expect((await get('/school/profile', b).expect(200)).body.name).toBe(
-      'Collège Bessieux',
+      'Collège Émile Gentil',
     );
 
     // pastilles de la barre latérale propres à chaque école
@@ -264,7 +264,7 @@ describe('Isolation entre établissements', () => {
     expect(requests).toEqual([
       {
         organizationId: SECOND_SCHOOL_ID,
-        organization: 'Collège Bessieux',
+        organization: 'Collège Émile Gentil',
         from: 'Essentiel',
         to: 'Réseau',
       },
@@ -309,7 +309,7 @@ describe('Isolation entre établissements', () => {
       id: 'task-b',
       schoolId: SECOND_SCHOOL_ID,
       classId: 'b6a',
-      title: 'Tâche du Collège Bessieux',
+      title: 'Tâche du Collège Émile Gentil',
       subject: 'Français',
       type: 'Cours',
       due: new Date('2025-11-14T12:00:00'),
@@ -353,7 +353,7 @@ describe('Isolation entre établissements', () => {
     await db.insert(users).values({
       id: 'u-parent-b',
       phone: '+24106998877',
-      name: 'Parent Bessieux',
+      name: 'Parent Gentil',
       initials: 'PB',
       role: 'parent',
       title: 'Parent',
@@ -451,7 +451,7 @@ describe('Isolation entre établissements', () => {
     const names = (await get('/agent/schools', agent).expect(200)).body.map(
       (s: { name: string }) => s.name,
     );
-    expect(names).toContain('Collège Bessieux');
+    expect(names).toContain('Collège Émile Gentil');
 
     await db
       .delete(userScopes)
@@ -464,10 +464,13 @@ describe('Isolation entre établissements', () => {
     const after = (await get('/agent/schools', agent).expect(200)).body.map(
       (s: { name: string }) => s.name,
     );
-    expect(after).not.toContain('Collège Bessieux');
-    await get('/agent/schools/Collège%20Bessieux', agent).expect(404);
+    expect(after).not.toContain('Collège Émile Gentil');
+    await get(
+      '/agent/schools/Coll%C3%A8ge%20%C3%89mile%20Gentil',
+      agent,
+    ).expect(404);
     await post('/agent/reports', agent, {
-      schoolId: 'Collège Bessieux',
+      schoolId: 'Collège Émile Gentil',
       date: '2026-11-10',
       observations: 'hors périmètre',
     }).expect(404);

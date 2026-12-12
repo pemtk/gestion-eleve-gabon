@@ -298,6 +298,84 @@ describe('Création des comptes (PostgreSQL)', () => {
     expect(sent()).toEqual([]);
   });
 
+  it('une école centrafricaine : direction et élèves en +236, régions du pays', async () => {
+    const admin = await c.token('admin');
+
+    // Une région d'un autre pays est refusée (Estuaire n'existe pas en Centrafrique).
+    await c
+      .api()
+      .post('/admin/organizations')
+      .set(c.as(admin))
+      .send({
+        type: 'École',
+        name: 'Collège Bangui',
+        country: 'CF',
+        province: 'Estuaire',
+      })
+      .expect(400);
+
+    // Création : la direction reçoit un numéro centrafricain (+236) même saisi au format national.
+    const created = (
+      await c
+        .api()
+        .post('/admin/organizations')
+        .set(c.as(admin))
+        .send({
+          type: 'École',
+          name: 'Collège Bangui',
+          country: 'CF',
+          province: 'Bangui',
+          level: 'Collège',
+          director: { name: 'Jean-Bosco Namkoïssé', phone: '70 12 34 56' },
+        })
+        .expect(201)
+    ).body;
+    expect(created.country).toBe('CF');
+    expect(created.province).toBe('Bangui');
+    expect(created.director.phone).toBe('+23670123456');
+
+    // Activation OTP, mot de passe, connexion : identiques quel que soit le pays.
+    const dir = await activate('+236 70 12 34 56');
+    await c
+      .api()
+      .post('/auth/password/set')
+      .set(c.as(dir.accessToken))
+      .send({ next: 'motdepasse1', confirm: 'motdepasse1' })
+      .expect(201);
+    // À la connexion, le client envoie l'indicatif du sélecteur pays : un national seul est ambigu entre pays.
+    const school = (await login('+236 70 12 34 56', 'motdepasse1').expect(201))
+      .body.accessToken as string;
+
+    // Un élève saisi au format national prend l'indicatif de SON école (+236, pas +241).
+    const cls = (
+      await c
+        .api()
+        .post('/school/classes')
+        .set(c.as(school))
+        .send({ level: 'Collège', name: '6ème A', capacity: 40 })
+        .expect(201)
+    ).body;
+    const student = (
+      await c
+        .api()
+        .post('/school/students')
+        .set(c.as(school))
+        .send({
+          lastName: 'Wabendé',
+          firstName: 'Grâce',
+          phone: '72 34 56 78',
+          classId: cls.id,
+        })
+        .expect(201)
+    ).body.student;
+    expect(student.phone).toBe('+23672345678');
+    const [account] = await dbOf(app)
+      .select()
+      .from(users)
+      .where(eq(users.phone, '+23672345678'));
+    expect(account).toBeTruthy();
+  });
+
   it('l’import CSV crée un compte par élève et signale les numéros déjà pris', async () => {
     const school = await c.token('etablissement');
     const csv = [

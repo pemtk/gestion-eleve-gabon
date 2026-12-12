@@ -54,6 +54,18 @@ export const phoneSchema = z
   .transform((s) => normalizePhone(s))
   .refine((d) => /^\+[1-9]\d{6,14}$/.test(d), 'Numéro de téléphone invalide');
 
+/**
+ * Saisie brute d'un formulaire de création (direction, élève, invitation) : on valide
+ * la forme sans attribuer de pays — l'indicatif est choisi par le service selon
+ * l'organisation de rattachement (un élève de Bangui tape « 70123456 » → +236).
+ */
+export const phoneInputSchema = z
+  .string()
+  .refine(
+    (s) => /^\+?[\d\s().-]+$/.test(s.trim()) && s.replace(/\D/g, '').length >= 7,
+    'Numéro de téléphone invalide',
+  );
+
 export const passwordSchema = z.string().refine(isPasswordValid, 'Mot de passe trop faible');
 
 export const loginSchema = z.discriminatedUnion('mode', [
@@ -176,13 +188,13 @@ export const reportInputSchema = z.object({
 export const newStudentSchema = z.object({
   lastName: z.string().trim().min(1),
   firstName: z.string().trim().min(1),
-  phone: phoneSchema,
+  phone: phoneInputSchema,
   classId: z.string(),
 });
 
 export const inviteSchema = z.object({
   name: z.string().trim().min(1),
-  phone: phoneSchema,
+  phone: phoneInputSchema,
   role: z.enum(['enseignant', 'agent', 'partenaire']).default('enseignant'),
   scopes: z.array(z.string()).default([]),
 });
@@ -199,7 +211,7 @@ export const linkChildSchema = z.object({
 /** Responsable d'un établissement (compte de direction créé avec l'école, invité par SMS). */
 export const directorSchema = z.object({
   name: z.string().trim().min(1, 'Le nom de la direction est obligatoire.'),
-  phone: phoneSchema,
+  phone: phoneInputSchema,
 });
 
 /** Région cohérente avec le pays choisi (province gabonaise, préfecture centrafricaine…). */

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import {
   DASHBOARDS,
   PRIVACY_THRESHOLD,
+  countryByCode,
   maskSmallCell,
   pct,
   spaced,
@@ -32,7 +33,7 @@ const rate = (part: number, total: number, students: number): string | null =>
       ? '—'
       : `${pct(part, total)} %`;
 
-/** Filtre région (« Toutes », « Estuaire », « Intérieur » = hors Estuaire, ou une province) et niveau. */
+/** Filtre région (« Toutes », « Estuaire », « Intérieur » = provinces gabonaises hors Estuaire, ou une province) et niveau. */
 export function filterSchools(
   stats: SchoolStats[],
   region: string,
@@ -43,7 +44,10 @@ export function filterSchools(
     const inRegion =
       region === 'Toutes' ||
       (region === 'Intérieur'
-        ? s.province !== 'Estuaire'
+        ? s.province !== 'Estuaire' &&
+          (countryByCode('GA').regions as readonly string[]).includes(
+            s.province,
+          )
         : s.province === region);
     return inRegion && (level === 'Tous' || s.level === level);
   });

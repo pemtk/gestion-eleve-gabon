@@ -352,11 +352,10 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         .expect(200);
       const d = await dash('ecole/network', ecole);
       expect(d.table.rows.map((r) => r[0]).sort()).toEqual([
-        'Collège Bessieux',
         'Lycée Léon Mba',
         'École Saint-Michel',
-      ]); // enfants du Diocèse de Libreville
-      expect(kpi(d, 'Établissements').value).toBe('3');
+      ]); // enfants du Diocèse de Libreville (Émile Gentil relève du Diocèse de Bangui)
+      expect(kpi(d, 'Établissements').value).toBe('2');
       const owendo = await createUser(app, {
         id: 'u-dir-o8',
         phone: '07000098',
@@ -453,8 +452,8 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         list.map((r) => [r.name, r.active, r.completion, r.absences, r.status]),
       );
       expect(list.map((r) => r.name).sort()).toEqual([
-        'Collège Bessieux',
         'Collège de Nzeng-Ayong',
+        'Collège Émile Gentil',
         'Lycée Léon Mba',
         'Lycée d’Owendo',
         'École Akébé-Plaine',
@@ -485,7 +484,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         (await get('/agent/schools', agent).expect(200)).body.map(
           (r: { name: string }) => r.name,
         ),
-      ).toEqual(['Collège Bessieux']);
+      ).toEqual(['Collège Émile Gentil']);
       await get('/agent/schools/Lyc%C3%A9e%20L%C3%A9on%20Mba', agent).expect(
         404,
       );
@@ -651,7 +650,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         (k) => k.label === 'Établissements',
       )!;
       expect(Number(after.value)).toBe(Number(before.value) + 1);
-      expect(after.sub).toMatch(/dans 2 provinces/);
+      expect(after.sub).toMatch(/dans 3 provinces/);
     });
   });
 
