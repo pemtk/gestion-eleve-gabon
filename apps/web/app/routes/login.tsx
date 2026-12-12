@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Form, redirect, useNavigation } from 'react-router';
 import {
+  COUNTRIES,
   ROLE_LABELS,
   WEB_HOME,
   WEB_ROLES,
@@ -39,14 +40,15 @@ export async function action({ request }: Route.ActionArgs) {
         code: str(fd, 'code'),
       });
     } else {
+      // Sélecteur pays (indicatif) + saisie nationale → numéro international E.164.
+      const phone = `+${str(fd, 'dial')}${str(fd, 'phone').replace(/\D/g, '')}`;
       const mode = str(fd, 'mode') === 'otp' ? 'otp' : 'password';
       const res = await publicApi.post<Session | { otpRequired: true }>('/auth/login', {
         mode,
-        phone: str(fd, 'phone'),
+        phone,
         password: str(fd, 'password'),
       });
-      if ('otpRequired' in res)
-        return { step: 'otp' as const, phone: str(fd, 'phone'), error: null };
+      if ('otpRequired' in res) return { step: 'otp' as const, phone, error: null };
       session = res;
     }
     if (!WEB_SPACE_OF[session.user.role]) {
@@ -76,6 +78,8 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
   const nav = useNavigation();
   const busy = nav.state !== 'idle';
   const [mode, setMode] = useState(MODES[0]!);
+  const [dial, setDial] = useState<string>(COUNTRIES[0].dialCode);
+  const country = COUNTRIES.find((c) => c.dialCode === dial) ?? COUNTRIES[0];
   const otp = actionData?.step === 'otp';
 
   return (
@@ -83,13 +87,13 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
       <div className="hidden flex-col justify-between border-r border-divider bg-neutral-100 p-12 lg:flex">
         <img
           src="/logo.png"
-          alt="Gestion Élève Gabon"
+          alt="Suivi et Gestion des Élèves"
           width={168}
           height={168}
           className="h-[168px] w-[168px]"
         />
         <div>
-          <Kicker>Plateforme multiprofil · Gabon</Kicker>
+          <Kicker>Plateforme multiprofil · Afrique centrale</Kicker>
           <h1 className="mt-3 text-[64px] leading-[1.02] font-normal">
             Piloter l’école,
             <br />
@@ -109,7 +113,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
         <div className="flex w-full max-w-md flex-col gap-6">
           <img
             src="/logo.png"
-            alt="Gestion Élève Gabon"
+            alt="Suivi et Gestion des Élèves"
             className="mx-auto h-24 w-auto lg:hidden"
           />
           <div>
@@ -151,14 +155,24 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
             <Form method="post" className="flex flex-col gap-4">
               <Field label="Numéro de téléphone">
                 <div className="flex gap-2">
-                  <div className="tnum flex min-h-12 items-center rounded-md border border-divider px-3.5">
-                    +
-                  </div>
+                  <select
+                    name="dial"
+                    aria-label="Pays"
+                    value={dial}
+                    onChange={(e) => setDial(e.target.value)}
+                    className="tnum min-h-12 rounded-md border border-divider bg-transparent px-2.5 text-[15px]"
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.dialCode}>
+                        {c.flag} +{c.dialCode}
+                      </option>
+                    ))}
+                  </select>
                   <Input
                     name="phone"
                     inputMode="tel"
                     autoComplete="username"
-                    placeholder="241 07 00 00 00"
+                    placeholder={country.example}
                     required
                     className="tnum !min-h-12 flex-1 text-[16px]"
                   />

@@ -4,7 +4,7 @@ import { Image } from 'react-native';
 export const Brand = () => (
   <Image
     source={require('../../../../assets/images/logo.png')}
-    accessibilityLabel="Gestion Élève Gabon"
+    accessibilityLabel="Suivi et Gestion des Élèves"
     style={{ width: 150, height: 150, alignSelf: 'center' }}
     resizeMode="contain"
   />

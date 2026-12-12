@@ -102,7 +102,7 @@ export default function Organizations({ loaderData: d, actionData }: Route.Compo
               >
                 {COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.name} (+{c.dialCode})
+                    {c.flag} {c.name} (+{c.dialCode})
                   </option>
                 ))}
               </Select>

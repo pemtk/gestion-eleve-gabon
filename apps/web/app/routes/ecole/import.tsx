@@ -37,7 +37,7 @@ const STEPS = ['Modèle', 'Fichier', 'Vérification', 'Validation'];
 /** Import d'élèves en quatre étapes : modèle, fichier, vérification ligne par ligne, validation. */
 export default function ImportStudents({ loaderData: { classNames } }: Route.ComponentProps) {
   const upload = useStudentImport(classNames);
-  const template = `${STUDENT_CSV_HEADER}\nMboumba,Ruth,+241 07 55 12 90,${classNames[0] ?? '3ème B'}`;
+  const template = `${STUDENT_CSV_HEADER}\nMboumba,Ruth,+237 6 55 12 90 12,${classNames[0] ?? '3ème B'}`;
   const currentStep = upload.step === 'upload' ? 2 : 3;
 
   return (

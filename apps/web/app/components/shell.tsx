@@ -144,7 +144,7 @@ function Brand({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <img
       src="/logo.png"
-      alt="Gestion Élève Gabon"
+      alt="Suivi et Gestion des Élèves"
       width={size === 'sm' ? 56 : 132}
       height={size === 'sm' ? 56 : 132}
       className={size === 'sm' ? 'h-14 w-14' : 'mx-auto h-[132px] w-[132px]'}

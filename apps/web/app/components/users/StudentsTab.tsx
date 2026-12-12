@@ -43,7 +43,7 @@ export function StudentsTab({ d }: { d: UsersData }) {
               <Input name="firstName" placeholder="Ex. Ruth" required />
             </Field>
             <Field label="Téléphone">
-              <Input name="phone" inputMode="tel" placeholder="+241 07 … ou +236 75 …" required />
+              <Input name="phone" inputMode="tel" placeholder="Ex. +236 70 12 34 56" required />
             </Field>
             <Field label="Classe">
               <Select name="classId" required>
