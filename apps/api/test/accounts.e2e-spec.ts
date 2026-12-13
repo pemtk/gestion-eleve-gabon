@@ -388,7 +388,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         name: 'Erreur',
         phone: '+236 70 88 11 33',
         role: 'partenaire',
-        country: 'CF',
+        countries: ['CF'],
         scopes: ['Estuaire'],
       })
       .expect(400);
@@ -402,7 +402,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         name: 'Enseignement catholique — Centrafrique',
         phone: '+236 70 88 11 22',
         role: 'partenaire',
-        country: 'CF',
+        countries: ['CF'],
         scopes: ['Bangui'],
       })
       .expect(201);
@@ -414,10 +414,36 @@ describe('Création des comptes (PostgreSQL)', () => {
         .set(c.as(partner.accessToken))
         .expect(200)
     ).body;
-    expect(body.country).toBe('CF');
+    expect(body.countries).toEqual(['CF']);
     expect(body.rows.map((r: { province: string }) => r.province)).toEqual([
       'Bangui',
     ]);
+
+    // Partenaire transfrontalier (réseau diocésain) : Gabon + Centrafrique dans le même périmètre.
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Réseau diocésain CEMAC',
+        phone: '+241 07 66 55 44',
+        role: 'partenaire',
+        countries: ['GA', 'CF'],
+        scopes: ['Toutes les provinces'],
+      })
+      .expect(201);
+    const cemac = await activate('+241 07 66 55 44');
+    const cross = (
+      await c
+        .api()
+        .get('/partner/provinces?region=Toutes&level=Tous')
+        .set(c.as(cemac.accessToken))
+        .expect(200)
+    ).body;
+    expect(cross.countries).toEqual(['GA', 'CF']);
+    expect(cross.rows.map((r: { province: string }) => r.province)).toEqual(
+      expect.arrayContaining(['Estuaire', 'Bangui']),
+    );
 
     // Agent gabonais auquel on assigne l'école de Bangui : rien n'est résolu (hors pays).
     await c
@@ -428,7 +454,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         name: 'Agent GA',
         phone: '+241 07 44 55 66',
         role: 'agent',
-        country: 'GA',
+        countries: ['GA'],
         scopes: ['Collège Émile Gentil'],
       })
       .expect(201);
@@ -451,7 +477,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         name: 'Agent CF',
         phone: '+236 70 88 99 00',
         role: 'agent',
-        country: 'CF',
+        countries: ['CF'],
         scopes: ['Collège Émile Gentil'],
       })
       .expect(201);
@@ -511,6 +537,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         name: 'Jean Agent',
         phone: '07 77 00 01',
         role: 'agent',
+        countries: ['GA'],
         scopes: ['Lycée Léon Mba'],
       })
       .expect(201);
@@ -551,6 +578,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         name: 'Doublon',
         phone: '07 77 00 01',
         role: 'partenaire',
+        countries: ['GA'],
         scopes: ['Estuaire'],
       })
       .expect(409);

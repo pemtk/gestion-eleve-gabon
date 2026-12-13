@@ -49,10 +49,10 @@ export class AgentController {
     }));
   }
 
-  /** Écoles assignées, bornées au pays du compte (un agent gabonais ne couvre pas une école de Bangui). */
+  /** Écoles assignées, bornées aux pays du compte (un agent gabonais ne couvre pas une école de Bangui). */
   private async scope(user: AuthUser) {
     const [iu] = await this.db
-      .select({ country: institutionalUsers.country })
+      .select({ countries: institutionalUsers.countries })
       .from(institutionalUsers)
       .where(eq(institutionalUsers.userId, user.sub));
     return this.db
@@ -62,7 +62,7 @@ export class AgentController {
       .where(
         and(
           eq(userScopes.userId, user.sub),
-          iu ? eq(organizations.country, iu.country) : undefined,
+          iu ? inArray(organizations.country, iu.countries) : undefined,
         ),
       );
   }

@@ -7,7 +7,7 @@ import type { Route } from './+types/regions';
 
 type Data = {
   threshold: number;
-  country: CountryCode;
+  countries: CountryCode[];
   rows: { province: string; schools: number; cells: (string | null)[] }[];
 };
 
@@ -36,11 +36,14 @@ export default function Regions({ loaderData: d }: Route.ComponentProps) {
         <Field label="Région">
           <Chips
             name="region"
-            options={
-              d.country === 'GA'
-                ? ['Toutes', 'Estuaire', 'Intérieur']
-                : ['Toutes', ...(countryByCode(d.country).regions as readonly string[])]
-            }
+            options={[
+              'Toutes',
+              // « Estuaire »/« Intérieur » sont des regroupements proprement gabonais.
+              ...(d.countries.includes('GA') ? ['Estuaire', 'Intérieur'] : []),
+              ...d.countries
+                .filter((c) => c !== 'GA')
+                .flatMap((c) => countryByCode(c).regions as readonly string[]),
+            ]}
             value={params.get('region') ?? 'Toutes'}
             onChange={set('region')}
           />

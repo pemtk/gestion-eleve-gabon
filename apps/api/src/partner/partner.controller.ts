@@ -16,7 +16,7 @@ export class PartnerController {
     };
   }
 
-  /** `country` est le pays du périmètre du compte : la vue adapte ses filtres région. */
+  /** `countries` sont les pays du périmètre du compte : la vue adapte ses filtres région. */
   @Get('provinces')
   async provinces(
     @CurrentUser() user: AuthUser,
@@ -25,7 +25,7 @@ export class PartnerController {
   ) {
     return {
       threshold: PRIVACY_THRESHOLD,
-      country: await this.partner.countryOf(user),
+      countries: await this.partner.countriesOf(user),
       rows: await this.partner.provinces(user, region, level),
     };
   }

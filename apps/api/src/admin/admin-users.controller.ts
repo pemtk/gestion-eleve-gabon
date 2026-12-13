@@ -18,20 +18,24 @@ const adminInvite = inviteSchema
   .extend({
     role: z.enum(['agent', 'partenaire']),
     scopes: z.array(z.string()).min(1, 'Choisissez au moins un périmètre.'),
-    /** Pays du périmètre : borne les écoles (agent) ou les régions (partenaire) à ce pays. */
-    country: z
-      .enum(COUNTRIES.map((c) => c.code) as [CountryCode, ...CountryCode[]])
-      .default('GA'),
+    /** Pays du périmètre : borne les écoles (agent) ou les régions (partenaire) — plusieurs pays pour un réseau transfrontalier. */
+    countries: z
+      .array(
+        z.enum(COUNTRIES.map((c) => c.code) as [CountryCode, ...CountryCode[]]),
+      )
+      .min(1, 'Choisissez au moins un pays.'),
   })
   .superRefine((v, ctx) => {
     if (v.role !== 'partenaire') return;
-    const regions = countryByCode(v.country).regions as readonly string[];
+    const regions = v.countries.flatMap(
+      (c) => countryByCode(c).regions as readonly string[],
+    );
     for (const s of v.scopes)
       if (s !== ALL_REGIONS && !regions.includes(s))
         ctx.addIssue({
           code: 'custom',
           path: ['scopes'],
-          message: 'Région inconnue pour ce pays.',
+          message: 'Région inconnue pour ces pays.',
         });
   });
 
@@ -63,13 +67,13 @@ export class AdminUsersController {
         {
           role,
           name: body.name,
-          // Sans école de rattachement, le national est attribué au pays du périmètre déclaré.
-          phone: normalizePhone(body.phone, body.country),
+          // Sans école de rattachement, le national est attribué au premier pays du périmètre déclaré.
+          phone: normalizePhone(body.phone, body.countries[0]),
           title: role === 'agent' ? 'Agent' : 'Partenaire',
         },
         tx,
       );
-      // Un agent n'accède qu'aux écoles de son périmètre, dans SON pays (les noms choisis dans l'interface sont rapprochés des établissements).
+      // Un agent n'accède qu'aux écoles de son périmètre, dans SES pays (les noms choisis dans l'interface sont rapprochés des établissements).
       if (role === 'agent') {
         const orgs = await tx
           .select({ id: organizations.id })
@@ -77,7 +81,7 @@ export class AdminUsersController {
           .where(
             and(
               eq(organizations.type, 'École'),
-              eq(organizations.country, body.country),
+              inArray(organizations.country, body.countries),
               inArray(organizations.name, body.scopes),
             ),
           );
@@ -93,7 +97,7 @@ export class AdminUsersController {
           name: body.name,
           role: role === 'agent' ? 'Agent' : 'Partenaire',
           scope: body.scopes.join(', '),
-          country: body.country,
+          countries: body.countries,
           provinces:
             role === 'partenaire' && !body.scopes.includes(ALL_REGIONS)
               ? body.scopes

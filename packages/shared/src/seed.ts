@@ -1315,34 +1315,34 @@ export const PLAN_FEATURES: [string, number][] = [
   ['Hiérarchie diocésaine et agents dédiés', 3],
 ];
 
-/** Personnel institutionnel de démonstration. `country` = pays du périmètre ; `provinces` (partenaire) null = tout le pays. */
+/** Personnel institutionnel de démonstration. `countries` = pays du périmètre ; `provinces` (partenaire) null = tous les pays. */
 export const AGENT_USERS = [
   {
     name: 'Jean-Paul Mouélé',
     role: 'Agent',
     scope: '5 écoles · Estuaire',
-    country: 'GA',
+    countries: ['GA'],
     status: 'Actif',
   },
   {
     name: 'Sylvie Bekale',
     role: 'Agent',
     scope: '6 écoles · Haut-Ogooué',
-    country: 'GA',
+    countries: ['GA'],
     status: 'Actif',
   },
   {
     name: 'Aimée Koyassoum',
     role: 'Agent',
     scope: '1 école · Bangui',
-    country: 'CF',
+    countries: ['CF'],
     status: 'Actif',
   },
   {
     name: 'Ministère — Direction régionale',
     role: 'Partenaire',
     scope: 'Toutes les provinces',
-    country: 'GA',
+    countries: ['GA'],
     provinces: null as string[] | null,
     status: 'Actif',
   },
@@ -1350,7 +1350,7 @@ export const AGENT_USERS = [
     name: 'UNICEF Gabon (programme éducation)',
     role: 'Partenaire',
     scope: 'Estuaire, Ngounié',
-    country: 'GA',
+    countries: ['GA'],
     provinces: ['Estuaire', 'Ngounié'],
     status: 'Invitation envoyée',
   },
@@ -1358,11 +1358,29 @@ export const AGENT_USERS = [
     name: 'Enseignement catholique — Centrafrique',
     role: 'Partenaire',
     scope: 'Bangui',
-    country: 'CF',
+    countries: ['CF'],
     provinces: ['Bangui'],
     status: 'Invitation envoyée',
   },
+  {
+    name: 'ACEAC — Conférences épiscopales d’Afrique centrale',
+    role: 'Partenaire',
+    scope: 'Gabon + Centrafrique',
+    countries: ['GA', 'CF'],
+    provinces: null as string[] | null,
+    status: 'Actif',
+  },
 ];
+
+/** Compte de démonstration du partenaire transfrontalier (ACEAC) : voit les écoles du Gabon ET de Centrafrique. */
+export const CEMAC_PARTNER: SessionUser = {
+  id: 'u-part-cemac',
+  name: 'ACEAC — Conférences épiscopales d’Afrique centrale',
+  initials: 'AC',
+  phone: '+24107000007',
+  role: 'partenaire',
+  title: 'Partenaire · réseau transfrontalier',
+};
 
 export const TECH_INCIDENTS: TechIncident[] = [
   {

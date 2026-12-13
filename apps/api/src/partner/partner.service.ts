@@ -91,21 +91,21 @@ export class PartnerService {
     private readonly indicators: IndicatorsService,
   ) {}
 
-  /** Périmètre du compte partenaire : pays obligatoire, régions optionnelles (null = tout le pays). */
+  /** Périmètre du compte partenaire : pays obligatoires (réseau transfrontalier possible), régions optionnelles (null = tous les pays). */
   private async perimeter(user: AuthUser) {
     const [row] = await this.db
       .select({
-        country: institutionalUsers.country,
+        countries: institutionalUsers.countries,
         provinces: institutionalUsers.provinces,
       })
       .from(institutionalUsers)
       .where(eq(institutionalUsers.userId, user.sub));
-    return row ?? { country: '__aucun__', provinces: null };
+    return row ?? { countries: ['__aucun__'], provinces: null };
   }
 
   /** Pays du périmètre du compte (alimente les filtres de la vue). */
-  async countryOf(user: AuthUser) {
-    return (await this.perimeter(user)).country;
+  async countriesOf(user: AuthUser) {
+    return (await this.perimeter(user)).countries;
   }
 
   private async stats(user: AuthUser): Promise<SchoolStats[]> {
@@ -117,7 +117,7 @@ export class PartnerService {
         .where(
           and(
             eq(organizations.type, 'École'),
-            eq(organizations.country, p.country),
+            inArray(organizations.country, p.countries),
             p.provinces?.length
               ? inArray(organizations.province, p.provinces)
               : undefined,

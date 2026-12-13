@@ -29,7 +29,7 @@ export async function action({ request }: Route.ActionArgs) {
         name: str(fd, 'name'),
         phone: str(fd, 'phone'),
         role,
-        country: str(fd, 'country'),
+        countries: fd.getAll('country').map(String),
         scopes: fd.getAll('scope').map(String),
       }),
     'Invitation envoyée par email et SMS.',
@@ -38,12 +38,12 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function AdminUsers({ loaderData: d, actionData }: Route.ComponentProps) {
   const [role, setRole] = useState('Agent');
-  const [country, setCountry] = useState<CountryCode>('GA');
+  const [countries, setCountries] = useState<CountryCode[]>(['GA']);
   const [scopes, setScopes] = useState<string[]>([]);
   const options =
     role === 'Agent'
-      ? d.schools.filter((s) => s.country === country).map((s) => s.name)
-      : [ALL_REGIONS, ...(countryByCode(country).regions as readonly string[])];
+      ? d.schools.filter((s) => countries.includes(s.country as CountryCode)).map((s) => s.name)
+      : [ALL_REGIONS, ...countries.flatMap((c) => countryByCode(c).regions as readonly string[])];
   const toggle = (s: string) =>
     setScopes((x) => {
       // « Toutes les provinces » est exclusif : le choisir efface les régions, et vice versa.
@@ -51,6 +51,12 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
       const next = x.filter((v) => v !== ALL_REGIONS);
       return next.includes(s) ? next.filter((v) => v !== s) : [...next, s];
     });
+  const toggleCountry = (label: string) => {
+    const c = COUNTRIES.find((x) => label.endsWith(x.name));
+    if (!c) return;
+    setCountries((x) => (x.includes(c.code) ? x.filter((v) => v !== c.code) : [...x, c.code]));
+    setScopes([]);
+  };
   return (
     <>
       <PageHeader kicker="Utilisateurs institutionnels" title="Agents et partenaires" />
@@ -59,7 +65,9 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
         <Section title="Inviter">
           <Form method="post" className="flex flex-col gap-3.5">
             <input type="hidden" name="role" value={role} />
-            <input type="hidden" name="country" value={country} />
+            {countries.map((c) => (
+              <input key={c} type="hidden" name="country" value={c} />
+            ))}
             <Field label="Profil">
               <Chips
                 name="role-ui"
@@ -74,13 +82,10 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
             <Field label="Pays du périmètre">
               <Chips
                 name="country-ui"
+                multiple
                 options={COUNTRIES.map((c) => `${c.flag} ${c.name}`)}
-                value={`${countryByCode(country).flag} ${countryByCode(country).name}`}
-                onChange={(label) => {
-                  const c = COUNTRIES.find((x) => label.endsWith(x.name));
-                  setCountry((c?.code ?? 'GA') as CountryCode);
-                  setScopes([]);
-                }}
+                value={countries.map((c) => `${countryByCode(c).flag} ${countryByCode(c).name}`)}
+                onChange={toggleCountry}
               />
             </Field>
             <Field label="Nom">
@@ -99,7 +104,7 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
             {scopes.map((s) => (
               <input key={s} type="hidden" name="scope" value={s} />
             ))}
-            <Button type="submit" icon="send" disabled={!scopes.length}>
+            <Button type="submit" icon="send" disabled={!scopes.length || !countries.length}>
               Inviter
             </Button>
           </Form>

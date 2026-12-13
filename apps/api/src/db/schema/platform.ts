@@ -60,9 +60,9 @@ export const institutionalUsers = pgTable('institutional_users', {
   role: text('role').notNull(),
   /** Périmètre affiché dans l'administration (texte libre ; le filtrage réel utilise country/provinces/user_scopes). */
   scope: text('scope').notNull(),
-  /** Pays du périmètre : un agent ou un partenaire ne voit que les écoles de ce pays. */
-  country: text('country').notNull().default('GA'),
-  /** Régions autorisées du partenaire ; null = toutes les régions du pays. Sans objet pour un agent. */
+  /** Pays du périmètre : un agent ou un partenaire ne voit que les écoles de ces pays (un réseau diocésain peut être transfrontalier). */
+  countries: text('countries').array().notNull().default(['GA']),
+  /** Régions autorisées du partenaire (tous pays confondus) ; null = toutes les régions des pays du périmètre. Sans objet pour un agent. */
   provinces: text('provinces').array(),
   status: text('status').notNull(),
 });

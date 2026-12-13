@@ -9,6 +9,7 @@ import {
   WEEK_MINUTES,
   SECOND_SCHOOL_DATA,
   SECOND_SCHOOL_DIRECTOR,
+  CEMAC_PARTNER,
   SECOND_SCHOOL_ID,
   AGENT_USERS,
   ASSIGNMENTS,
@@ -167,7 +168,11 @@ export async function seedDemo(
       'enseignant',
       'etablissement',
     ]);
-    const accounts = [...Object.values(DEMO_USERS), SECOND_SCHOOL_DIRECTOR];
+    const accounts = [
+      ...Object.values(DEMO_USERS),
+      SECOND_SCHOOL_DIRECTOR,
+      CEMAC_PARTNER,
+    ];
     await tx.insert(t.users).values(
       accounts.map((u) => ({
         id: u.id,
@@ -743,11 +748,13 @@ export async function seedDemo(
             ? DEMO_USERS.agent.id
             : u.name === DEMO_USERS.partenaire.name
               ? DEMO_USERS.partenaire.id
-              : null,
+              : u.name === CEMAC_PARTNER.name
+                ? CEMAC_PARTNER.id
+                : null,
         name: u.name,
         role: u.role,
         scope: u.scope,
-        country: u.country,
+        countries: u.countries,
         provinces: 'provinces' in u ? u.provinces : null,
         status: u.status,
       })),

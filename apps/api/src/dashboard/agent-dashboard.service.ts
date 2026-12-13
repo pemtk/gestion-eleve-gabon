@@ -35,7 +35,7 @@ export class AgentDashboardService {
   /** Écoles assignées, bornées au pays du compte (même règle que `AgentController.scope`). */
   private async scopeIds(userId: string): Promise<string[]> {
     const [iu] = await this.db
-      .select({ country: institutionalUsers.country })
+      .select({ countries: institutionalUsers.countries })
       .from(institutionalUsers)
       .where(eq(institutionalUsers.userId, userId));
     return (
@@ -46,7 +46,7 @@ export class AgentDashboardService {
         .where(
           and(
             eq(userScopes.userId, userId),
-            iu ? eq(organizations.country, iu.country) : undefined,
+            iu ? inArray(organizations.country, iu.countries) : undefined,
           ),
         )
     ).map((r) => r.id);
