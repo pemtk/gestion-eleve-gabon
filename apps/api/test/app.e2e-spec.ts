@@ -50,7 +50,9 @@ describe('API (e2e, PostgreSQL)', () => {
       .post('/auth/signup')
       .send({ ...body, password: 'court' })
       .expect(400);
-    await api_().post('/auth/signup').send(body).expect(201);
+    const { signupToken } = (
+      await api_().post('/auth/signup').send(body).expect(201)
+    ).body as { signupToken: string };
     await api_()
       .post('/auth/login')
       .send({ mode: 'password', phone: body.phone, password: body.password })
@@ -61,7 +63,7 @@ describe('API (e2e, PostgreSQL)', () => {
       .expect(401);
     const verified = await api_()
       .post('/auth/otp/verify')
-      .send({ phone: body.phone, code: '123456' })
+      .send({ phone: body.phone, code: '123456', signupToken })
       .expect(201);
     expect(verified.body.user.role).toBe('parent');
   });
@@ -132,18 +134,18 @@ describe('API (e2e, PostgreSQL)', () => {
     await api_()
       .post('/me/parent/children/link')
       .set(as_(parent))
-      .send({ mode: 'code', code: '000000', relation: 'mère' })
+      .send({ mode: 'code', code: '00000000', relation: 'mère' })
       .expect(404);
     const active = await api_()
       .post('/me/parent/children/link')
       .set(as_(parent))
-      .send({ mode: 'code', code: '219530', relation: 'mère' })
+      .send({ mode: 'code', code: '21953026', relation: 'mère' })
       .expect(201);
     expect(active.body.status).toBe('active');
     await api_()
       .post('/me/parent/children/link')
       .set(as_(parent))
-      .send({ mode: 'code', code: '482917', relation: 'mère' })
+      .send({ mode: 'code', code: '48291726', relation: 'mère' })
       .expect(409); // Aïcha : déjà la sienne
   });
 

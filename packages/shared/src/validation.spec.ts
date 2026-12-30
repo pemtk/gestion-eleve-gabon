@@ -101,5 +101,5 @@ describe('droits', () => {
       expect(WEB_NAV[space].length).toBeGreaterThan(0);
     }
   });
-  it('formate le code parent', () => expect(formatCode('482917')).toBe('482 917'));
+  it('formate le code parent', () => expect(formatCode('48291726')).toBe('4829 1726'));
 });

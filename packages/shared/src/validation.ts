@@ -73,7 +73,12 @@ export const loginSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('otp'), phone: phoneSchema }),
 ]);
 
-export const otpVerifySchema = z.object({ phone: phoneSchema, code: z.string().regex(/^\d{6}$/) });
+export const otpVerifySchema = z.object({
+  phone: phoneSchema,
+  code: z.string().regex(/^\d{6}$/),
+  /** Remis par `signup` à l'appareil qui s'inscrit : sans lui, le mot de passe saisi à l'inscription n'est pas repris. */
+  signupToken: z.string().min(20).max(100).optional(),
+});
 
 export const signupSchema = z.object({
   firstName: z.string().trim().min(1),
@@ -199,11 +204,16 @@ export const inviteSchema = z.object({
   scopes: z.array(z.string()).default([]),
 });
 
+/** Longueur du code d'invitation parent : assez long pour ne pas pouvoir être deviné. */
+export const PARENT_CODE_LENGTH = 8;
+export const isParentCode = (code: string) =>
+  code.length === PARENT_CODE_LENGTH && /^\d+$/.test(code);
+
 export const linkChildSchema = z.object({
   mode: z.enum(['code', 'qr']),
   code: z
     .string()
-    .regex(/^\d{6}$/)
+    .refine(isParentCode, `Le code comporte ${PARENT_CODE_LENGTH} chiffres.`)
     .optional(),
   relation: z.enum(['père', 'mère', 'tuteur', 'tutrice', 'autre']),
 });

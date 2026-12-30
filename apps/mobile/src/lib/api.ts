@@ -38,6 +38,21 @@ export const onSession = (handlers: { tokens: typeof onTokens; expired: typeof o
   onExpired = handlers.expired;
 };
 
+const PING_TIMEOUT_MS = 8_000;
+/** Le serveur répond-il ? (Une page de connexion Wi-Fi répond aussi : seule la réponse de l'API compte.) */
+export async function serverReachable(): Promise<boolean> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), PING_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_URL}/health`, { signal: abort.signal });
+    return res.ok && (await res.json())?.status === 'ok';
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function send(
   method: string,
   path: string,

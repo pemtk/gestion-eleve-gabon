@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   foreignKey,
@@ -7,6 +8,7 @@ import {
   pgTable,
   serial,
   text,
+  timestamp,
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
@@ -50,8 +52,11 @@ export const students = pgTable(
       .references(() => users.id)
       .unique(),
     phone: text('phone'),
-    /** Code d'invitation parent (6 chiffres). */
+    /** Code d'invitation parent (8 chiffres), et date après laquelle il ne rattache plus sans l'accord de l'école. */
     code: text('code').notNull().unique(),
+    codeExpiresAt: timestamp('code_expires_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '180 days'`),
     activated: boolean('activated').notNull().default(false),
     smsSent: boolean('sms_sent').notNull().default(false),
   },

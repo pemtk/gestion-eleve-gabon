@@ -552,11 +552,11 @@ describe('Espace enseignant (PostgreSQL)', () => {
       ).body as { name: string; code: string; linked: number }[];
       expect(codes).toHaveLength(8);
       expect(codes.find((x) => x.name === 'Daniel Obiang')).toMatchObject({
-        code: '219 530',
+        code: '2195 3026',
         linked: 0,
       });
       expect(codes.find((x) => x.name === 'Aïcha Ondo')).toMatchObject({
-        code: '482 917',
+        code: '4829 1726',
         linked: 2,
       });
       await get('/me/teacher/parent-codes?classId=5b', prof).expect(404);

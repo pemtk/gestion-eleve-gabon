@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
-import { dueLabel, formatCode, initials } from '@sge/shared';
+import { dueLabel, formatCode, initials, longDate } from '@sge/shared';
 import {
   CurrentUser,
   Roles,
@@ -127,7 +127,7 @@ export class TeacherClassesController {
       initials: initials(`${s.firstName} ${s.lastName}`),
       code: formatCode(s.code),
       linked: links.find((l) => l.studentId === s.id)?.n ?? 0,
-      validUntil: '31 décembre 2026',
+      validUntil: longDate(s.codeExpiresAt),
     }));
   }
 }

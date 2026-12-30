@@ -5,7 +5,7 @@ import { DB, type Db } from '../../db/db.module.js';
 import { isUniqueViolation } from '../../db/errors.js';
 import { AccountsService } from '../../accounts/accounts.service.js';
 import { classes, students } from '../../db/schema.js';
-import { code } from './school-users.shared.js';
+import { code, codeExpiry } from './school-users.shared.js';
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
@@ -41,6 +41,7 @@ export class StudentEnrollmentService {
             phone: account.phone,
             userId: account.id,
             code: code(),
+            codeExpiresAt: codeExpiry(),
             activated: false,
             smsSent,
           };

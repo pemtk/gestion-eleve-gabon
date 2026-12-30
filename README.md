@@ -66,7 +66,9 @@ Mobile : `npm run dev:mobile` détecte l'adresse IP locale au démarrage (`scrip
 `EXPO_PUBLIC_API_URL` — rien à configurer pour un appareil réel sur le même réseau. Cas particuliers
 (émulateur Android : `http://10.0.2.2:3000/api`) : surchargez `EXPO_PUBLIC_API_URL` dans `.env`. Voir `.env.example`.
 
-Tout lancer avec Docker : `docker compose up --build` (web : 5173, API : 3000).
+Tout lancer avec Docker : `docker compose up --build` (web : 5173, API : 3000). Renseignez d'abord `JWT_SECRET` et
+`SESSION_SECRET` dans `.env` (`openssl rand -hex 32` pour chacune) : sans clé sûre, l'API et le site refusent de démarrer.
+Les comptes de démonstration ne sont chargés qu'avec `SEED_DEMO=true`.
 
 ## Vérifications
 
@@ -228,7 +230,7 @@ mot de passe : leur titulaire les active avec le **code SMS** (« Code SMS » + 
 | Direction d'une école | l'administrateur | lors de la création de l'école (champs « Direction »), SMS d'invitation |
 | Agent, partenaire | l'administrateur | « Utilisateurs institutionnels » ; l'agent n'accède qu'aux écoles de son périmètre |
 | Enseignant | la direction | « Inviter un enseignant » (formule Standard et plus), renvoi possible |
-| Élève | la direction | création manuelle ou import CSV : fiche + compte dans la même transaction, code parent à 6 chiffres |
+| Élève | la direction | création manuelle ou import CSV : fiche + compte dans la même transaction, code parent à 8 chiffres, valable 180 jours |
 | Parent | lui-même | inscription, puis rattachement à ses enfants avec le code parent |
 
 Une école neuve se met donc en service **sans base de démonstration** : `SEED_DEMO=false`, création de l'administrateur,
@@ -251,6 +253,6 @@ Production : `JWT_SECRET` (API) et `SESSION_SECRET` (web) sont **obligatoires** 
 - **Défense en profondeur** : le cloisonnement est appliqué par l'application et par des contraintes ; PostgreSQL
   *Row Level Security* (politiques sur `school_id`) pourrait s'y ajouter pour qu'un oubli de filtre soit sans effet.
 - **SMS** : `SmsGateway` journalise les messages ; brancher l'opérateur SMS (OTP, alertes, invitations).
-- **QR code** : l'écran « scanner » du parent est une maquette ; la saisie du code à 6 chiffres est fonctionnelle.
+- **QR code** : l'écran « scanner » du parent est une maquette ; la saisie du code à 8 chiffres est fonctionnelle.
 - **Notifications push** : l'interrupteur est en place, l'envoi (Expo Push) reste à brancher.
 

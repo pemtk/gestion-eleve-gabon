@@ -27,7 +27,12 @@ export function formatTimer(totalSeconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Code d'invitation parent à 6 chiffres, affiché « 482 917 ». */
+/** Date complète en français : « 28 juin 2027 ». */
+export function longDate(date: Date): string {
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** Code d'invitation parent à 8 chiffres, affiché « 4829 1726 ». */
 export function formatCode(code: string): string {
-  return code.replace(/\D/g, '').replace(/(\d{3})(\d{3})/, '$1 $2');
+  return code.replace(/\D/g, '').replace(/(\d{4})(\d{4})/, '$1 $2');
 }

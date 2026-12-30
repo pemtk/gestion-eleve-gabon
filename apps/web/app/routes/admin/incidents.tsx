@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useFetcher } from 'react-router';
 import type { TechIncident } from '@sge/shared';
 import { Icon } from '~/components/icon';
-import { PageHeader } from '~/components/blocks';
+import { EmptyState, PageHeader } from '~/components/blocks';
 import { Button, ActionNotice, Section, Tag, cx, type Tone } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
@@ -28,7 +28,20 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Incidents({ loaderData: d, actionData }: Route.ComponentProps) {
   const [sel, setSel] = useState(0);
   const f = useFetcher();
-  const inc = d.incidents[sel] ?? d.incidents[0]!;
+  const inc = d.incidents[sel] ?? d.incidents[0];
+  if (!inc)
+    return (
+      <>
+        <PageHeader kicker="Supervision technique" title="Incidents" />
+        <Section>
+          <EmptyState
+            icon="circle-check"
+            title="Aucun incident"
+            text="Aucun problème technique n’a été signalé sur la plateforme."
+          />
+        </Section>
+      </>
+    );
   return (
     <>
       <PageHeader

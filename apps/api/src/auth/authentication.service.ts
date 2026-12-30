@@ -1,17 +1,6 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import {
-  DEMO_USERS,
-  initials,
-  type LoginInput,
-  type Role,
-  type SignupInput,
-} from '@sge/shared';
+import { DEMO_USERS, type LoginInput, type Role } from '@sge/shared';
 import { LIMITS, type Limit } from '../common/rate-limiter.js';
 import { DB, type Db } from '../db/db.module.js';
 import { students, users } from '../db/schema.js';
@@ -19,13 +8,14 @@ import { hashPassword, verifyPassword } from './password.js';
 import { AuthThrottleService } from './auth-throttle.service.js';
 import { UserLookupService } from './user-lookup.service.js';
 import { OtpService } from './otp.service.js';
+import { SignupService } from './signup.service.js';
 import { AuthSessionService } from './auth-session.service.js';
 import { toSessionUser, isProd } from './auth.shared.js';
 
 /** Haché factice : vérifié quand le numéro n'a pas de compte, pour que le temps de réponse ne révèle pas son existence. */
 const DUMMY_HASH = hashPassword('motdepasse-factice-1');
 
-/** Connexion par mot de passe ou par code SMS, activation d'un compte, inscription d'un parent et accès de démonstration. */
+/** Connexion par mot de passe ou par code SMS, activation d'un compte et accès de démonstration. */
 @Injectable()
 export class AuthService {
   constructor(
@@ -34,12 +24,17 @@ export class AuthService {
     private readonly users: UserLookupService,
     private readonly otp: OtpService,
     private readonly sessions: AuthSessionService,
+    private readonly signups: SignupService,
   ) {}
 
-  /** Demande de code depuis l'écran « Activer mon compte » : un SMS n'est envoyé que si le numéro a un compte (réponse identique sinon). */
+  /** Demande de code depuis l'écran « Activer mon compte » : un SMS n'est envoyé que si le numéro a un compte ou une inscription en cours (réponse identique sinon). */
   async requestOtpIfAccount(phone: string, ip?: string) {
     await this.throttle.smsQuota(phone, ip);
-    if (await this.users.findByPhone(phone)) await this.otp.requestOtp(phone);
+    if (
+      (await this.users.findByPhone(phone)) ||
+      (await this.signups.isPending(phone))
+    )
+      await this.otp.requestOtp(phone);
     return { sent: true, resendInSeconds: 60 };
   }
 
@@ -71,7 +66,12 @@ export class AuthService {
     return this.sessions.session(toSessionUser(record));
   }
 
-  async verifyOtp(phone: string, code: string, ip?: string) {
+  async verifyOtp(
+    phone: string,
+    code: string,
+    ip?: string,
+    signupToken?: string,
+  ) {
     const keys: [string, Limit][] = [
       [`otp:phone:${phone}`, LIMITS.otpVerifyPhone],
       ...(ip ? [[`otp:ip:${ip}`, LIMITS.otpVerifyIp] as [string, Limit]] : []),
@@ -79,6 +79,7 @@ export class AuthService {
     await this.throttle.guarded('otp', keys, ip, () =>
       this.otp.consumeOtp(phone, code),
     );
+    await this.signups.complete(phone, signupToken);
     const [record] = await this.db
       .update(users)
       .set({ activated: true })
@@ -92,25 +93,6 @@ export class AuthService {
       .set({ activated: true })
       .where(eq(students.userId, record.id));
     return this.sessions.session(toSessionUser(record));
-  }
-
-  async signup(input: SignupInput, ip?: string) {
-    if (await this.users.findByPhone(input.phone))
-      throw new ConflictException('Un compte existe déjà avec ce numéro.');
-    await this.throttle.smsQuota(input.phone, ip);
-    const name = `${input.firstName} ${input.lastName}`;
-    await this.db.insert(users).values({
-      id: `u-${input.phone}`,
-      phone: input.phone,
-      name,
-      initials: initials(name),
-      role: 'parent',
-      title: 'Parent',
-      schoolId: null,
-      passwordHash: hashPassword(input.password),
-      activated: false,
-    });
-    return this.otp.requestOtp(input.phone);
   }
 
   /** Connexion de démonstration (désactivée en production). */

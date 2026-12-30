@@ -7,7 +7,7 @@ import { Icon } from './icon';
 
 /** Indicateur réseau et file d'attente : le hors-ligne et les échecs de synchronisation se voient toujours. */
 export function NetBar() {
-  const { offline, setOffline, pending, failed } = useSession();
+  const { offline, retryNow, pending, failed } = useSession();
   const router = useRouter();
   return (
     <View style={{ backgroundColor: C.bg }}>
@@ -20,9 +20,10 @@ export function NetBar() {
         }}
       >
         <Pressable
-          onPress={() => setOffline(!offline)}
+          onPress={() => void retryNow()}
+          disabled={!offline}
           accessibilityRole="button"
-          accessibilityLabel="Simuler le mode hors ligne"
+          accessibilityLabel={offline ? 'Hors ligne : réessayer maintenant' : 'En ligne'}
           hitSlop={8}
           style={{ flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 32 }}
         >

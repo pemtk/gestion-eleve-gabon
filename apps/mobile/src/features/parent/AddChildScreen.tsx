@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { isParentCode, PARENT_CODE_LENGTH } from '@sge/shared';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Icon } from '@/components/icon';
@@ -25,11 +26,11 @@ export function AddChildScreen() {
   const router = useRouter();
   const { code: linked } = useLocalSearchParams<{ code?: string }>();
   const [mode, setMode] = useState<'code' | 'qr'>(linked ? 'qr' : 'code');
-  const [code, setCode] = useState(linked && /^\d{6}$/.test(linked) ? linked : '');
+  const [code, setCode] = useState(linked && isParentCode(linked) ? linked : '');
   const [rel, setRel] = useState<(typeof RELATIONS)[number] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<LinkResult | null>(null);
-  const ready = !!rel && code.length === 6;
+  const ready = !!rel && code.length === PARENT_CODE_LENGTH;
   const submit = async () => {
     try {
       setError(null);
@@ -89,24 +90,24 @@ export function AddChildScreen() {
         </View>
       ) : (
         <>
-          <B color={C.n[700]}>L’école vous a remis un code à 6 chiffres ou un QR code.</B>
+          <B color={C.n[700]}>L’école vous a remis un code à 8 chiffres ou un QR code.</B>
           <Seg
             value={mode}
             onChange={setMode}
             options={[
-              { key: 'code', label: 'Code à 6 chiffres', icon: 'hash' },
+              { key: 'code', label: 'Code à 8 chiffres', icon: 'hash' },
               { key: 'qr', label: 'QR code', icon: 'qr-code' },
             ]}
           />
           {mode === 'code' ? (
             <View style={{ gap: 7 }}>
               <TextInput
-                accessibilityLabel="Code à 6 chiffres"
+                accessibilityLabel="Code à 8 chiffres"
                 value={code}
-                onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+                onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, PARENT_CODE_LENGTH))}
                 keyboardType="number-pad"
                 maxLength={6}
-                placeholder="······"
+                placeholder="········"
                 placeholderTextColor={C.n[500]}
                 style={{
                   minHeight: 64,
@@ -133,7 +134,7 @@ export function AddChildScreen() {
                   setError('Ce QR code ne vient pas de l’école. Visez la fiche de rattachement.')
                 }
               />
-              {code.length === 6 ? (
+              {code.length === PARENT_CODE_LENGTH ? (
                 <View
                   style={{
                     flexDirection: 'row',

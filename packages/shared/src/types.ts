@@ -21,7 +21,7 @@ export interface Student {
   lastName: string;
   classId: string;
   phone: string | null;
-  /** Code d'invitation parent à 6 chiffres. */
+  /** Code d'invitation parent à 8 chiffres. */
   code: string;
   parents: { name: string; relation: string }[];
   activated: boolean;
