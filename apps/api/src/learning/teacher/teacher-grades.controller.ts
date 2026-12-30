@@ -117,10 +117,10 @@ export class TeacherGradesController {
       for (const g of inserted) {
         const s = rows.find((r) => r.id === g.studentId);
         if (!s) continue;
-        const text = `Nouvelle note : ${body.subject}, publiée (${body.label}).`;
         await this.notifications.notify([s.userId], {
           icon: 'award',
-          text,
+          kind: 'grade_student',
+          params: { subject: body.subject, label: body.label },
           target: '/resultats',
           dedupe: `a4:${g.id}:eleve`,
         });
@@ -128,7 +128,12 @@ export class TeacherGradesController {
           links.filter((l) => l.studentId === s.id).map((l) => l.parentUserId),
           {
             icon: 'award',
-            text: `Nouvelle note pour ${s.firstName} : ${body.subject} (${body.label}).`,
+            kind: 'grade_parent',
+            params: {
+              firstName: s.firstName,
+              subject: body.subject,
+              label: body.label,
+            },
             target: '/activite',
             pref: 'a4',
             dedupe: `a4:${g.id}`,

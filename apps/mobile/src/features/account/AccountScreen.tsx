@@ -7,6 +7,7 @@ import { Avatar, B, Btn, H, Kicker, Muted, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 import { useRolePrefix } from '@/lib/use-role-prefix';
+import { useLocale } from './use-locale';
 import { C, R } from '@/theme';
 
 /* ---------------- Mon compte (§3.4) ---------------- */
@@ -14,6 +15,7 @@ export function AccountScreen() {
   const router = useRouter();
   const prefix = useRolePrefix();
   const { user, signOut } = useSession();
+  const { locale, setLocale } = useLocale();
   const [push, setPush] = useState(true);
   const kids = useApi<{ id: string; name: string; school: string }[]>(
     user?.role === 'parent' ? '/me/parent/children' : null,
@@ -105,6 +107,47 @@ export function AccountScreen() {
             thumbColor={push ? C.accent : C.n[500]}
             accessibilityLabel="Notifications push"
           />
+        </View>
+        <View
+          style={{
+            minHeight: 52,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingHorizontal: 14,
+            borderTopWidth: 1,
+            borderTopColor: C.divider,
+          }}
+        >
+          <Icon name="volume-2" size={19} color={C.a[700]} />
+          <B style={{ flex: 1 }}>Langue des notifications</B>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {(
+              [
+                ['fr', 'Français'],
+                ['sg', 'Sango'],
+              ] as const
+            ).map(([value, label]) => (
+              <Pressable
+                key={value}
+                onPress={() => void setLocale(value)}
+                accessibilityRole="button"
+                accessibilityLabel={`Notifications en ${label}`}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: locale === value ? C.accent : C.n[300],
+                  backgroundColor: locale === value ? C.a[100] : 'transparent',
+                }}
+              >
+                <B size={12.5} color={locale === value ? C.a[800] : C.n[500]}>
+                  {label}
+                </B>
+              </Pressable>
+            ))}
+          </View>
         </View>
         {parent && (
           <>

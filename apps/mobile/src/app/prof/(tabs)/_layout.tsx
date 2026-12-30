@@ -8,6 +8,7 @@ export default function ProfLayout() {
       tabs={[
         { name: 'index', label: 'Classes', icon: 'house' },
         { name: 'appel', label: 'Appel', icon: 'calendar-check' },
+        { name: 'agenda', label: 'Agenda', icon: 'calendar-days' },
         { name: 'notes', label: 'Notes', icon: 'pen-line' },
         { name: 'messages', label: 'Messages', icon: 'message-circle', badge: unread },
         { name: 'compte', label: 'Compte', icon: 'user' },

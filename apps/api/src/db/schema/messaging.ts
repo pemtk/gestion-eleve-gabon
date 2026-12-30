@@ -126,6 +126,8 @@ export const notifications = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     icon: text('icon').notNull(),
     text: text('text').notNull(),
+    /** Modèle d'origine (NoticeKind) : permet à l'application de jouer l'extrait vocal correspondant. */
+    kind: text('kind'),
     /** Cible in-app (chemin de l'écran à ouvrir), vide si aucune. */
     target: text('target').notNull().default(''),
     /** Clé métier d'unicité (ex. a3:{studentId}:{date}) : une seule notification par événement. */

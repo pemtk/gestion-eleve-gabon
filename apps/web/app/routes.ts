@@ -11,6 +11,7 @@ export default [
     layout('routes/enseignant/layout.tsx', [
       index('routes/enseignant/dashboard.tsx'),
       route('classes', 'routes/enseignant/classes.tsx'),
+      route('emploi-du-temps', 'routes/enseignant/timetable.tsx'),
       route('taches', 'routes/enseignant/tasks.tsx'),
       route('taches/nouvelle', 'routes/enseignant/task-new.tsx'),
       route('taches/:taskId', 'routes/enseignant/task-follow-up.tsx'),
@@ -25,6 +26,7 @@ export default [
     layout('routes/ecole/layout.tsx', [
       index('routes/ecole/dashboard.tsx'),
       route('utilisateurs', 'routes/ecole/users.tsx'),
+      route('emplois-du-temps', 'routes/ecole/timetables.tsx'),
       route('utilisateurs/import', 'routes/ecole/import.tsx'),
       route('configuration', 'routes/ecole/config.tsx'),
       route('absences', 'routes/ecole/absences.tsx'),

@@ -698,6 +698,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
   enseignant: [
     { icon: 'layout-dashboard', label: 'Accueil', to: '/enseignant' },
     { icon: 'school', label: 'Mes classes', to: '/enseignant/classes' },
+    { icon: 'calendar-days', label: 'Emploi du temps', to: '/enseignant/emploi-du-temps' },
     { icon: 'list-checks', label: 'Tâches', to: '/enseignant/taches' },
     { icon: 'award', label: 'Notes', to: '/enseignant/notes' },
     { icon: 'calendar-check', label: 'Appel', to: '/enseignant/appel' },
@@ -707,6 +708,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'layout-dashboard', label: 'Tableau de bord', to: '/ecole' },
     { icon: 'users', label: 'Utilisateurs', to: '/ecole/utilisateurs' },
     { icon: 'school', label: 'Classes', to: '/ecole/configuration?tab=classes' },
+    { icon: 'calendar-days', label: 'Emplois du temps', to: '/ecole/emplois-du-temps' },
     { icon: 'calendar-check', label: 'Absences', to: '/ecole/absences' },
     { icon: 'award', label: 'Résultats', to: '/ecole/resultats' },
     { icon: 'megaphone', label: 'Annonces', to: '/ecole/annonces' },
@@ -1296,6 +1298,90 @@ export const ORGANIZATIONS: Organization[] = [
     province: 'Estuaire',
     level: 'Lycée',
   },
+  {
+    id: 'o11',
+    name: 'Diocèse de Yaoundé',
+    type: 'Diocèse',
+    plan: 'Diocésain',
+    status: 'Actif',
+    due: '31/08/2027',
+    country: 'CM',
+  },
+  {
+    id: 'o12',
+    name: 'Collège Vogt',
+    type: 'École',
+    plan: 'Essentiel',
+    status: 'Actif',
+    due: '30/06/2027',
+    parentId: 'o11',
+    country: 'CM',
+    province: 'Centre',
+    level: 'Collège',
+  },
+  {
+    id: 'o13',
+    name: 'Diocèse de Brazzaville',
+    type: 'Diocèse',
+    plan: 'Diocésain',
+    status: 'Actif',
+    due: '31/08/2027',
+    country: 'CG',
+  },
+  {
+    id: 'o14',
+    name: 'Collège Saint-Joseph de Clarté',
+    type: 'École',
+    plan: 'Essentiel',
+    status: 'Actif',
+    due: '30/06/2027',
+    parentId: 'o13',
+    country: 'CG',
+    province: 'Brazzaville',
+    level: 'Collège',
+  },
+  {
+    id: 'o15',
+    name: 'Archidiocèse de N’Djaména',
+    type: 'Diocèse',
+    plan: 'Diocésain',
+    status: 'Actif',
+    due: '31/08/2027',
+    country: 'TD',
+  },
+  {
+    id: 'o16',
+    name: 'Collège Notre-Dame de l’Espérance',
+    type: 'École',
+    plan: 'Essentiel',
+    status: 'Actif',
+    due: '30/06/2027',
+    parentId: 'o15',
+    country: 'TD',
+    province: "N'Djaména",
+    level: 'Collège',
+  },
+  {
+    id: 'o17',
+    name: 'Diocèse de Malabo',
+    type: 'Diocèse',
+    plan: 'Diocésain',
+    status: 'Actif',
+    due: '31/08/2027',
+    country: 'GQ',
+  },
+  {
+    id: 'o18',
+    name: 'Collège National de Malabo',
+    type: 'École',
+    plan: 'Essentiel',
+    status: 'Actif',
+    due: '30/06/2027',
+    parentId: 'o17',
+    country: 'GQ',
+    province: 'Bioko Norte',
+    level: 'Collège',
+  },
 ];
 /** Prix mensuel indicatif par formule (FCFA) — l'annuel = 10 mois. */
 export const PLAN_PRICES = {
@@ -1315,59 +1401,57 @@ export const PLAN_FEATURES: [string, number][] = [
   ['Hiérarchie diocésaine et agents dédiés', 3],
 ];
 
-/** Personnel institutionnel de démonstration. `countries` = pays du périmètre ; `provinces` (partenaire) null = tous les pays. */
+/** Personnel institutionnel de démonstration. `countries` = pays du périmètre ; `provinces` et `networks`
+ *  (partenaire) null = pas de restriction ; `networks` = organisations (diocèses, réseaux) dont il voit les écoles. */
 export const AGENT_USERS = [
   {
     name: 'Jean-Paul Mouélé',
     role: 'Agent',
-    scope: '5 écoles · Estuaire',
     countries: ['GA'],
     status: 'Actif',
   },
   {
     name: 'Sylvie Bekale',
     role: 'Agent',
-    scope: '6 écoles · Haut-Ogooué',
     countries: ['GA'],
     status: 'Actif',
   },
   {
     name: 'Aimée Koyassoum',
     role: 'Agent',
-    scope: '1 école · Bangui',
     countries: ['CF'],
     status: 'Actif',
   },
   {
     name: 'Ministère — Direction régionale',
     role: 'Partenaire',
-    scope: 'Toutes les provinces',
     countries: ['GA'],
     provinces: null as string[] | null,
+    networks: null as string[] | null,
     status: 'Actif',
   },
   {
     name: 'UNICEF Gabon (programme éducation)',
     role: 'Partenaire',
-    scope: 'Estuaire, Ngounié',
     countries: ['GA'],
     provinces: ['Estuaire', 'Ngounié'],
+    networks: null as string[] | null,
     status: 'Invitation envoyée',
   },
   {
     name: 'Enseignement catholique — Centrafrique',
     role: 'Partenaire',
-    scope: 'Bangui',
     countries: ['CF'],
-    provinces: ['Bangui'],
+    provinces: null as string[] | null,
+    networks: ['o10'],
     status: 'Invitation envoyée',
   },
   {
     name: 'ACEAC — Conférences épiscopales d’Afrique centrale',
     role: 'Partenaire',
-    scope: 'Gabon + Centrafrique',
-    countries: ['GA', 'CF'],
+    countries: ['GA', 'CF', 'CM', 'CG', 'TD', 'GQ'],
     provinces: null as string[] | null,
+    networks: ['o1', 'o10', 'o11', 'o13', 'o15', 'o17'],
     status: 'Actif',
   },
 ];
@@ -1570,3 +1654,174 @@ export const SECOND_SCHOOL_DATA = {
     text: 'L’élève s’isole depuis deux semaines et ne participe plus en classe.',
   },
 };
+
+type RemoteClass = {
+  id: string;
+  name: string;
+  level: 'Primaire' | 'Collège' | 'Lycée';
+  capacity: number;
+  students: number;
+  completion: number;
+};
+type RemoteStudent = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  classId: string;
+  phone: string;
+  code: string;
+  parents: [string, string][];
+};
+type RemoteTeacher = {
+  id: string;
+  name: string;
+  phone: string;
+  assignments: string;
+  status: 'Activé' | 'Invité' | 'Invitation expirée';
+};
+
+const st = (
+  id: string,
+  firstName: string,
+  lastName: string,
+  classId: string,
+  phone: string,
+  code: string,
+): RemoteStudent => ({
+  id,
+  firstName,
+  lastName,
+  classId,
+  phone,
+  code,
+  parents: [],
+});
+
+/** Écoles de démonstration des quatre autres pays CEMAC (CM, CG, TD, GQ) : une par pays,
+ *  chacune rattachée au diocèse de son pays — l'ACEAC voit ainsi son réseau sur les six pays. */
+export const EXTRA_SCHOOLS: {
+  orgId: string;
+  director: SessionUser;
+  data: { classes: RemoteClass[]; students: RemoteStudent[]; teacher: RemoteTeacher };
+}[] = [
+  {
+    orgId: 'o12',
+    director: {
+      id: 'u-ecole-cm',
+      name: 'Clarisse Mbarga',
+      initials: 'CM',
+      phone: '+237690000010',
+      role: 'etablissement',
+      title: 'Direction · Collège Vogt',
+      organization: 'Collège Vogt',
+    },
+    data: {
+      classes: [{ id: 'c4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 58 }],
+      students: [
+        st('cs1', 'Yann', 'Abena', 'c4a', '+237691000001', '310011'),
+        st('cs2', 'Priscille', 'Ngo Bassa', 'c4a', '+237691000002', '310022'),
+        st('cs3', 'Marc', 'Etoundi', 'c4a', '+237691000003', '310033'),
+        st('cs4', 'Sonia', 'Fouda', 'c4a', '+237691000004', '310044'),
+        st('cs5', 'Junior', 'Kamga', 'c4a', '+237691000005', '310055'),
+        st('cs6', 'Lionel', 'Nkoulou', 'c4a', '+237691000006', '310066'),
+        st('cs7', 'Carine', 'Owona', 'c4a', '+237691000007', '310077'),
+        st('cs8', 'Serge', 'Tchoupo', 'c4a', '+237691000008', '310088'),
+        st('cs9', 'Laura', 'Wanko', 'c4a', '+237691000009', '310099'),
+        st('cs10', 'Brice', 'Ze', 'c4a', '+237691000010', '310110'),
+        st('cs11', 'Nadège', 'Bell', 'c4a', '+237691000011', '310121'),
+        st('cs12', 'Kevin', 'Essomba', 'c4a', '+237691000012', '310132'),
+      ],
+      teacher: { id: 'ct1', name: 'Théophile Nkoulou', phone: '+237677112233', assignments: 'Mathématiques · 4e A', status: 'Activé' },
+    },
+  },
+  {
+    orgId: 'o14',
+    director: {
+      id: 'u-ecole-cg',
+      name: 'Rodrigue Mavoungou',
+      initials: 'RM',
+      phone: '+242067000011',
+      role: 'etablissement',
+      title: 'Direction · Collège Saint-Joseph de Clarté',
+      organization: 'Collège Saint-Joseph de Clarté',
+    },
+    data: {
+      classes: [{ id: 'g5a', name: '5e A', level: 'Collège', capacity: 45, students: 12, completion: 61 }],
+      students: [
+        st('gs1', 'Divine', 'Ondzel', 'g5a', '+242051000001', '410011'),
+        st('gs2', 'Kerry', 'Loufoua', 'g5a', '+242051000002', '410022'),
+        st('gs3', 'Prisca', 'Goma', 'g5a', '+242051000003', '410033'),
+        st('gs4', 'Janel', 'Nkoua', 'g5a', '+242051000004', '410044'),
+        st('gs5', 'Exaucé', 'Bakala', 'g5a', '+242051000005', '410055'),
+        st('gs6', 'Ruth', 'Itoua', 'g5a', '+242051000006', '410066'),
+        st('gs7', 'Grâce', 'Massamba', 'g5a', '+242051000007', '410077'),
+        st('gs8', 'Darel', 'Okemba', 'g5a', '+242051000008', '410088'),
+        st('gs9', 'Mélia', 'Peko', 'g5a', '+242051000009', '410099'),
+        st('gs10', 'Franck', 'Samba', 'g5a', '+242051000010', '410110'),
+        st('gs11', 'Christelle', 'Tsiba', 'g5a', '+242051000011', '410121'),
+        st('gs12', 'Yannick', 'Bongo', 'g5a', '+242051000012', '410132'),
+      ],
+      teacher: { id: 'gt1', name: 'Bertille Nzamba', phone: '+242055112233', assignments: 'Français · 5e A', status: 'Activé' },
+    },
+  },
+  {
+    orgId: 'o16',
+    director: {
+      id: 'u-ecole-td',
+      name: 'Marie-Gorette Ngarlem',
+      initials: 'MN',
+      phone: '+23566000012',
+      role: 'etablissement',
+      title: 'Direction · Collège Notre-Dame de l’Espérance',
+      organization: 'Collège Notre-Dame de l’Espérance',
+    },
+    data: {
+      classes: [{ id: 't4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 54 }],
+      students: [
+        st('ts1', 'Achille', 'Mbailaou', 't4a', '+23561000001', '510011'),
+        st('ts2', 'Sarah', 'Alladoum', 't4a', '+23561000002', '510022'),
+        st('ts3', 'Innocent', 'Deunodji', 't4a', '+23561000003', '510033'),
+        st('ts4', 'Grâce', 'Koumadji', 't4a', '+23561000004', '510044'),
+        st('ts5', 'Djimé', 'Sarh', 't4a', '+23561000005', '510055'),
+        st('ts6', 'Esther', 'Ndikitan', 't4a', '+23561000006', '510066'),
+        st('ts7', 'Mahamat', 'Bechir', 't4a', '+23561000007', '510077'),
+        st('ts8', 'Fatimé', 'Khamis', 't4a', '+23561000008', '510088'),
+        st('ts9', 'Samuel', 'Dadjimadoum', 't4a', '+23561000009', '510099'),
+        st('ts10', 'Rosalie', 'Ngartina', 't4a', '+23561000010', '510110'),
+        st('ts11', 'Timothée', 'Djimet', 't4a', '+23561000011', '510121'),
+        st('ts12', 'Clarisse', 'Nodji', 't4a', '+23561000012', '510132'),
+      ],
+      teacher: { id: 'tt1', name: 'Issa Mahamat', phone: '+23566334455', assignments: 'Histoire · 4e A', status: 'Activé' },
+    },
+  },
+  {
+    orgId: 'o18',
+    director: {
+      id: 'u-ecole-gq',
+      name: 'Teresa Nfumu',
+      initials: 'TN',
+      phone: '+24022200013',
+      role: 'etablissement',
+      title: 'Direction · Collège National de Malabo',
+      organization: 'Collège National de Malabo',
+    },
+    data: {
+      classes: [{ id: 'q4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 66 }],
+      students: [
+        st('qs1', 'Luis', 'Ondo', 'q4a', '+240551000001', '610011'),
+        st('qs2', 'Carmen', 'Nguema', 'q4a', '+240551000002', '610022'),
+        st('qs3', 'José', 'Micha', 'q4a', '+240551000003', '610033'),
+        st('qs4', 'Ana', 'Esono', 'q4a', '+240551000004', '610044'),
+        st('qs5', 'Pedro', 'Obama', 'q4a', '+240551000005', '610055'),
+        st('qs6', 'María', 'Nsue', 'q4a', '+240551000006', '610066'),
+        st('qs7', 'Tomás', 'Bikoro', 'q4a', '+240551000007', '610077'),
+        st('qs8', 'Esperanza', 'Ndong', 'q4a', '+240551000008', '610088'),
+        st('qs9', 'Miguel', 'Oyono', 'q4a', '+240551000009', '610099'),
+        st('qs10', 'Rosa', 'Abeso', 'q4a', '+240551000010', '610110'),
+        st('qs11', 'Juan', 'Mba', 'q4a', '+240551000011', '610121'),
+        st('qs12', 'Isabel', 'Ndong', 'q4a', '+240551000012', '610132'),
+      ],
+      teacher: { id: 'qt1', name: 'Marcos Esono', phone: '+240551112233', assignments: 'Sciences · 4e A', status: 'Activé' },
+    },
+  },
+];

@@ -63,13 +63,23 @@ export class AlertsScheduler {
         const parents = await this.parentsOf(s.id);
         await this.notifications.notify([s.userId], {
           icon: 'clock',
-          text: `« ${task.title} » (${task.subject}) est à rendre ${dueLabel(task.due).toLowerCase()}.`,
+          kind: 'task_due_student',
+          params: {
+            title: task.title,
+            subject: task.subject,
+            due: dueLabel(task.due).toLowerCase(),
+          },
           target: `/taches/${task.id}`,
           dedupe: `a1:${task.id}:${s.id}`,
         });
         await this.notifications.notify(parents, {
           icon: 'clock',
-          text: `${s.firstName} n’a pas encore fait « ${task.title} » (${dueLabel(task.due).toLowerCase()}).`,
+          kind: 'task_due_parent',
+          params: {
+            firstName: s.firstName,
+            title: task.title,
+            due: dueLabel(task.due).toLowerCase(),
+          },
           target: '/activite',
           pref: 'a1',
           dedupe: `a1:${task.id}:${s.id}`,
@@ -103,7 +113,8 @@ export class AlertsScheduler {
     for (const s of all.filter((x) => !active.has(x.id))) {
       await this.notifications.notify(await this.parentsOf(s.id), {
         icon: 'moon',
-        text: `${s.firstName} n’a eu aucune activité depuis 3 jours.`,
+        kind: 'inactive',
+        params: { firstName: s.firstName },
         target: '/activite',
         pref: 'a2',
         dedupe: `a2:${s.id}:${week}`,

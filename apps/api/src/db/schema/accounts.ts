@@ -28,6 +28,8 @@ export const users = pgTable(
     /** Établissement de rattachement (null pour agent, partenaire et administrateur : profils multi-établissements). */
     schoolId: text('school_id').references(() => organizations.id),
     photoVisibility: text('photo_visibility').notNull().default('school'),
+    /** Langue préférée des notifications (« fr » ou « sg » — sango). */
+    locale: text('locale').notNull().default('fr'),
     /** Photo de profil (table `files`) ; sa visibilité suit `photoVisibility`. */
     avatarFileId: text('avatar_file_id'),
   },

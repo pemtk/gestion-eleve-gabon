@@ -91,16 +91,17 @@ export class PartnerService {
     private readonly indicators: IndicatorsService,
   ) {}
 
-  /** Périmètre du compte partenaire : pays obligatoires (réseau transfrontalier possible), régions optionnelles (null = tous les pays). */
+  /** Périmètre du compte partenaire : pays obligatoires, régions et réseaux optionnels (null = pas de restriction). */
   private async perimeter(user: AuthUser) {
     const [row] = await this.db
       .select({
         countries: institutionalUsers.countries,
         provinces: institutionalUsers.provinces,
+        networks: institutionalUsers.networks,
       })
       .from(institutionalUsers)
       .where(eq(institutionalUsers.userId, user.sub));
-    return row ?? { countries: ['__aucun__'], provinces: null };
+    return row ?? { countries: ['__aucun__'], provinces: null, networks: null };
   }
 
   /** Pays du périmètre du compte (alimente les filtres de la vue). */
@@ -120,6 +121,9 @@ export class PartnerService {
             inArray(organizations.country, p.countries),
             p.provinces?.length
               ? inArray(organizations.province, p.provinces)
+              : undefined,
+            p.networks?.length
+              ? inArray(organizations.parentId, p.networks)
               : undefined,
           ),
         )

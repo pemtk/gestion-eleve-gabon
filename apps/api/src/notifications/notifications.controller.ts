@@ -41,6 +41,8 @@ export class NotificationsController {
       id: n.id,
       icon: n.icon,
       text: n.text,
+      /** Modèle d'origine : l'application peut jouer l'extrait vocal correspondant (voix enregistrée). */
+      kind: n.kind,
       when: when(n.createdAt),
       target: n.target,
       read: read.has(n.id),

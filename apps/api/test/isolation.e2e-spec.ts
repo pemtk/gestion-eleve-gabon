@@ -175,6 +175,92 @@ describe('Isolation entre établissements', () => {
     ]);
   });
 
+  it('les emplois du temps sont propres à chaque école', async () => {
+    // A crée un créneau récurrent et un créneau daté dans sa classe 3ème B
+    const created = await post('/school/classes/3b/timetable', a, {
+      subject: 'Mathématiques',
+      dayOfWeek: 1,
+      startTime: '08:00',
+      endTime: '10:00',
+    }).expect(201);
+    const entryId = created.body[0].id;
+    expect(created.body[0].cancellations).toEqual([]);
+    await post('/school/classes/3b/timetable', a, {
+      subject: 'Histoire',
+      date: '2026-12-23',
+      startTime: '14:00',
+      endTime: '15:00',
+    }).expect(201);
+
+    // B ne peut ni lire la grille de la classe de A, ni toucher à ses créneaux
+    await get('/school/classes/3b/timetable', b).expect(404);
+    await post('/school/classes/3b/timetable', b, {
+      subject: 'X',
+      dayOfWeek: 2,
+      startTime: '08:00',
+      endTime: '09:00',
+    }).expect(404);
+    await c
+      .api()
+      .patch(`/school/timetable/${entryId}`)
+      .set(c.as(b))
+      .send({ subject: 'X' })
+      .expect(404);
+    await c
+      .api()
+      .delete(`/school/timetable/${entryId}`)
+      .set(c.as(b))
+      .expect(404);
+    await post(`/school/timetable/${entryId}/cancellations`, b, {
+      date: '2026-12-28',
+    }).expect(404);
+
+    // la grille de la classe de B reste vide et la sienne ne fuit pas chez A
+    expect((await get('/school/classes/b6a/timetable', b)).body).toEqual([]);
+    await post('/school/classes/b6a/timetable', b, {
+      subject: 'Français',
+      dayOfWeek: 3,
+      startTime: '09:00',
+      endTime: '10:00',
+    }).expect(201);
+    expect(
+      (await get('/school/classes/3b/timetable', a)).body.map(
+        (e: { subject: string }) => e.subject,
+      ),
+    ).not.toContain('Français');
+
+    // annulation d'une occurrence chez A, puis rétablissement
+    const cancelled = await post(
+      `/school/timetable/${entryId}/cancellations`,
+      a,
+      { date: '2026-12-28' },
+    ).expect(201);
+    expect(
+      cancelled.body.find((e: { id: string }) => e.id === entryId)
+        .cancellations,
+    ).toEqual(['2026-12-28']);
+    await c
+      .api()
+      .delete(`/school/timetable/${entryId}/cancellations/2026-12-28`)
+      .set(c.as(a))
+      .expect(200);
+
+    // validation : fin après début, jour de semaine ou date mais pas les deux
+    await post('/school/classes/3b/timetable', a, {
+      subject: 'X',
+      dayOfWeek: 1,
+      startTime: '10:00',
+      endTime: '09:00',
+    }).expect(400);
+    await post('/school/classes/3b/timetable', a, {
+      subject: 'X',
+      dayOfWeek: 1,
+      date: '2026-12-23',
+      startTime: '08:00',
+      endTime: '09:00',
+    }).expect(400);
+  });
+
   it('le nom d’une classe est unique par école, pas sur toute la plateforme', async () => {
     await post('/school/classes', b, {
       level: 'Collège',

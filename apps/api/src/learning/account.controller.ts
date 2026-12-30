@@ -8,7 +8,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { initials } from '@sge/shared';
+import { initials, NOTICE_LOCALES } from '@sge/shared';
 import { z } from 'zod';
 import { CurrentUser, Roles, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
@@ -21,6 +21,7 @@ const profileSchema = z.object({
   photoVisibility: z.enum(['school', 'teachers', 'private']).default('school'),
 });
 const avatarSchema = z.object({ fileId: z.string().min(1) });
+const localeSchema = z.object({ locale: z.enum(NOTICE_LOCALES) });
 
 /** §3.4 — Mon compte : nom, photo (et qui la voit). Le téléphone n'est modifiable que par l'école. */
 @Roles('eleve', 'parent', 'enseignant')
@@ -54,13 +55,28 @@ export class AccountController {
       .select({
         photoVisibility: users.photoVisibility,
         avatarFileId: users.avatarFileId,
+        locale: users.locale,
       })
       .from(users)
       .where(eq(users.id, user.sub));
     return {
       photoVisibility: u?.photoVisibility ?? 'school',
       avatarFileId: u?.avatarFileId ?? null,
+      locale: u?.locale ?? 'fr',
     };
+  }
+
+  /** Langue des notifications : « fr » (français) ou « sg » (sango). */
+  @Put('locale')
+  async locale(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: localeSchema }) body: z.infer<typeof localeSchema>,
+  ) {
+    await this.db
+      .update(users)
+      .set({ locale: body.locale })
+      .where(eq(users.id, user.sub));
+    return { ok: true, locale: body.locale };
   }
 
   /** Photo de profil : le fichier (envoyé avec l'usage « avatar ») remplace la précédente, qui est supprimée. */

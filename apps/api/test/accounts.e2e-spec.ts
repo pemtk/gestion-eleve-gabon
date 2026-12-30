@@ -445,6 +445,48 @@ describe('Création des comptes (PostgreSQL)', () => {
       expect.arrayContaining(['Estuaire', 'Bangui']),
     );
 
+    // Réseau hors des pays choisis ou inconnu : refusé.
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Réseau hors pays',
+        phone: '+241 07 33 22 11',
+        role: 'partenaire',
+        countries: ['GA'],
+        scopes: [],
+        networks: ['o10'],
+      })
+      .expect(400);
+
+    // Périmètre par réseau : le partenaire ne voit que les écoles du Diocèse de Libreville
+    // (2 écoles en Estuaire), pas les établissements hors réseau de la même province.
+    await c
+      .api()
+      .post('/admin/users/invite')
+      .set(c.as(admin))
+      .send({
+        name: 'Diocèse de Libreville',
+        phone: '+241 07 33 44 55',
+        role: 'partenaire',
+        countries: ['GA'],
+        scopes: [],
+        networks: ['o1'],
+      })
+      .expect(201);
+    const diocese = await activate('+241 07 33 44 55');
+    const net = (
+      await c
+        .api()
+        .get('/partner/provinces?region=Toutes&level=Tous')
+        .set(c.as(diocese.accessToken))
+        .expect(200)
+    ).body;
+    expect(net.rows).toHaveLength(1);
+    expect(net.rows[0].province).toBe('Estuaire');
+    expect(net.rows[0].schools).toBe(2);
+
     // Agent gabonais auquel on assigne l'école de Bangui : rien n'est résolu (hors pays).
     await c
       .api()

@@ -10,3 +10,5 @@ export * from './files.js';
 export * from './indicators.js';
 export * from './gamification.js';
 export * from './due.js';
+export * from './timetable.js';
+export * from './notices.js';

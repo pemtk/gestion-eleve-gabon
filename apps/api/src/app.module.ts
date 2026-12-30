@@ -38,6 +38,7 @@ import { SchoolAbsencesController } from './school/life/school-absences.controll
 import { SchoolResultsController } from './school/life/school-results.controller.js';
 import { SchoolAnnouncementsController } from './school/life/school-announcements.controller.js';
 import { SchoolCasesController } from './school/life/school-cases.controller.js';
+import { SchoolPilotMetricsController } from './school/life/school-pilot-metrics.controller.js';
 import { StudentEnrollmentService } from './school/users/student-enrollment.service.js';
 import { SchoolStudentsController } from './school/users/school-students.controller.js';
 import { SchoolStudentImportController } from './school/users/school-student-import.controller.js';
@@ -79,6 +80,9 @@ import { PartnerController } from './partner/partner.controller.js';
 import { PartnerService } from './partner/partner.service.js';
 import { CasesService } from './school/cases.service.js';
 import { SchoolConfigController } from './school/school-config.controller.js';
+import { SchoolTimetableController } from './school/school-timetable.controller.js';
+import { TimetableService } from './school/timetable.service.js';
+import { MeTimetableController } from './learning/me-timetable.controller.js';
 import { SchoolSubscriptionController } from './school/school-subscription.controller.js';
 import { SchoolPolicy } from './school/school.policy.js';
 
@@ -114,7 +118,10 @@ export function jwtSecret(): string {
     SchoolResultsController,
     SchoolAnnouncementsController,
     SchoolCasesController,
+    SchoolPilotMetricsController,
     SchoolSubscriptionController,
+    SchoolTimetableController,
+    MeTimetableController,
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
@@ -173,6 +180,7 @@ export function jwtSecret(): string {
     NavService,
     CasesService,
     SchoolPolicy,
+    TimetableService,
     PartnerService,
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },
     { provide: APP_GUARD, useClass: AuthGuard },

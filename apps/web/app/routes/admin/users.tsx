@@ -16,7 +16,11 @@ export async function loader({ request }: Route.LoaderArgs) {
     api.get<U[]>('/admin/users'),
     api.get<Org[]>('/admin/organizations'),
   ]);
-  return { users, schools: orgs.filter((o) => o.type === 'École') };
+  return {
+    users,
+    schools: orgs.filter((o) => o.type === 'École'),
+    networks: orgs.filter((o) => o.type !== 'École'),
+  };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -31,6 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
         role,
         countries: fd.getAll('country').map(String),
         scopes: fd.getAll('scope').map(String),
+        networks: fd.getAll('network').map(String),
       }),
     'Invitation envoyée par email et SMS.',
   );
@@ -40,10 +45,14 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
   const [role, setRole] = useState('Agent');
   const [countries, setCountries] = useState<CountryCode[]>(['GA']);
   const [scopes, setScopes] = useState<string[]>([]);
+  const [networks, setNetworks] = useState<string[]>([]);
   const options =
     role === 'Agent'
       ? d.schools.filter((s) => countries.includes(s.country as CountryCode)).map((s) => s.name)
       : [ALL_REGIONS, ...countries.flatMap((c) => countryByCode(c).regions as readonly string[])];
+  const networkOptions = d.networks
+    .filter((n) => countries.includes(n.country as CountryCode))
+    .map((n) => n.name);
   const toggle = (s: string) =>
     setScopes((x) => {
       // « Toutes les provinces » est exclusif : le choisir efface les régions, et vice versa.
@@ -51,11 +60,14 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
       const next = x.filter((v) => v !== ALL_REGIONS);
       return next.includes(s) ? next.filter((v) => v !== s) : [...next, s];
     });
+  const toggleNetwork = (name: string) =>
+    setNetworks((x) => (x.includes(name) ? x.filter((v) => v !== name) : [...x, name]));
   const toggleCountry = (label: string) => {
     const c = COUNTRIES.find((x) => label.endsWith(x.name));
     if (!c) return;
     setCountries((x) => (x.includes(c.code) ? x.filter((v) => v !== c.code) : [...x, c.code]));
     setScopes([]);
+    setNetworks([]);
   };
   return (
     <>
@@ -76,6 +88,7 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
                 onChange={(r) => {
                   setRole(r);
                   setScopes([]);
+                  setNetworks([]);
                 }}
               />
             </Field>
@@ -94,6 +107,17 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
             <Field label="Téléphone">
               <Input name="phone" inputMode="tel" placeholder="Ex. +236 70 12 34 56" required />
             </Field>
+            {role === 'Partenaire' && (
+              <Field label="Réseaux autorisés (leurs écoles uniquement)">
+                <Chips
+                  name="network-ui"
+                  multiple
+                  options={networkOptions}
+                  value={networks}
+                  onChange={toggleNetwork}
+                />
+              </Field>
+            )}
             <Field
               label={
                 role === 'Agent' ? 'Écoles assignées' : 'Régions autorisées (données agrégées)'
@@ -104,7 +128,22 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
             {scopes.map((s) => (
               <input key={s} type="hidden" name="scope" value={s} />
             ))}
-            <Button type="submit" icon="send" disabled={!scopes.length || !countries.length}>
+            {networks.map((name) => (
+              <input
+                key={name}
+                type="hidden"
+                name="network"
+                value={d.networks.find((n) => n.name === name)?.id ?? name}
+              />
+            ))}
+            <Button
+              type="submit"
+              icon="send"
+              disabled={
+                !countries.length ||
+                (role === 'Agent' ? !scopes.length : !scopes.length && !networks.length)
+              }
+            >
               Inviter
             </Button>
           </Form>

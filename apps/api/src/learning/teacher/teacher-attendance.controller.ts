@@ -118,7 +118,8 @@ export class TeacherAttendanceController {
       ).map((r) => r.parentUserId);
       await this.notifications.notify(parents, {
         icon: 'user-x',
-        text: `${s.firstName} a été signalé${e.status === 'R' ? ' en retard' : ' absent'} le ${body.date}.`,
+        kind: e.status === 'R' ? 'late' : 'absence',
+        params: { firstName: s.firstName, date: body.date },
         target: '/activite',
         pref: 'a3',
         dedupe: `a3:${e.studentId}:${body.date}`,

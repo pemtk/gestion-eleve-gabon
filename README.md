@@ -62,8 +62,9 @@ En développement, la page de connexion propose des **profils de démonstration*
 (connexion directe, sans SMS). Code OTP en dehors de la production : `123456`.
 Mot de passe des comptes de démo : `motdepasse1`.
 
-Mobile : `EXPO_PUBLIC_API_URL` doit pointer vers l'API (émulateur Android : `http://10.0.2.2:3000/api`,
-appareil réel : l'adresse IP de votre machine). Voir `.env.example`.
+Mobile : `npm run dev:mobile` détecte l'adresse IP locale au démarrage (`scripts/local-ip.mjs`) et l'injecte dans
+`EXPO_PUBLIC_API_URL` — rien à configurer pour un appareil réel sur le même réseau. Cas particuliers
+(émulateur Android : `http://10.0.2.2:3000/api`) : surchargez `EXPO_PUBLIC_API_URL` dans `.env`. Voir `.env.example`.
 
 Tout lancer avec Docker : `docker compose up --build` (web : 5173, API : 3000).
 

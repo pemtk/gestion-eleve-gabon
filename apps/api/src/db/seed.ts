@@ -11,6 +11,7 @@ import {
   SECOND_SCHOOL_DIRECTOR,
   CEMAC_PARTNER,
   SECOND_SCHOOL_ID,
+  EXTRA_SCHOOLS,
   AGENT_USERS,
   ASSIGNMENTS,
   CLASSES,
@@ -168,10 +169,14 @@ export async function seedDemo(
       'enseignant',
       'etablissement',
     ]);
+    const remoteDirectorSchool = new Map(
+      EXTRA_SCHOOLS.map((s) => [s.director.id, s.orgId]),
+    );
     const accounts = [
       ...Object.values(DEMO_USERS),
       SECOND_SCHOOL_DIRECTOR,
       CEMAC_PARTNER,
+      ...EXTRA_SCHOOLS.map((s) => s.director),
     ];
     await tx.insert(t.users).values(
       accounts.map((u) => ({
@@ -187,9 +192,8 @@ export async function seedDemo(
         schoolId:
           u.id === SECOND_SCHOOL_DIRECTOR.id
             ? SECOND_SCHOOL_ID
-            : schoolRoles.has(u.role)
-              ? S
-              : null,
+            : (remoteDirectorSchool.get(u.id) ??
+              (schoolRoles.has(u.role) ? S : null)),
       })),
     );
     // Élèves et enseignants : chacun a un vrai compte (activé, mot de passe de démonstration), sauf celui d'un enseignant
@@ -201,6 +205,9 @@ export async function seedDemo(
         st,
         school: SECOND_SCHOOL_ID,
       })),
+      ...EXTRA_SCHOOLS.flatMap((s) =>
+        s.data.students.map((st) => ({ st, school: s.orgId })),
+      ),
     ]
       .filter(({ st }) => st.phone)
       .map(({ st, school }) => ({
@@ -228,6 +235,7 @@ export async function seedDemo(
     const teacherAccounts = [
       ...TEACHERS.map((x) => ({ ...x, school: S })),
       { ...SECOND_SCHOOL_DATA.teacher, school: SECOND_SCHOOL_ID },
+      ...EXTRA_SCHOOLS.map((s) => ({ ...s.data.teacher, school: s.orgId })),
     ].filter(
       (x) =>
         x.status !== 'Invitation expirée' &&
@@ -698,6 +706,52 @@ export async function seedDemo(
       text: D.case.text,
     });
 
+    // 4 ter. Une école par pays restant (CM, CG, TD, GQ) — visibles via leur diocèse.
+    for (const remote of EXTRA_SCHOOLS) {
+      const E = remote.orgId;
+      const R = remote.data;
+      await tx.insert(t.classes).values(
+        R.classes.map((c) => ({
+          id: c.id,
+          schoolId: E,
+          name: c.name,
+          level: c.level,
+          capacity: c.capacity,
+          studentCount: c.students,
+          completion: c.completion,
+        })),
+      );
+      await tx.insert(t.students).values(
+        R.students.map((s) => ({
+          id: s.id,
+          schoolId: E,
+          firstName: s.firstName,
+          lastName: s.lastName,
+          classId: s.classId,
+          userId: `u-${s.id}`,
+          phone: normalizePhone(s.phone),
+          code: s.code,
+          activated: true,
+        })),
+      );
+      await tx.insert(t.teachers).values({
+        id: R.teacher.id,
+        name: R.teacher.name,
+        phone: normalizePhone(R.teacher.phone),
+        status: R.teacher.status,
+        schoolId: E,
+        userId: `u-${R.teacher.id}`,
+      });
+      await tx.insert(t.schoolYears).values({
+        schoolId: E,
+        label: SCHOOL_YEAR.label,
+        start: SCHOOL_YEAR.start,
+        end: SCHOOL_YEAR.end,
+        active: true,
+        terms: SCHOOL_YEAR.terms,
+      });
+    }
+
     // 4 bis. École Saint-Michel : Junior, second enfant du parent de démonstration (autre établissement).
     await tx.insert(t.classes).values({
       id: JUNIOR.klass.id,
@@ -753,9 +807,9 @@ export async function seedDemo(
                 : null,
         name: u.name,
         role: u.role,
-        scope: u.scope,
         countries: u.countries,
         provinces: 'provinces' in u ? u.provinces : null,
+        networks: 'networks' in u ? u.networks : null,
         status: u.status,
       })),
     );

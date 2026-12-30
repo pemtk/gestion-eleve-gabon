@@ -13,7 +13,7 @@
     "build:packages": "npm run build -w @sge/design-tokens -w @sge/shared",
     "dev:api": "npm run start:dev -w @sge/api",
     "dev:web": "npm run dev -w @sge/web",
-    "dev:mobile": "npm run start -w @sge/mobile",
+    "dev:mobile": "EXPO_PUBLIC_API_URL=http://$(node scripts/local-ip.mjs):3000/api npm run start -w @sge/mobile",
     "build": "npm run build:packages && npm run build -w @sge/api && npm run build -w @sge/web",
     "typecheck": "npm run build:packages && npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
