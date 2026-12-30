@@ -18,11 +18,7 @@ import {
 import { z } from 'zod';
 import { Roles } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
-import {
-  institutionalUsers,
-  organizations,
-  userScopes,
-} from '../db/schema.js';
+import { institutionalUsers, organizations, userScopes } from '../db/schema.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 
 const adminInvite = inviteSchema
@@ -79,9 +75,7 @@ function scopeLabel(
     ...(u.provinces ?? []),
   ];
   const geo = parts.length ? parts.join(', ') : ALL_REGIONS;
-  return u.countries.length > 1
-    ? `${geo} · ${u.countries.join(' + ')}`
-    : geo;
+  return u.countries.length > 1 ? `${geo} · ${u.countries.join(' + ')}` : geo;
 }
 
 /** Agents et partenaires : invitation, comptes et périmètres (§10.3). */
@@ -126,8 +120,7 @@ export class AdminUsersController {
       ...u,
       scope:
         u.role === 'Agent'
-          ? (schoolsOf.get(userId ?? '') ?? []).join(', ') ||
-            'Aucune école'
+          ? (schoolsOf.get(userId ?? '') ?? []).join(', ') || 'Aucune école'
           : scopeLabel(u, networkNames),
     }));
   }
@@ -140,13 +133,19 @@ export class AdminUsersController {
     const role = body.role;
     if (role === 'partenaire' && body.networks.length) {
       const netOrgs = await this.db
-        .select({ id: organizations.id, type: organizations.type, country: organizations.country })
+        .select({
+          id: organizations.id,
+          type: organizations.type,
+          country: organizations.country,
+        })
         .from(organizations)
         .where(inArray(organizations.id, body.networks));
       const bad =
         netOrgs.length !== body.networks.length ||
         netOrgs.some(
-          (o) => o.type === 'École' || !body.countries.includes(o.country as CountryCode),
+          (o) =>
+            o.type === 'École' ||
+            !body.countries.includes(o.country as CountryCode),
         );
       if (bad)
         throw new BadRequestException(

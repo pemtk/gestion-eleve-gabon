@@ -468,14 +468,14 @@ describe('Création des comptes (PostgreSQL)', () => {
       .set(c.as(admin))
       .send({
         name: 'Diocèse de Libreville',
-        phone: '+241 07 33 44 55',
+        phone: '+241 07 33 44 99',
         role: 'partenaire',
         countries: ['GA'],
         scopes: [],
         networks: ['o1'],
       })
       .expect(201);
-    const diocese = await activate('+241 07 33 44 55');
+    const diocese = await activate('+241 07 33 44 99');
     const net = (
       await c
         .api()

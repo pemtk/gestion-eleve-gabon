@@ -1716,7 +1716,9 @@ export const EXTRA_SCHOOLS: {
       organization: 'Collège Vogt',
     },
     data: {
-      classes: [{ id: 'c4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 58 }],
+      classes: [
+        { id: 'c4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 58 },
+      ],
       students: [
         st('cs1', 'Yann', 'Abena', 'c4a', '+237691000001', '310011'),
         st('cs2', 'Priscille', 'Ngo Bassa', 'c4a', '+237691000002', '310022'),
@@ -1731,7 +1733,13 @@ export const EXTRA_SCHOOLS: {
         st('cs11', 'Nadège', 'Bell', 'c4a', '+237691000011', '310121'),
         st('cs12', 'Kevin', 'Essomba', 'c4a', '+237691000012', '310132'),
       ],
-      teacher: { id: 'ct1', name: 'Théophile Nkoulou', phone: '+237677112233', assignments: 'Mathématiques · 4e A', status: 'Activé' },
+      teacher: {
+        id: 'ct1',
+        name: 'Théophile Nkoulou',
+        phone: '+237677112233',
+        assignments: 'Mathématiques · 4e A',
+        status: 'Activé',
+      },
     },
   },
   {
@@ -1746,7 +1754,9 @@ export const EXTRA_SCHOOLS: {
       organization: 'Collège Saint-Joseph de Clarté',
     },
     data: {
-      classes: [{ id: 'g5a', name: '5e A', level: 'Collège', capacity: 45, students: 12, completion: 61 }],
+      classes: [
+        { id: 'g5a', name: '5e A', level: 'Collège', capacity: 45, students: 12, completion: 61 },
+      ],
       students: [
         st('gs1', 'Divine', 'Ondzel', 'g5a', '+242051000001', '410011'),
         st('gs2', 'Kerry', 'Loufoua', 'g5a', '+242051000002', '410022'),
@@ -1761,7 +1771,13 @@ export const EXTRA_SCHOOLS: {
         st('gs11', 'Christelle', 'Tsiba', 'g5a', '+242051000011', '410121'),
         st('gs12', 'Yannick', 'Bongo', 'g5a', '+242051000012', '410132'),
       ],
-      teacher: { id: 'gt1', name: 'Bertille Nzamba', phone: '+242055112233', assignments: 'Français · 5e A', status: 'Activé' },
+      teacher: {
+        id: 'gt1',
+        name: 'Bertille Nzamba',
+        phone: '+242055112233',
+        assignments: 'Français · 5e A',
+        status: 'Activé',
+      },
     },
   },
   {
@@ -1776,7 +1792,9 @@ export const EXTRA_SCHOOLS: {
       organization: 'Collège Notre-Dame de l’Espérance',
     },
     data: {
-      classes: [{ id: 't4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 54 }],
+      classes: [
+        { id: 't4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 54 },
+      ],
       students: [
         st('ts1', 'Achille', 'Mbailaou', 't4a', '+23561000001', '510011'),
         st('ts2', 'Sarah', 'Alladoum', 't4a', '+23561000002', '510022'),
@@ -1791,7 +1809,13 @@ export const EXTRA_SCHOOLS: {
         st('ts11', 'Timothée', 'Djimet', 't4a', '+23561000011', '510121'),
         st('ts12', 'Clarisse', 'Nodji', 't4a', '+23561000012', '510132'),
       ],
-      teacher: { id: 'tt1', name: 'Issa Mahamat', phone: '+23566334455', assignments: 'Histoire · 4e A', status: 'Activé' },
+      teacher: {
+        id: 'tt1',
+        name: 'Issa Mahamat',
+        phone: '+23566334455',
+        assignments: 'Histoire · 4e A',
+        status: 'Activé',
+      },
     },
   },
   {
@@ -1806,7 +1830,9 @@ export const EXTRA_SCHOOLS: {
       organization: 'Collège National de Malabo',
     },
     data: {
-      classes: [{ id: 'q4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 66 }],
+      classes: [
+        { id: 'q4a', name: '4e A', level: 'Collège', capacity: 45, students: 12, completion: 66 },
+      ],
       students: [
         st('qs1', 'Luis', 'Ondo', 'q4a', '+240551000001', '610011'),
         st('qs2', 'Carmen', 'Nguema', 'q4a', '+240551000002', '610022'),
@@ -1821,7 +1847,13 @@ export const EXTRA_SCHOOLS: {
         st('qs11', 'Juan', 'Mba', 'q4a', '+240551000011', '610121'),
         st('qs12', 'Isabel', 'Ndong', 'q4a', '+240551000012', '610132'),
       ],
-      teacher: { id: 'qt1', name: 'Marcos Esono', phone: '+240551112233', assignments: 'Sciences · 4e A', status: 'Activé' },
+      teacher: {
+        id: 'qt1',
+        name: 'Marcos Esono',
+        phone: '+240551112233',
+        assignments: 'Sciences · 4e A',
+        status: 'Activé',
+      },
     },
   },
 ];
