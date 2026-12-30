@@ -15,11 +15,10 @@ export class StudentEnrollmentService {
     private readonly accounts: AccountsService,
   ) {}
 
-  /** Fiche élève + compte (sans mot de passe, à activer par SMS) dans une même transaction ; le numéro est celui de l'élève. */
+  /** Fiche élève + compte (sans mot de passe, à activer par SMS) dans une même transaction, sans envoyer l'invitation ; le numéro est celui de l'élève. */
   async insertStudent(
     schoolId: string,
     v: { firstName: string; lastName: string; classId: string; phone: string },
-    smsSent: boolean,
   ) {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
@@ -43,7 +42,7 @@ export class StudentEnrollmentService {
             code: code(),
             codeExpiresAt: codeExpiry(),
             activated: false,
-            smsSent,
+            smsSent: false,
           };
           await tx.insert(students).values(r);
           await tx
@@ -54,8 +53,7 @@ export class StudentEnrollmentService {
             );
           return { r, account };
         });
-        if (smsSent) this.accounts.invite(row.account);
-        return row.r;
+        return { student: row.r, account: row.account };
       } catch (e) {
         if (!isUniqueViolation(e)) throw e; // code parent déjà pris : nouveau tirage (un numéro déjà utilisé est un 409 de AccountsService)
       }

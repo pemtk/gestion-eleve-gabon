@@ -49,7 +49,7 @@ export async function action({ request }: Route.ActionArgs) {
     case 'student':
       return run(
         () =>
-          api.post<{ smsSent: boolean }>('/school/students', {
+          api.post<{ smsSent: boolean; smsIncluded: boolean }>('/school/students', {
             lastName: str(fd, 'lastName'),
             firstName: str(fd, 'firstName'),
             phone: str(fd, 'phone'),
@@ -58,7 +58,9 @@ export async function action({ request }: Route.ActionArgs) {
         (r) =>
           r.smsSent
             ? 'Élève créé. SMS d’activation envoyé ; code parent généré.'
-            : 'Élève créé. Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
+            : r.smsIncluded
+              ? 'Élève créé, mais le SMS n’est pas parti. Renvoyez l’invitation depuis sa fiche.'
+              : 'Élève créé. Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
       );
     case 'regenerate':
       return run(
@@ -67,22 +69,41 @@ export async function action({ request }: Route.ActionArgs) {
       );
     case 'sendCode':
       return run(
-        () => api.post<{ sent: boolean }>(`/school/students/${str(fd, 'id')}/send-code`),
+        () =>
+          api.post<{ sent: boolean; activated: boolean }>(
+            `/school/students/${str(fd, 'id')}/send-code`,
+          ),
         (r) =>
           r.sent
             ? 'Invitation renvoyée par SMS au numéro de l’élève.'
-            : 'Ce compte est déjà activé : aucun SMS n’a été envoyé.',
+            : r.activated
+              ? 'Ce compte est déjà activé : aucun SMS n’a été envoyé.'
+              : 'Le SMS n’est pas parti. Réessayez dans quelques minutes.',
       );
     case 'invite':
       return run(
         () =>
-          api.post('/school/teachers/invite', { name: str(fd, 'name'), phone: str(fd, 'phone') }),
-        'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.',
+          api.post<{ smsSent: boolean }>('/school/teachers/invite', {
+            name: str(fd, 'name'),
+            phone: str(fd, 'phone'),
+          }),
+        (r) =>
+          r.smsSent
+            ? 'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.'
+            : 'Enseignant créé, mais le SMS n’est pas parti. Renvoyez l’invitation dans quelques minutes.',
       );
     case 'resend':
       return run(
-        () => api.post(`/school/teachers/${str(fd, 'id')}/resend`),
-        'Invitation renvoyée.',
+        () =>
+          api.post<{ smsSent: boolean; activated: boolean }>(
+            `/school/teachers/${str(fd, 'id')}/resend`,
+          ),
+        (r) =>
+          r.smsSent
+            ? 'Invitation renvoyée.'
+            : r.activated
+              ? 'Ce compte est déjà activé : aucun SMS n’a été envoyé.'
+              : 'Le SMS n’est pas parti. Réessayez dans quelques minutes.',
       );
     case 'accept':
     case 'refuse':

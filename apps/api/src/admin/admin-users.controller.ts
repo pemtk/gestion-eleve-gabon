@@ -202,7 +202,12 @@ export class AdminUsersController {
         .returning();
       return { row: row!, account };
     });
-    this.accounts.invite(result.account);
-    return result.row;
+    const smsSent = await this.accounts.invite(result.account);
+    if (!smsSent)
+      await this.db
+        .update(institutionalUsers)
+        .set({ status: 'Invitation non envoyée' })
+        .where(eq(institutionalUsers.id, result.row.id));
+    return { ...result.row, smsSent };
   }
 }

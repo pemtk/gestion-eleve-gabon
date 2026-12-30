@@ -3,11 +3,12 @@ import { eq } from 'drizzle-orm';
 import { DEMO_USERS, type LoginInput, type Role } from '@sge/shared';
 import { LIMITS, type Limit } from '../common/rate-limiter.js';
 import { DB, type Db } from '../db/db.module.js';
-import { students, users } from '../db/schema.js';
+import { users } from '../db/schema.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { AuthThrottleService } from './auth-throttle.service.js';
 import { UserLookupService } from './user-lookup.service.js';
-import { OtpService } from './otp.service.js';
+import { markRecordsActivated } from './account-activation.js';
+import { OTP_SENT, OtpService } from './otp.service.js';
 import { SignupService } from './signup.service.js';
 import { AuthSessionService } from './auth-session.service.js';
 import { toSessionUser, isProd } from './auth.shared.js';
@@ -29,17 +30,19 @@ export class AuthService {
 
   /** Demande de code depuis l'écran « Activer mon compte » : un SMS n'est envoyé que si le numéro a un compte ou une inscription en cours (réponse identique sinon). */
   async requestOtpIfAccount(phone: string, ip?: string) {
+    this.otp.assertAvailable(phone);
     await this.throttle.smsQuota(phone, ip);
     if (
       (await this.users.findByPhone(phone)) ||
       (await this.signups.isPending(phone))
     )
-      await this.otp.requestOtp(phone);
-    return { sent: true, resendInSeconds: 60 };
+      await this.otp.requestOtpDiscreetly(phone);
+    return OTP_SENT;
   }
 
   async login(input: LoginInput, ip?: string) {
     if (input.mode === 'otp') {
+      this.otp.assertAvailable(input.phone);
       await this.throttle.smsQuota(input.phone, ip);
       if (!(await this.users.findByPhone(input.phone)))
         throw new UnauthorizedException('Aucun compte avec ce numéro.');
@@ -87,11 +90,7 @@ export class AuthService {
       .returning();
     if (!record)
       throw new UnauthorizedException('Aucun compte avec ce numéro.');
-    // La fiche élève suit l'état de son compte (indicateurs d'activation).
-    await this.db
-      .update(students)
-      .set({ activated: true })
-      .where(eq(students.userId, record.id));
+    await markRecordsActivated(this.db, record.id);
     return this.sessions.session(toSessionUser(record));
   }
 

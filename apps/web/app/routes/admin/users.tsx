@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Form } from 'react-router';
-import { ALL_REGIONS, COUNTRIES, countryByCode, type CountryCode } from '@sge/shared';
+import {
+  ALL_REGIONS,
+  COUNTRIES,
+  countryByCode,
+  LAUNCH_COUNTRY,
+  type CountryCode,
+} from '@sge/shared';
 import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Chips, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
@@ -29,7 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
   const role = str(fd, 'role') === 'Agent' ? 'agent' : 'partenaire';
   return run(
     () =>
-      api.post('/admin/users/invite', {
+      api.post<{ smsSent: boolean }>('/admin/users/invite', {
         name: str(fd, 'name'),
         phone: str(fd, 'phone'),
         role,
@@ -37,13 +43,16 @@ export async function action({ request }: Route.ActionArgs) {
         scopes: fd.getAll('scope').map(String),
         networks: fd.getAll('network').map(String),
       }),
-    'Compte créé. Invitation envoyée par SMS.',
+    (r) =>
+      r.smsSent
+        ? 'Compte créé. Invitation envoyée par SMS.'
+        : 'Compte créé, mais le SMS n’est pas parti. La personne peut activer son compte depuis la page de connexion, avec « Code SMS » et son numéro.',
   );
 }
 
 export default function AdminUsers({ loaderData: d, actionData }: Route.ComponentProps) {
   const [role, setRole] = useState('Agent');
-  const [countries, setCountries] = useState<CountryCode[]>(['GA']);
+  const [countries, setCountries] = useState<CountryCode[]>([LAUNCH_COUNTRY]);
   const [scopes, setScopes] = useState<string[]>([]);
   const [networks, setNetworks] = useState<string[]>([]);
   const options =

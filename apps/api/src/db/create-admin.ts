@@ -29,7 +29,7 @@ try {
     password,
   });
   console.log(
-    `Administrateur créé : ${admin.name} (+241 ${admin.phone}). Connexion : numéro + mot de passe, ou « Code SMS ».`,
+    `Administrateur créé : ${admin.name} (${admin.phone}). Connexion : numéro + mot de passe, ou « Code SMS ».`,
   );
 } catch (e) {
   console.error(`Échec : ${e instanceof Error ? e.message : String(e)}`);

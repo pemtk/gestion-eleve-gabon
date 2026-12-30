@@ -19,7 +19,7 @@ import {
   RefreshTokens,
 } from './auth/refresh-tokens.service.js';
 import { RateLimiter } from './common/rate-limiter.js';
-import { SmsGateway } from './auth/sms.gateway.js';
+import { SmsGateway } from './sms/sms.gateway.js';
 import { AuthGuard, RolesGuard } from './common/auth.js';
 import { DbModule } from './db/db.module.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';

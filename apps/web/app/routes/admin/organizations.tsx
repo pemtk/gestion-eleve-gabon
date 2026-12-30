@@ -3,6 +3,7 @@ import { Form } from 'react-router';
 import {
   COUNTRIES,
   countryByCode,
+  LAUNCH_COUNTRY,
   SCHOOL_LEVELS,
   type CountryCode,
   type Organization,
@@ -29,27 +30,30 @@ export async function action({ request }: Route.ActionArgs) {
       : undefined;
   return run(
     () =>
-      api.post('/admin/organizations', {
+      api.post<{ smsSent: boolean }>('/admin/organizations', {
         type,
         name: str(fd, 'name'),
         address: str(fd, 'address'),
         phone: str(fd, 'phone'),
         email: str(fd, 'email'),
         parentId: str(fd, 'parentId') || undefined,
-        country: str(fd, 'country') || 'GA',
+        country: str(fd, 'country') || LAUNCH_COUNTRY,
         province: type === 'École' ? str(fd, 'province') || undefined : undefined,
         level: type === 'École' ? str(fd, 'level') || undefined : undefined,
         director,
       }),
-    director
-      ? 'Organisation créée avec 30 jours d’essai. La direction reçoit un SMS pour activer son compte.'
-      : 'Organisation créée avec 30 jours d’essai.',
+    (r) =>
+      !director
+        ? 'Organisation créée avec 30 jours d’essai.'
+        : r.smsSent
+          ? 'Organisation créée avec 30 jours d’essai. La direction reçoit un SMS pour activer son compte.'
+          : 'Organisation créée avec 30 jours d’essai, mais le SMS n’est pas parti. La direction peut activer son compte depuis la page de connexion, avec « Code SMS » et son numéro.',
   );
 }
 
 export default function Organizations({ loaderData: d, actionData }: Route.ComponentProps) {
   const [type, setType] = useState('École');
-  const [country, setCountry] = useState<CountryCode>('GA');
+  const [country, setCountry] = useState<CountryCode>(LAUNCH_COUNTRY);
   const parents = d.orgs.filter((o) => o.type !== 'École');
   const regions = countryByCode(country).regions;
   return (

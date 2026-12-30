@@ -9,7 +9,7 @@ import {
   SECOND_SCHOOL_DIRECTOR,
   SECOND_SCHOOL_ID,
 } from '@sge/shared';
-import { SmsGateway } from '../src/auth/sms.gateway.js';
+import { SmsGateway } from '../src/sms/sms.gateway.js';
 import { auditLog, rateLimits, refreshTokens } from '../src/db/schema.js';
 import { client, createApp, dbOf, reset } from './helpers.js';
 
@@ -50,7 +50,7 @@ describe('Sécurité de base (PostgreSQL)', () => {
     await reset(app);
     sms = vi
       .spyOn(app.get(SmsGateway), 'send')
-      .mockImplementation(() => undefined) as unknown as typeof sms;
+      .mockImplementation(async () => undefined) as unknown as typeof sms;
   });
   afterEach(() => sms.mockRestore());
 

@@ -139,8 +139,8 @@ province n'apparaît pas dans le tableau par région. La vue réseau regroupe le
 ## Sécurité
 
 - **Limitation des tentatives** (stockée en base, donc valable avec plusieurs instances) : 5 mots de passe faux par numéro en
-  15 min → blocage 15 min ; 30 échecs par adresse IP ; 10 mauvais codes SMS par numéro ; 5 demandes de SMS par numéro et par heure
-  (anti « SMS pumping ») ; 5 essais de mot de passe actuel. La réponse est un `429` avec `code: RATE_LIMITED` et `retryAfterSeconds`.
+  15 min → blocage 15 min ; 30 échecs par adresse IP ; 10 mauvais codes SMS par numéro ; 5 demandes de SMS par numéro et par heure,
+  300 par adresse IP, 1 000 pour toute la plateforme, et uniquement vers les pays couverts (anti « SMS pumping ») ; 5 essais de mot de passe actuel. La réponse est un `429` avec `code: RATE_LIMITED` et `retryAfterSeconds`.
   Derrière un proxy, définir `TRUST_PROXY` (nombre de proxys, ex. `1`) pour que l'adresse IP lue soit celle du client.
 - **Sessions** : jeton d'accès de **15 minutes** (`ACCESS_TOKEN_TTL_SECONDS`) + jeton de renouvellement opaque (haché en base, rotation à
   chaque usage, 14 jours, session limitée à 30 jours). Rejouer un jeton déjà remplacé révoque toute la session. Déconnexion
@@ -255,7 +255,8 @@ Production : `JWT_SECRET` (API) et `SESSION_SECRET` (web) sont **obligatoires** 
 
 - **Défense en profondeur** : le cloisonnement est appliqué par l'application et par des contraintes ; PostgreSQL
   *Row Level Security* (politiques sur `school_id`) pourrait s'y ajouter pour qu'un oubli de filtre soit sans effet.
-- **SMS** : `SmsGateway` journalise les messages ; brancher l'opérateur SMS (OTP, alertes, invitations).
+- **SMS** : l'opérateur se choisit avec `SMS_PROVIDER` (`brevo`, `d7`, `budgetsms`) et ses clés (`.env.example`). Sans lui, la production
+  démarre mais refuse les demandes de code (503). « Envoyé » signifie accepté par l'opérateur : les accusés de réception ne sont pas encore suivis.
 - **QR code** : l'écran « scanner » du parent est une maquette ; la saisie du code à 8 chiffres est fonctionnelle.
 - **Notifications push** : l'interrupteur est en place, l'envoi (Expo Push) reste à brancher.
 

@@ -11,12 +11,16 @@ import { useStudentImport } from '~/components/import/use-student-import';
 import { Button, Notice } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
-import type { ClassRow } from '~/lib/types';
+import type { ClassRow, SubscriptionInfo } from '~/lib/types';
 import type { Route } from './+types/import';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
-  return { classNames: (await api.get<ClassRow[]>('/school/classes')).map((c) => c.name) };
+  const [classes, subscription] = await Promise.all([
+    api.get<ClassRow[]>('/school/classes'),
+    api.get<SubscriptionInfo>('/school/subscription'),
+  ]);
+  return { classNames: classes.map((c) => c.name), sms: subscription.features.sms };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -35,9 +39,9 @@ export async function action({ request }: Route.ActionArgs) {
 const STEPS = ['Modèle', 'Fichier', 'Vérification', 'Validation'];
 
 /** Import d'élèves en quatre étapes : modèle, fichier, vérification ligne par ligne, validation. */
-export default function ImportStudents({ loaderData: { classNames } }: Route.ComponentProps) {
+export default function ImportStudents({ loaderData: { classNames, sms } }: Route.ComponentProps) {
   const upload = useStudentImport(classNames);
-  const template = `${STUDENT_CSV_HEADER}\nMboumba,Ruth,+237 6 55 12 90 12,${classNames[0] ?? '3ème B'}`;
+  const template = `${STUDENT_CSV_HEADER}\nMboumba,Ruth,+236 70 12 34 56,${classNames[0] ?? '3ème B'}`;
   const currentStep = upload.step === 'upload' ? 2 : 3;
 
   return (
@@ -61,7 +65,7 @@ export default function ImportStudents({ loaderData: { classNames } }: Route.Com
       {upload.submitError && <Notice tone="error">{upload.submitError}</Notice>}
 
       {upload.done ? (
-        <ImportDone count={upload.valid} onRestart={upload.restart} />
+        <ImportDone count={upload.valid} sms={sms} onRestart={upload.restart} />
       ) : upload.step === 'upload' ? (
         <UploadStep onFile={upload.loadFile} onSample={upload.loadSample} />
       ) : (
@@ -84,6 +88,7 @@ export default function ImportStudents({ loaderData: { classNames } }: Route.Com
             <ImportSummary
               valid={upload.valid}
               errors={upload.errors}
+              sms={sms}
               submitting={upload.submitting}
               onConfirm={upload.confirm}
             />

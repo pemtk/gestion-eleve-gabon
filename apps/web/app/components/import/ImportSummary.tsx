@@ -4,12 +4,14 @@ import { Button, Section } from '~/components/ui';
 interface Props {
   valid: number;
   errors: number;
+  /** La formule de l'école inclut les SMS. */
+  sms: boolean;
   submitting: boolean;
   onConfirm: () => void;
 }
 
 /** Récapitulatif avant validation : combien de lignes partent, et ce qui va se passer pour elles. */
-export function ImportSummary({ valid, errors, submitting, onConfirm }: Props) {
+export function ImportSummary({ valid, errors, sms, submitting, onConfirm }: Props) {
   return (
     <Section className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
@@ -24,7 +26,9 @@ export function ImportSummary({ valid, errors, submitting, onConfirm }: Props) {
           {valid} comptes élèves créés et rattachés à leur classe.
         </Consequence>
         <Consequence icon="message-square">
-          Un SMS d’activation est envoyé à chaque numéro.
+          {sms
+            ? 'Un SMS d’activation est envoyé à chaque numéro.'
+            : 'Pas de SMS d’invitation : il est inclus à partir de la formule Standard.'}
         </Consequence>
         <Consequence icon="circle-alert">
           {errors

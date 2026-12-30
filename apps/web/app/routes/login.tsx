@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Form, redirect, useNavigation } from 'react-router';
 import {
   COUNTRIES,
+  countryByCode,
+  LAUNCH_COUNTRY,
   ROLE_LABELS,
   WEB_HOME,
   WEB_ROLES,
@@ -78,7 +80,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
   const nav = useNavigation();
   const busy = nav.state !== 'idle';
   const [mode, setMode] = useState(MODES[0]!);
-  const [dial, setDial] = useState<string>(COUNTRIES[0].dialCode);
+  const [dial, setDial] = useState<string>(countryByCode(LAUNCH_COUNTRY).dialCode);
   const country = COUNTRIES.find((c) => c.dialCode === dial) ?? COUNTRIES[0];
   const otp = actionData?.step === 'otp';
 

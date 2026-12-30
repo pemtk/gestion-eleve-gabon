@@ -35,7 +35,7 @@ export function Tag({
 export function toneOf(label: string): Tone {
   if (/^(Actif|Activé|À jour|Validé|Résolu|Clos)/.test(label)) return 'hi';
   if (
-    /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non reçu|Refusé)/.test(
+    /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non envoyé|Invitation non envoyée|Refusé)/.test(
       label,
     )
   )

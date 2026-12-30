@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import type { App } from 'supertest/types.js';
 import { vi, type MockInstance } from 'vitest';
-import { SmsGateway } from '../src/auth/sms.gateway.js';
+import { SmsGateway } from '../src/sms/sms.gateway.js';
 import { bootstrapAdmin, createPlatformAdmin } from '../src/db/admin.js';
 import {
   institutionalUsers,
@@ -48,7 +48,7 @@ describe('Création des comptes (PostgreSQL)', () => {
     await reset(app);
     sms = vi
       .spyOn(app.get(SmsGateway), 'send')
-      .mockImplementation(() => undefined) as unknown as typeof sms;
+      .mockImplementation(async () => undefined) as unknown as typeof sms;
   });
   afterEach(() => sms.mockRestore());
 

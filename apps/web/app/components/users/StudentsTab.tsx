@@ -78,7 +78,11 @@ export function StudentsTab({ d }: { d: UsersData }) {
             {d.students.map((s) => {
               const on = s.id === d.selected?.id;
               const acct =
-                s.smsSent && !s.activated ? 'SMS envoyé' : s.activated ? 'Activé' : 'SMS non reçu';
+                s.smsSent && !s.activated
+                  ? 'SMS envoyé'
+                  : s.activated
+                    ? 'Activé'
+                    : 'SMS non envoyé';
               return (
                 <Link
                   key={s.id}

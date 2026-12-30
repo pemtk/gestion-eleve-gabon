@@ -93,9 +93,12 @@ export class AdminOrganizationsController {
         : null;
       return { org: org!, director };
     });
-    if (result.director) this.accounts.invite(result.director, body.name);
+    const smsSent =
+      !!result.director &&
+      (await this.accounts.invite(result.director, body.name));
     return {
       ...result.org,
+      smsSent,
       director: result.director
         ? {
             id: result.director.id,

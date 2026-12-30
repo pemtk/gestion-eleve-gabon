@@ -28,6 +28,7 @@ export class SignupService {
   async start(input: SignupInput, ip?: string) {
     if (await this.users.findByPhone(input.phone))
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
+    this.otp.assertAvailable(input.phone);
     await this.throttle.smsQuota(input.phone, ip);
     await this.db
       .delete(pendingSignups)

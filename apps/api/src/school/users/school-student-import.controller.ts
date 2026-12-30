@@ -14,6 +14,10 @@ import {
   schoolOf,
   type AuthUser,
 } from '../../common/auth.js';
+import {
+  AccountsService,
+  type InvitedAccount,
+} from '../../accounts/accounts.service.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { classes } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
@@ -29,6 +33,7 @@ export class SchoolStudentImportController {
     @Inject(DB) private readonly db: Db,
     private readonly policy: SchoolPolicy,
     private readonly enrollment: StudentEnrollmentService,
+    private readonly accounts: AccountsService,
   ) {}
 
   @Post('students/import/preview')
@@ -72,20 +77,18 @@ export class SchoolStudentImportController {
       .filter((r) => r.error)
       .map((r) => ({ line: r.line, reason: r.error! }));
     let imported = 0;
+    const accounts: InvitedAccount[] = [];
     for (const r of valid) {
       try {
-        await this.enrollment.insertStudent(
-          sid,
-          {
-            firstName: r.prenom,
-            lastName: r.nom,
-            phone: r.phone,
-            classId: all.find(
-              (c) => c.name.toLowerCase() === r.classe.toLowerCase(),
-            )!.id,
-          },
-          sms,
-        );
+        const { account } = await this.enrollment.insertStudent(sid, {
+          firstName: r.prenom,
+          lastName: r.nom,
+          phone: r.phone,
+          classId: all.find(
+            (c) => c.name.toLowerCase() === r.classe.toLowerCase(),
+          )!.id,
+        });
+        accounts.push(account);
         imported++;
       } catch (e) {
         if (!(e instanceof ConflictException)) throw e;
@@ -95,6 +98,12 @@ export class SchoolStudentImportController {
         });
       }
     }
-    return { imported, skipped: skipped.length, skippedRows: skipped };
+    if (sms) this.accounts.inviteStudentsInBackground(accounts);
+    return {
+      imported,
+      skipped: skipped.length,
+      skippedRows: skipped,
+      smsIncluded: sms,
+    };
   }
 }

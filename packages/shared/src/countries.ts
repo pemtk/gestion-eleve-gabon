@@ -154,6 +154,9 @@ export type CountryCode = (typeof COUNTRIES)[number]['code'];
 
 export const DEFAULT_COUNTRY: CountryCode = 'GA';
 
+/** Premier pays d'ouverture : proposé d'office dans les champs « pays » et « numéro de téléphone » ; l'utilisateur peut en choisir un autre. */
+export const LAUNCH_COUNTRY: CountryCode = 'CF';
+
 export const countryByCode = (code: string) =>
   COUNTRIES.find((c) => c.code === code) ?? COUNTRIES[0];
 

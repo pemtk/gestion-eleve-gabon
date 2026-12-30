@@ -75,8 +75,9 @@ export class SchoolStudentsController {
       .where(and(eq(classes.id, body.classId), eq(classes.schoolId, sid)));
     if (!cls) throw new NotFoundException('Classe introuvable.');
     const sms = (await this.policy.features(sid)).sms;
-    const student = await this.enrollment.insertStudent(sid, body, sms);
-    return { student, smsSent: sms };
+    const { student, account } = await this.enrollment.insertStudent(sid, body);
+    const smsSent = sms && (await this.accounts.inviteStudent(account));
+    return { student: { ...student, smsSent }, smsSent, smsIncluded: sms };
   }
 
   @Post('students/:id/regenerate-code')
@@ -100,8 +101,8 @@ export class SchoolStudentsController {
     const [account] = st.userId
       ? await this.db.select().from(users).where(eq(users.id, st.userId))
       : [];
-    const sent = !!account && !account.activated;
-    if (sent) this.accounts.invite(account);
-    return { sent };
+    const pending = !!account && !account.activated;
+    const sent = pending && (await this.accounts.inviteStudent(account));
+    return { sent, activated: !pending };
   }
 }

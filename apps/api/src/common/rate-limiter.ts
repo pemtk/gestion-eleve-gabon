@@ -31,9 +31,13 @@ export const LIMITS = {
   loginIp: { max: 30, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
   otpVerifyPhone: { max: 10, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
   otpVerifyIp: { max: 40, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
-  /** Envois de SMS (code, invitation) : protège le budget SMS contre le « SMS pumping ». */
+  /**
+   * Demandes de code par SMS : protègent le budget contre le « SMS pumping ». La limite par adresse est large, car une école
+   * (ou un opérateur mobile) fait passer beaucoup de familles par la même ; `smsAll` borne la dépense de toute la plateforme.
+   */
   smsPhone: { max: 5, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
-  smsIp: { max: 30, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
+  smsIp: { max: 300, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
+  smsAll: { max: 1000, windowMs: 60 * 60_000, blockMs: 10 * 60_000 },
   passwordChange: { max: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
   /** Code d'invitation parent : essais d'un compte (réussis ou non), et échecs depuis une même adresse. */
   linkCodeUser: { max: 10, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
