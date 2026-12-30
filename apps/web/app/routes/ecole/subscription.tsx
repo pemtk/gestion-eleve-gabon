@@ -59,10 +59,18 @@ export default function Subscription({ loaderData: s }: Route.ComponentProps) {
         <dl className="grid grid-cols-2 gap-x-8 gap-y-1 text-[14px]">
           <dt className="text-neutral-700">Tarif</dt>
           <dd className="tnum">{formatInt(s.price)} FCFA / an</dd>
-          <dt className="text-neutral-700">Échéance</dt>
-          <dd>{s.dueDate}</dd>
-          <dt className="text-neutral-700">Rattachée à</dt>
-          <dd>Diocèse de Libreville</dd>
+          {s.dueDate && (
+            <>
+              <dt className="text-neutral-700">Échéance</dt>
+              <dd>{s.dueDate}</dd>
+            </>
+          )}
+          {s.network && (
+            <>
+              <dt className="text-neutral-700">Rattachée à</dt>
+              <dd>{s.network}</dd>
+            </>
+          )}
         </dl>
       </Section>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

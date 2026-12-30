@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Inject,
+  NotFoundException,
+  Post,
+} from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { announcementSchema } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
@@ -9,8 +17,15 @@ import {
   schoolOf,
   type AuthUser,
 } from '../../common/auth.js';
+import { AnnouncementsService } from '../../announcements/announcements.service.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { announcements, files, visitReports } from '../../db/schema.js';
+import { schoolName } from '../../db/subscription.js';
+import {
+  announcements,
+  classes,
+  files,
+  visitReports,
+} from '../../db/schema.js';
 import { FilesService, toStored } from '../../files/files.service.js';
 import { SchoolPolicy } from '../school.policy.js';
 
@@ -22,6 +37,7 @@ export class SchoolAnnouncementsController {
     @Inject(DB) private readonly db: Db,
     private readonly policy: SchoolPolicy,
     private readonly files: FilesService,
+    private readonly delivery: AnnouncementsService,
   ) {}
 
   @Get('announcements')
@@ -47,7 +63,24 @@ export class SchoolAnnouncementsController {
   ) {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
-    return this.db.transaction(async (tx) => {
+    // Classe visée : gardée par son identifiant (un renommage ne change pas les destinataires).
+    const [cls] =
+      body.audience === 'class'
+        ? await this.db
+            .select({ id: classes.id })
+            .from(classes)
+            .where(
+              and(
+                eq(classes.schoolId, sid),
+                eq(classes.name, body.target ?? ''),
+              ),
+            )
+        : [];
+    if (body.audience === 'class' && !cls)
+      throw new NotFoundException('Classe introuvable.');
+    if (body.audience === 'level' && !body.target)
+      throw new BadRequestException('Choisissez un niveau.');
+    const saved = await this.db.transaction(async (tx) => {
       const id = randomUUID();
       const [a] = await tx
         .insert(announcements)
@@ -58,6 +91,7 @@ export class SchoolAnnouncementsController {
           message: body.message,
           audience: body.audience,
           target: body.target,
+          classId: cls?.id,
           attachmentFileId: body.attachmentFileId,
         })
         .returning();
@@ -73,8 +107,13 @@ export class SchoolAnnouncementsController {
             ),
           )
         : null;
-      return { ...a!, attachment };
+      return { a: a!, attachment };
     });
+    const reach = await this.delivery.deliver(
+      saved.a,
+      await schoolName(this.db, sid),
+    );
+    return { ...saved.a, attachment: saved.attachment, ...reach };
   }
 
   /** §8.3 — comptes-rendus de visite que l'agent a choisi de partager avec l'école. */

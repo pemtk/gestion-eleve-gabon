@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
-import { and, count, eq } from 'drizzle-orm';
 import { ANNOUNCE_TEMPLATES } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -9,8 +8,9 @@ import {
   schoolOf,
   type AuthUser,
 } from '../../common/auth.js';
+import { AnnouncementsService } from '../../announcements/announcements.service.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { announcements, studentParents, students } from '../../db/schema.js';
+import { announcements } from '../../db/schema.js';
 import { assertTeaches } from '../context.js';
 
 const announceSchema = z.object({
@@ -23,14 +23,17 @@ const announceSchema = z.object({
 @Roles('enseignant')
 @Controller('me/teacher')
 export class TeacherAnnouncementsController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly delivery: AnnouncementsService,
+  ) {}
 
   @Get('announcement-templates')
   templates() {
     return ANNOUNCE_TEMPLATES;
   }
 
-  /** Annonce à UNE classe de l'enseignant : conservée, avec le nombre réel d'élèves et de parents concernés. */
+  /** Annonce à UNE classe de l'enseignant : conservée, notifiée, avec le nombre réel d'élèves et de parents joints. */
   @Post('announcements')
   async announce(
     @CurrentUser() user: AuthUser,
@@ -38,13 +41,6 @@ export class TeacherAnnouncementsController {
   ) {
     const sid = schoolOf(user);
     const cls = await assertTeaches(this.db, user, body.classId);
-    const [{ parents }] = await this.db
-      .select({ parents: count() })
-      .from(studentParents)
-      .innerJoin(students, eq(students.id, studentParents.studentId))
-      .where(
-        and(eq(students.schoolId, sid), eq(students.classId, body.classId)),
-      );
     const [a] = await this.db
       .insert(announcements)
       .values({
@@ -61,8 +57,7 @@ export class TeacherAnnouncementsController {
     return {
       sent: true,
       id: a!.id,
-      recipients: { students: cls.students, parents },
-      smsRelay: true,
+      ...(await this.delivery.deliver(a!, user.name)),
       message: body.message,
     };
   }

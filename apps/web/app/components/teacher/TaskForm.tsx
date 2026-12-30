@@ -78,7 +78,7 @@ export function TaskForm({
       {type === 'Devoir' && (
         <Toggle
           label="Devoir noté"
-          sub="Ajoute une note sur 20 au bulletin"
+          sub="Vous saisirez la note sur 20 dans « Notes »"
           checked={graded}
           onChange={setGraded}
         />

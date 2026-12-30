@@ -104,7 +104,8 @@ describe('Espace enseignant (PostgreSQL)', () => {
         description: 'Exercices 1 à 5',
         due: '2025-11-14',
       }).expect(201);
-      expect(created.body.notified).toEqual({ students: 2, parents: 2 });
+      expect(created.body.notified).toEqual({ students: 2, parents: 0 });
+      expect(created.body.unreached).toEqual({ students: 0, parents: 2 }); // parents inscrits sur la fiche, sans compte
       const ids = async (t: string) =>
         (await get('/me/student/tasks', t).expect(200)).body.tasks.map(
           (x: { id: string }) => x.id,
@@ -240,7 +241,7 @@ describe('Espace enseignant (PostgreSQL)', () => {
         date: day,
         entries,
       }).expect(201);
-      expect(saved.body).toEqual({ saved: 3, parentsNotified: 2 });
+      expect(saved.body).toEqual({ saved: 3, parentsNotified: 0 }); // aucun de ces parents n'a de compte
 
       const list = await absences();
       expect(list.find((a) => a.student === 'Lionel Bekale')).toMatchObject({
@@ -465,12 +466,10 @@ describe('Espace enseignant (PostgreSQL)', () => {
       }).expect(201);
       expect(conf.body).toMatchObject({
         caseId: 'SC-0300',
-        referentNotified: true,
         detailShared: false,
       });
       expect(conduct.body).toMatchObject({
         caseId: 'SC-0301',
-        referentNotified: false,
         detailShared: true,
       });
 
@@ -525,7 +524,12 @@ describe('Espace enseignant (PostgreSQL)', () => {
         classId: '3b',
         message: 'Évaluation demain, chapitre 3.',
       }).expect(201);
-      expect(sent.body.recipients).toEqual({ students: 8, parents: 4 }); // 3ème B : Aïcha (2 parents) et Cyrielle (2)
+      expect(sent.body.recipients).toEqual({
+        students: 8,
+        parents: 1,
+        teachers: 0,
+      });
+      expect(sent.body.unreached).toEqual({ students: 0, parents: 3 }); // 3ème B : 4 parents, dont un seul avec un compte
       const list = (await get('/school/announcements', direction)).body as {
         message: string;
         target: string;

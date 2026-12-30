@@ -1,6 +1,8 @@
 import { useActionData } from 'react-router';
+import { reachLabel, type Reach } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { AnnouncementForm } from '~/components/teacher/AnnouncementForm';
+import { AnnouncementList, type ReceivedAnnouncement } from '~/components/teacher/AnnouncementList';
 import { ClassPicker } from '~/components/teacher/ClassPicker';
 import { NoClass } from '~/components/teacher/NoClass';
 import { Notice } from '~/components/ui';
@@ -11,11 +13,11 @@ import type { Route } from './+types/announcements';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { api, classes, selected } = await classContext(request);
-  return {
-    classes,
-    selected,
-    templates: await api.get<Record<string, string>>('/me/teacher/announcement-templates'),
-  };
+  const [templates, announcements] = await Promise.all([
+    api.get<Record<string, string>>('/me/teacher/announcement-templates'),
+    api.get<ReceivedAnnouncement[]>('/me/announcements'),
+  ]);
+  return { classes, selected, templates, announcements };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -24,17 +26,17 @@ export async function action({ request }: Route.ActionArgs) {
   if (!selected) return { ok: false as const, error: 'Choisissez une de vos classes.' };
   return run(
     () =>
-      api.post<{ recipients: { students: number; parents: number } }>('/me/teacher/announcements', {
+      api.post<Reach>('/me/teacher/announcements', {
         classId: selected.id,
         message: str(fd, 'message'),
       }),
-    (r) => `Annonce envoyée à ${r.recipients.students} élèves et ${r.recipients.parents} parents.`,
+    (r) => `Annonce envoyée : ${reachLabel(r.recipients, r.unreached)}`,
   );
 }
 
 /** Annonce à une de mes classes. */
 export default function Announcements({
-  loaderData: { classes, selected, templates },
+  loaderData: { classes, selected, templates, announcements },
 }: Route.ComponentProps) {
   const result = useActionData<typeof action>();
   return (
@@ -59,6 +61,7 @@ export default function Announcements({
           />
         </>
       )}
+      <AnnouncementList announcements={announcements} />
     </>
   );
 }

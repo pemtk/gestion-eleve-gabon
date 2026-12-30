@@ -10,7 +10,7 @@ import {
   type SendAction,
 } from './use-outbox';
 import { local, secure } from './storage';
-import { registerPush, unregisterPush } from './push';
+import { startPush, unregisterPush } from './push';
 
 interface Ctx {
   ready: boolean;
@@ -67,7 +67,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           const saved = JSON.parse(u) as SessionUser;
           await adoptLegacyOutbox(saved.id);
           setUser(saved);
-          void registerPush();
+          void startPush(saved.id);
         }
       } finally {
         setReady(true);
@@ -78,7 +78,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback(async (token: string, refresh: string, u: SessionUser) => {
     setTokens(token, refresh);
     setUser(u);
-    void registerPush();
+    void startPush(u.id);
     await Promise.all([
       secure.set('sge.token', token),
       secure.set('sge.refresh', refresh),

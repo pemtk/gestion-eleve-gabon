@@ -19,6 +19,7 @@ import {
 import { DB, type Db } from '../../db/db.module.js';
 import { getSetting, setSetting } from '../../db/settings.js';
 import { AuditService } from '../../audit/audit.service.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import { CasesService } from '../cases.service.js';
 import { SchoolPolicy } from '../school.policy.js';
 
@@ -41,6 +42,7 @@ export class SchoolCasesController {
     private readonly policy: SchoolPolicy,
     private readonly cases: CasesService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** Trace l'accès (ou la tentative refusée) à un signalement confidentiel. */
@@ -106,14 +108,24 @@ export class SchoolCasesController {
   }
 
   @Post('cases/:id/acknowledge')
-  ack(
+  async ack(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
     @Ip() ip: string,
   ) {
-    return this.trace(user, ip, 'case.acknowledge', id, () =>
+    const result = await this.trace(user, ip, 'case.acknowledge', id, () =>
       this.cases.acknowledge(id, schoolOf(user)),
     );
+    // Aucun détail du dossier dans la notification : elle s'affiche sur un écran verrouillé.
+    await this.notifications.notify(
+      [await this.cases.reporterOf(id, schoolOf(user))],
+      {
+        kind: 'case_received',
+        params: {},
+        dedupe: `dossier:${id}`,
+      },
+    );
+    return result;
   }
 
   @Post('cases/:id/evaluate')

@@ -21,6 +21,7 @@ import {
   DEMO_USERS,
   LINK_REQUESTS,
   NOTIFICATIONS,
+  type NoticeKind,
   ORGANIZATIONS,
   REWARDS,
   SCHOOL_YEAR,
@@ -79,6 +80,12 @@ const TABLES = [
 ];
 
 /** Vide toutes les tables (tests, démonstration). */
+/** Démonstration : modèle des alertes du parent, d'après leur icône. */
+const DEMO_ALERT_KIND: Record<string, NoticeKind> = {
+  'user-x': 'absence',
+  award: 'grade_parent',
+};
+
 export async function truncateAll(db: Db) {
   const names = TABLES.map((tb) =>
     sql.identifier(
@@ -861,6 +868,7 @@ export async function seedDemo(
           userId,
           icon: n.icon,
           text: n.text,
+          kind: role === 'parent' ? DEMO_ALERT_KIND[n.icon] : null,
           target: n.target,
           createdAt: new Date(notifAt(n.when)),
         });

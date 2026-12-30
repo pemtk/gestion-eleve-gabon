@@ -118,7 +118,6 @@ export class TeacherGradesController {
         const s = rows.find((r) => r.id === g.studentId);
         if (!s) continue;
         await this.notifications.notify([s.userId], {
-          icon: 'award',
           kind: 'grade_student',
           params: { subject: body.subject, label: body.label },
           target: '/resultats',
@@ -127,7 +126,6 @@ export class TeacherGradesController {
         await this.notifications.notify(
           links.filter((l) => l.studentId === s.id).map((l) => l.parentUserId),
           {
-            icon: 'award',
             kind: 'grade_parent',
             params: {
               firstName: s.firstName,

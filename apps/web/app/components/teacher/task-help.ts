@@ -20,7 +20,7 @@ export const TASK_HELP: Record<
     estimate: 'Temps estimé',
   },
   Devoir: {
-    hint: 'Travail noté. La photo peut être obligatoire et la note ajoutée au bulletin.',
+    hint: 'Travail noté. La photo peut être obligatoire et la note se saisit ensuite dans « Notes ».',
     icon: 'clipboard-check',
     description: 'Consigne',
     due: 'À rendre pour',

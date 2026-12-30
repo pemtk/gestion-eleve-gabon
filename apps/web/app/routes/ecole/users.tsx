@@ -67,8 +67,11 @@ export async function action({ request }: Route.ActionArgs) {
       );
     case 'sendCode':
       return run(
-        () => api.post(`/school/students/${str(fd, 'id')}/send-code`),
-        'Code envoyé par SMS au numéro parent enregistré.',
+        () => api.post<{ sent: boolean }>(`/school/students/${str(fd, 'id')}/send-code`),
+        (r) =>
+          r.sent
+            ? 'Invitation renvoyée par SMS au numéro de l’élève.'
+            : 'Ce compte est déjà activé : aucun SMS n’a été envoyé.',
       );
     case 'invite':
       return run(
@@ -86,8 +89,8 @@ export async function action({ request }: Route.ActionArgs) {
       return run(
         () => api.post(`/school/link-requests/${str(fd, 'id')}/${str(fd, 'intent')}`),
         str(fd, 'intent') === 'accept'
-          ? 'Rattachement validé. Le parent est prévenu.'
-          : 'Demande refusée.',
+          ? 'Rattachement validé. Le parent est prévenu dans l’application.'
+          : 'Demande refusée. Le parent est prévenu dans l’application.',
       );
   }
   return null;

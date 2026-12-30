@@ -1,11 +1,19 @@
 import { Body, Controller, Get, Inject, Put } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
-import { ALERT_PREFS, PARENT_ALERTS } from '@sge/shared';
+import { and, desc, eq, inArray } from 'drizzle-orm';
+import { ALERT_PREFS, type NoticeKind } from '@sge/shared';
 import { z } from 'zod';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { alertPrefs } from '../../db/schema.js';
+import { alertPrefs, notifications } from '../../db/schema.js';
+import { whenLabel } from '../../notifications/when-label.js';
 
+const ALERT_KINDS: NoticeKind[] = [
+  'absence',
+  'late',
+  'grade_parent',
+  'task_due_parent',
+  'inactive',
+];
 const prefsSchema = z.array(z.object({ id: z.string(), on: z.boolean() }));
 
 /** Alertes du parent et réglage des types d'alerte reçus (§5.4). */
@@ -27,10 +35,32 @@ export class ParentAlertsController {
       .orderBy(alertPrefs.id);
   }
 
+  /** Dernières alertes réellement reçues, une fois les annonces et les tâches publiées mises à part. */
+  private async recent(userId: string) {
+    const rows = await this.db
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          inArray(notifications.kind, ALERT_KINDS),
+        ),
+      )
+      .orderBy(desc(notifications.createdAt))
+      .limit(20);
+    return rows.map((n) => ({
+      id: n.id,
+      icon: n.icon,
+      text: n.text,
+      when: whenLabel(n.createdAt),
+      hot: n.kind === 'absence' || n.kind === 'late',
+    }));
+  }
+
   @Get('alerts')
   async alerts(@CurrentUser() user: AuthUser) {
     return {
-      alerts: PARENT_ALERTS,
+      alerts: await this.recent(user.sub),
       prefs: (await this.prefs(user.sub)).map(({ userId: _u, ...p }) => p),
     };
   }

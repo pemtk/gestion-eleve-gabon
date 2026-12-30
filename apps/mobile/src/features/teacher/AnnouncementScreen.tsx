@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { ANNOUNCE_TEMPLATES } from '@sge/shared';
+import { ANNOUNCE_TEMPLATES, reachLabel, type Reach } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { Btn, Chips, Field, Header, Loading, Muted, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -17,8 +17,8 @@ export function AnnouncementScreen() {
   const router = useRouter();
   const { send } = useSession();
   const { classes, current, selected, select, error: classError } = useClassPicker();
-  const [tpl, setTpl] = useState<string | null>('Évaluation');
-  const [message, setMessage] = useState(ANNOUNCE_TEMPLATES['Évaluation'] ?? '');
+  const [tpl, setTpl] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (classes && !classes.length) return <NoClassNotice />;
@@ -26,7 +26,7 @@ export function AnnouncementScreen() {
   const submit = async () => {
     setError(null);
     try {
-      const r = await send<{ recipients: { students: number; parents: number } }>(
+      const r = await send<Reach>(
         'POST',
         '/me/teacher/announcements',
         { classId: current.id, message },
@@ -35,7 +35,9 @@ export function AnnouncementScreen() {
       setSent(
         r.queued
           ? 'Annonce gardée, elle partira au retour du réseau.'
-          : `Annonce envoyée à ${r.data?.recipients.students ?? current.students} élèves et ${r.data?.recipients.parents ?? 0} parents.`,
+          : r.data
+            ? `Annonce envoyée : ${reachLabel(r.data.recipients, r.data.unreached)}`
+            : 'Annonce envoyée.',
       );
     } catch (e) {
       setError(errorMessage(e, 'Envoi impossible.'));
@@ -68,8 +70,10 @@ export function AnnouncementScreen() {
         style={{ minHeight: 130 }}
       />
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Icon name="message-square" size={16} color={C.n[700]} />
-        <Muted size={12.5}>Les parents sans smartphone la recevront par SMS.</Muted>
+        <Icon name="users" size={16} color={C.n[700]} />
+        <Muted size={12.5} style={{ flex: 1 }}>
+          Reçue dans l’application par les élèves et les parents qui ont un compte.
+        </Muted>
       </View>
       <ErrorNote text={error} />
       {sent ? (

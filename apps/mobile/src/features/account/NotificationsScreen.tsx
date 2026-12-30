@@ -44,6 +44,7 @@ export function NotificationsScreen() {
           />
         }
       />
+      {data && !data.length && <B color={C.n[700]}>Aucune notification pour l’instant.</B>}
       {(data ?? []).map((n) => (
         // Conteneur neutre (pas un bouton) : la ligne contient déjà le bouton « écouter »,
         // et un <button> dans un <button> est invalide sur le web.
@@ -62,6 +63,7 @@ export function NotificationsScreen() {
         >
           <Pressable
             onPress={() => open(n.target)}
+            disabled={!n.target}
             accessibilityRole="button"
             accessibilityLabel={`Ouvrir : ${n.text}`}
             style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}

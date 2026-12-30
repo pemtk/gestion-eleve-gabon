@@ -52,7 +52,7 @@ describe('Signalement confidentiel (PostgreSQL)', () => {
       .expect(200);
     expect(body.state.log.map((l: { event: string }) => l.event)).toEqual([
       'Accusé de réception · l’auteur est informé',
-      'Évaluation : gravité modérée · directrice informée',
+      'Évaluation : gravité modérée · direction à informer',
       'Action ajoutée : Entretien avec l’élève',
       'Signalement clos avec l’accord de la directrice',
     ]);

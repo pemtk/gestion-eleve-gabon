@@ -20,7 +20,32 @@ export type NoticeKind =
   | 'grade_parent'
   | 'task_due_student'
   | 'task_due_parent'
-  | 'inactive';
+  | 'inactive'
+  | 'announcement'
+  | 'task_new_student'
+  | 'task_new_parent'
+  | 'link_accepted'
+  | 'link_refused'
+  | 'reward_reached'
+  | 'case_received';
+
+/** Icône (Lucide) de chaque notification : listée ici pour être incluse dans l'application. */
+export const NOTICE_ICONS: Record<NoticeKind, string> = {
+  absence: 'user-x',
+  late: 'user-x',
+  grade_student: 'award',
+  grade_parent: 'award',
+  task_due_student: 'clock',
+  task_due_parent: 'clock',
+  inactive: 'moon',
+  announcement: 'megaphone',
+  task_new_student: 'book-open',
+  task_new_parent: 'book-open',
+  link_accepted: 'circle-check',
+  link_refused: 'circle-x',
+  reward_reached: 'gift',
+  case_received: 'shield',
+};
 
 export interface NoticeParams {
   firstName?: string;
@@ -29,6 +54,10 @@ export interface NoticeParams {
   label?: string;
   title?: string;
   due?: string;
+  /** Auteur d'une annonce. */
+  from?: string;
+  /** Nom complet de l'enfant d'une demande de rattachement. */
+  child?: string;
 }
 
 type Template = (p: NoticeParams) => string;
@@ -41,10 +70,20 @@ const fr: Record<NoticeKind, Template> = {
   task_due_student: (p) => `« ${p.title} » (${p.subject}) est à rendre ${p.due}.`,
   task_due_parent: (p) => `${p.firstName} n’a pas encore fait « ${p.title} » (${p.due}).`,
   inactive: (p) => `${p.firstName} n’a eu aucune activité depuis 3 jours.`,
+  announcement: (p) => `${p.from} : ${p.title}`,
+  task_new_student: (p) => `Nouvelle tâche : « ${p.title} » (${p.subject}), à faire pour ${p.due}.`,
+  task_new_parent: (p) =>
+    `Nouvelle tâche pour ${p.firstName} : « ${p.title} » (${p.subject}), à faire pour ${p.due}.`,
+  link_accepted: (p) => `L’école a validé votre rattachement à ${p.child}.`,
+  link_refused: (p) =>
+    `L’école a refusé votre rattachement à ${p.child}. Contactez-la si c’est une erreur.`,
+  reward_reached: (p) => `${p.firstName} a atteint l’objectif de la récompense « ${p.title} ».`,
+  case_received: () => 'Votre signalement a été reçu : l’école le prend en charge.',
 };
 
 // BROUILLONS sango — à faire valider par un locuteur natif avant mise en production.
-const sg: Record<NoticeKind, Template> = {
+// Les modèles absents ici sont affichés en français tant qu'ils n'ont pas été traduits par un locuteur.
+const sg: Partial<Record<NoticeKind, Template>> = {
   absence: (p) => `${p.firstName} a yeke na ekole ape lâ ge (${p.date}).`,
   late: (p) => `${p.firstName} a si na ekole na peko lâ ge (${p.date}).`,
   grade_student: (p) => `Note ti ${p.subject} a si (${p.label}).`,
@@ -60,6 +99,6 @@ export function renderNotice(
   locale: string | null | undefined,
   params: NoticeParams,
 ): string {
-  const table = locale === 'sg' ? sg : fr;
-  return table[kind](params);
+  const template = (locale === 'sg' && sg[kind]) || fr[kind];
+  return template(params);
 }

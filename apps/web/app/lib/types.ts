@@ -41,7 +41,9 @@ export type SubscriptionInfo = {
   included: string[];
   missing: { label: string; needs: string }[];
   price: number;
-  dueDate: string;
+  dueDate: string | null;
+  /** Diocèse ou réseau de rattachement. */
+  network: string | null;
   plans: {
     plan: import('@sge/shared').Plan;
     price: number;

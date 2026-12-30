@@ -17,12 +17,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const api = await spaceApi(request, 'admin');
   const fd = await request.formData();
-  if (str(fd, 'intent') === 'resolve')
-    return run(
-      () => api.post(`/admin/incidents/${str(fd, 'id')}/resolve`),
-      'Incident marqué comme résolu.',
-    );
-  return run(async () => undefined, `${str(fd, 'label')} : demande envoyée.`);
+  return run(
+    () => api.post(`/admin/incidents/${str(fd, 'id')}/resolve`),
+    'Incident marqué comme résolu.',
+  );
 }
 
 export default function Incidents({ loaderData: d, actionData }: Route.ComponentProps) {
@@ -44,11 +42,7 @@ export default function Incidents({ loaderData: d, actionData }: Route.Component
     );
   return (
     <>
-      <PageHeader
-        kicker="Supervision technique"
-        title="Incidents"
-        filters={[{ icon: 'calendar', label: '7 derniers jours' }]}
-      />
+      <PageHeader kicker="Supervision technique" title="Incidents" />
       <ActionNotice result={f.data ?? actionData ?? undefined} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="flex flex-col gap-2">
@@ -100,15 +94,8 @@ export default function Incidents({ loaderData: d, actionData }: Route.Component
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <f.Form method="post">
-              <input type="hidden" name="label" value={inc.action} />
-              <Button type="submit" icon={inc.actionIcon}>
-                {inc.action}
-              </Button>
-            </f.Form>
             {inc.status !== 'Résolu' && (
               <f.Form method="post">
-                <input type="hidden" name="intent" value="resolve" />
                 <input type="hidden" name="id" value={inc.id} />
                 <Button type="submit" variant="secondary" icon="check">
                   Marquer comme résolu

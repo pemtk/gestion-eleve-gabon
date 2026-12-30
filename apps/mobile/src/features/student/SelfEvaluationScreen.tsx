@@ -8,9 +8,14 @@ import { pickPhoto, uploadPhoto, type Picked } from '@/lib/files';
 import { useSession } from '@/lib/session';
 import { C, R } from '@/theme';
 
-/** Auto-évaluation et photo de preuve facultative avant de valider une tâche (§4.3). */
+/** Auto-évaluation et photo de preuve (obligatoire si l'enseignant l'a demandé) avant de valider une tâche (§4.3). */
 export function SelfEvaluationScreen() {
-  const { id, sec, title } = useLocalSearchParams<{ id: string; sec: string; title?: string }>();
+  const {
+    id,
+    sec,
+    title,
+    photo: required,
+  } = useLocalSearchParams<{ id: string; sec: string; title?: string; photo?: string }>();
   const router = useRouter();
   const { send, offline } = useSession();
   const [choice, setChoice] = useState<'ok' | 'doubt' | null>(null);
@@ -141,7 +146,10 @@ export function SelfEvaluationScreen() {
           )}
           <View style={{ flex: 1 }}>
             <B>{photo ? 'Photo ajoutée' : 'Ajouter une preuve'}</B>
-            <Muted size={12}>Facultatif · photo de ton cahier. Seul ton enseignant la voit.</Muted>
+            <Muted size={12}>
+              {required ? 'Obligatoire pour ce devoir' : 'Facultatif · photo de ton cahier'}. Ton
+              enseignant la voit ; tes parents aussi si l’école l’autorise.
+            </Muted>
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -156,7 +164,11 @@ export function SelfEvaluationScreen() {
         </View>
       </View>
       {error && <B color={C.a[800]}>{error}</B>}
-      <Btn label="Valider" onPress={validate} disabled={!choice || busy} />
+      <Btn
+        label="Valider"
+        onPress={validate}
+        disabled={!choice || busy || (!!required && !photo)}
+      />
     </Screen>
   );
 }

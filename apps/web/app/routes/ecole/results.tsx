@@ -83,10 +83,7 @@ export default function Results({ loaderData: d }: Route.ComponentProps) {
       <PageHeader
         kicker="Résultats › Notes"
         title={`${d.subject} · ${d.className}`}
-        filters={[
-          { icon: 'school', label: d.className },
-          { icon: 'calendar', label: d.term },
-        ]}
+        period={d.term}
       />
       <label className="flex items-center gap-2 text-[13px] text-neutral-700">
         Évaluation

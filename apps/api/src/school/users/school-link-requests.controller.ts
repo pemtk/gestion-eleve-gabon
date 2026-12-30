@@ -15,6 +15,7 @@ import {
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { linkRequests, studentParents } from '../../db/schema.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import { SchoolPolicy } from '../school.policy.js';
 
 /** Demandes de rattachement des parents : acceptation ou refus par l'école. */
@@ -24,6 +25,7 @@ export class SchoolLinkRequestsController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly policy: SchoolPolicy,
+    private readonly notifications: NotificationsService,
   ) {}
 
   @Get('link-requests')
@@ -44,7 +46,7 @@ export class SchoolLinkRequestsController {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
     if (!['accept', 'refuse'].includes(decision)) throw new NotFoundException();
-    return this.db.transaction(async (tx) => {
+    const request = await this.db.transaction(async (tx) => {
       const [r] = await tx
         .update(linkRequests)
         .set({ decision: decision === 'accept' ? 'ok' : 'no' })
@@ -71,5 +73,12 @@ export class SchoolLinkRequestsController {
       }
       return r;
     });
+    await this.notifications.notify([request.parentUserId], {
+      kind: decision === 'accept' ? 'link_accepted' : 'link_refused',
+      params: { child: request.child },
+      target: decision === 'accept' ? '/activite' : '',
+      dedupe: `rattachement:${request.id}`,
+    });
+    return request;
   }
 }

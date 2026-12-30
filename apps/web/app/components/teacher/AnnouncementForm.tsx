@@ -43,7 +43,7 @@ export function AnnouncementForm({ templates, className, students }: Props) {
         <Icon name="users" size={15} />
         <span>
           Reçu par les <span className="tnum">{students}</span> élèves de {className} et leurs
-          parents.
+          parents qui ont un compte.
         </span>
       </p>
       <div className="flex justify-end">

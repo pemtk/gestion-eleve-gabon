@@ -78,7 +78,6 @@ export class TeacherReportsController {
     return {
       sent: true,
       caseId: id,
-      referentNotified: confidential,
       detailShared: !confidential,
     };
   }

@@ -66,6 +66,9 @@ Mobile : `npm run dev:mobile` détecte l'adresse IP locale au démarrage (`scrip
 `EXPO_PUBLIC_API_URL` — rien à configurer pour un appareil réel sur le même réseau. Cas particuliers
 (émulateur Android : `http://10.0.2.2:3000/api`) : surchargez `EXPO_PUBLIC_API_URL` dans `.env`. Voir `.env.example`.
 
+Contact du support affiché dans l'application : `EXPO_PUBLIC_SUPPORT_EMAIL` et `EXPO_PUBLIC_SUPPORT_PHONE`. Tant qu'ils ne sont
+pas renseignés, l'application n'affiche aucun contact.
+
 Tout lancer avec Docker : `docker compose up --build` (web : 5173, API : 3000). Renseignez d'abord `JWT_SECRET` et
 `SESSION_SECRET` dans `.env` (`openssl rand -hex 32` pour chacune) : sans clé sûre, l'API et le site refusent de démarrer.
 Les comptes de démonstration ne sont chargés qu'avec `SEED_DEMO=true`.

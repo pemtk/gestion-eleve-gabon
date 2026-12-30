@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { AuthUser } from '../common/auth.js';
 import type { Db } from '../db/db.module.js';
 import { getSetting } from '../db/settings.js';
+import { isRecipient, readerSchools } from '../announcements/audience.js';
 import { accessOf, conversationById } from '../messaging/access.js';
 import {
   announcements,
@@ -60,18 +61,6 @@ async function teachesClass(
     )
     .limit(1);
   return rows.length > 0;
-}
-
-async function studentClass(
-  db: Db,
-  userId: string,
-  schoolId: string,
-): Promise<string | null> {
-  const [s] = await db
-    .select({ classId: students.classId })
-    .from(students)
-    .where(and(eq(students.userId, userId), eq(students.schoolId, schoolId)));
-  return s?.classId ?? null;
 }
 
 /** Deux comptes se côtoient-ils : même établissement, ou parent d'un élève de l'établissement de l'autre ? */
@@ -154,24 +143,9 @@ export async function canRead(
         .where(eq(announcements.id, f.refId));
       if (!a) return false;
       if (user.role === 'etablissement') return user.schoolId === a.schoolId;
-      const audience = a.audience;
-      if (user.role === 'enseignant')
-        return (
-          user.schoolId === a.schoolId &&
-          (!a.classId ||
-            a.authorId === user.sub ||
-            (await teachesClass(db, user.sub, a.schoolId, a.classId)))
-        );
-      if (audience === 'teachers') return false;
-      if (user.role === 'eleve') {
-        if (audience === 'parents' || user.schoolId !== a.schoolId)
-          return false;
-        const classId = await studentClass(db, user.sub, a.schoolId);
-        return !!classId && (!a.classId || a.classId === classId);
-      }
-      if (user.role === 'parent')
-        return parentHasChild(db, user.sub, a.schoolId, a.classId);
-      return false;
+      return (await readerSchools(db, user)).some((school) =>
+        isRecipient(a, user, school),
+      );
     }
     case 'report': {
       if (user.role === 'admin') return true;

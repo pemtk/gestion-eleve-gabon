@@ -1,7 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import { renderNotice, type NoticeKind, type NoticeParams } from '@sge/shared';
+import {
+  NOTICE_ICONS,
+  renderNotice,
+  type NoticeKind,
+  type NoticeParams,
+} from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import { alertPrefs, notifications, users } from '../db/schema.js';
 import { PushService } from './push.service.js';
@@ -10,7 +15,6 @@ import { PushService } from './push.service.js';
 export type AlertPref = 'a1' | 'a2' | 'a3' | 'a4';
 
 export interface Notice {
-  icon: string;
   /** Modèle du message : le texte est rendu dans la langue de chaque destinataire (français ou sango). */
   kind: NoticeKind;
   params: NoticeParams;
@@ -30,10 +34,13 @@ export class NotificationsService {
     private readonly push: PushService,
   ) {}
 
-  /** Notifie chaque destinataire (dédoublonné, préférences respectées, un seul tir par `dedupe`). */
-  async notify(userIds: (string | null | undefined)[], notice: Notice) {
+  /** Notifie chaque destinataire (dédoublonné, préférences respectées, un seul tir par `dedupe`) ; renvoie les comptes prévenus. */
+  async notify(
+    userIds: (string | null | undefined)[],
+    notice: Notice,
+  ): Promise<string[]> {
     let ids = [...new Set(userIds.filter((x): x is string => !!x))];
-    if (!ids.length) return;
+    if (!ids.length) return [];
     if (notice.pref) {
       const off = new Set(
         (
@@ -50,7 +57,7 @@ export class NotificationsService {
         ).map((r) => r.userId),
       );
       ids = ids.filter((id) => !off.has(id));
-      if (!ids.length) return;
+      if (!ids.length) return [];
     }
     // Langue de chaque destinataire : le texte (et le push) suit sa préférence.
     const locales = new Map(
@@ -67,7 +74,7 @@ export class NotificationsService {
         ids.map((userId) => ({
           id: randomUUID(),
           userId,
-          icon: notice.icon,
+          icon: NOTICE_ICONS[notice.kind],
           text: renderNotice(notice.kind, locales.get(userId), notice.params),
           kind: notice.kind,
           target: notice.target ?? '',
@@ -94,5 +101,6 @@ export class NotificationsService {
           .catch(() => undefined),
       ),
     );
+    return reached;
   }
 }
