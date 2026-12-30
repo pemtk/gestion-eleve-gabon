@@ -1,7 +1,7 @@
 import type { Role } from './roles.js';
 
 /** Usages d'un fichier : chacun a ses types, sa taille maximale et les profils qui peuvent le téléverser. */
-export const FILE_KINDS = ['proof', 'avatar', 'attachment', 'report', 'message'] as const;
+export const FILE_KINDS = ['proof', 'avatar', 'attachment', 'report', 'message', 'staff'] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -44,6 +44,13 @@ export const FILE_POLICIES: Record<FileKind, FilePolicy> = {
     maxBytes: 3 * MB,
     types: IMAGE_TYPES,
     roles: ['eleve', 'parent', 'enseignant', 'etablissement'],
+  },
+  /** Document du dossier d'un membre du personnel (contrat, diplôme, pièce d'identité…). */
+  staff: {
+    label: 'Document du personnel',
+    maxBytes: 10 * MB,
+    types: [...IMAGE_TYPES, 'application/pdf'],
+    roles: ['etablissement'],
   },
 };
 

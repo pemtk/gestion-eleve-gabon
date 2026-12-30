@@ -165,6 +165,9 @@ export async function canRead(
       const conv = await conversationById(db, f.refId);
       return !!conv && (await accessOf(db, user, conv)).read;
     }
+    case 'staff':
+      // Dossier du personnel : la direction de la même école, personne d'autre (chaque lecture est tracée).
+      return user.role === 'etablissement' && user.schoolId === f.schoolId;
     default:
       return false;
   }

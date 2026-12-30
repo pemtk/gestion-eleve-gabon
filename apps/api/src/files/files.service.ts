@@ -191,10 +191,12 @@ export class FilesService implements OnModuleInit {
     const [row] = await this.db.select().from(files).where(eq(files.id, id));
     const allowed = !!row && (await canRead(this.db, user, row));
     // Les accès à des photos d'enfants par un tiers (enseignant, parent) et les refus sont tracés.
+    // Un document du personnel est tracé à chaque lecture, même par la personne qui l'a déposé.
     if (
       row &&
-      row.ownerId !== user.sub &&
-      (row.kind === 'proof' || row.kind === 'report')
+      (row.kind === 'staff' ||
+        (row.ownerId !== user.sub &&
+          (row.kind === 'proof' || row.kind === 'report')))
     ) {
       await this.audit.record({
         action: 'file.read',

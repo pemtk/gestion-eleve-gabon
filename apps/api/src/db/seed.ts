@@ -35,6 +35,7 @@ import {
 import { dueToDate, initials, normalizePhone } from '@sge/shared';
 import { hashPassword } from '../auth/password.js';
 import type { Db } from './db.module.js';
+import { seedStaff } from './seed-staff.js';
 import * as t from './schema.js';
 
 const TABLES = [
@@ -77,6 +78,12 @@ const TABLES = [
   t.refreshTokens,
   t.auditLog,
   t.files,
+  t.campuses,
+  t.departments,
+  t.staff,
+  t.staffContracts,
+  t.staffEvents,
+  t.staffDocuments,
 ];
 
 /** Vide toutes les tables (tests, démonstration). */
@@ -856,6 +863,7 @@ export async function seedDemo(
         return new Date().setHours(Number(clock[1]), Number(clock[2]), 0, 0);
       return now - 7_200_000;
     };
+    await seedStaff(tx, S);
     const demoUsers = {
       eleve: STUDENT_ID,
       parent: PARENT_ID,

@@ -113,6 +113,17 @@ Plusieurs écoles partagent la même base ; chacune ne voit et ne modifie que se
 - Le jeu de démonstration contient **deux écoles** : Lycée Léon Mba (profils de démo) et Collège Bessieux
   (direction : `07 00 00 05` / `motdepasse1`, formule Essentiel). Les tests `apps/api/test/isolation.e2e-spec.ts` vérifient le cloisonnement.
 
+## Personnel de l'établissement
+
+Espace web « Personnel » de l'école (`apps/api/src/staff`, `apps/web/app/components/staff`), premier lot des fonctionnalités de ressources humaines :
+
+- **Dossiers** : matricule automatique, poste, campus, département, responsable ; un départ archive le dossier, rien ne se supprime.
+- **Contrats** : l'état (à signer, en cours, expire bientôt, expiré, rompu) est calculé d'après les dates ; les montants sont des décimaux
+  exacts (`numeric`), jamais des flottants. Le délai d'alerte se règle par école.
+- **Confidentialité** : la liste, la fiche, l'export et les alertes ne contiennent aucune rémunération. Seule la lecture des contrats d'une
+  personne la donne, et chaque lecture est inscrite au journal d'audit, comme celle des documents. Tout est réservé à la direction de l'école.
+- **Historique** : chaque changement garde l'ancienne et la nouvelle valeur, l'auteur et le motif.
+
 ## Indicateurs
 
 Les tableaux de bord (école, agent, partenaire, administrateur, vue réseau) sont **calculés à partir des données** et changent avec elles

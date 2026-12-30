@@ -34,7 +34,8 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
   const payload = type.includes('json') ? await res.json() : await res.text();
   if (!res.ok) {
     const message = Array.isArray(payload?.message)
-      ? payload.message.join(' · ')
+      ? // L'API préfixe chaque message du nom technique du champ : l'utilisateur n'en a pas besoin.
+        payload.message.map((m: unknown) => String(m).replace(/^[\w.]+: /, '')).join(' · ')
       : (payload?.message ?? 'Une erreur est survenue.');
     throw new ApiError(res.status, message, payload?.code);
   }

@@ -627,6 +627,28 @@ describe('Isolation entre établissements', () => {
     await c.api().get(`/files/${mine.id}`).set(c.as(a)).expect(404);
   });
 
+  it('le personnel, ses contrats, ses documents et son organisation restent propres à chaque école', async () => {
+    expect((await get('/school/staff', a).expect(200)).body.total).toBe(4);
+    expect((await get('/school/staff', b).expect(200)).body.total).toBe(0);
+    expect((await get('/school/staff-contracts', b)).body).toEqual([]);
+    expect((await get('/school/staff-structure', b)).body).toMatchObject({
+      campuses: [],
+      departments: [],
+      managers: [],
+    });
+    await get('/school/staff/demo-staff-1', b).expect(404);
+    await get('/school/staff/demo-staff-1/contracts', b).expect(404);
+    await post('/school/staff/demo-staff-1/archive', b, {
+      leftOn: '2026-11-10',
+      reason: 'x',
+    }).expect(404);
+    await post('/school/staff-contracts/demo-contract-4/sign', b, {
+      signedOn: '2026-11-10',
+    }).expect(404);
+    const csv = (await get('/school/staff-export.csv', b).expect(200)).text;
+    expect(csv).not.toContain('Moussavou');
+  });
+
   it('les badges d’un élève ne sont jamais visibles depuis un autre établissement', async () => {
     const eleve = await c.token('eleve');
     await get('/me/student/trophies', eleve).expect(200); // attribue « Premier pas » à Aïcha (école A)
