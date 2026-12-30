@@ -14,3 +14,4 @@ export * from './timetable.js';
 export * from './notices.js';
 export * from './reach.js';
 export * from './staff.js';
+export * from './school-access.js';

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
 } from '@nestjs/common';
@@ -27,6 +28,8 @@ import {
 } from '../db/schema.js';
 import {
   StaffAccessService,
+  type StaffRecord,
+  type StaffScope,
   type StaffEventInput,
 } from './staff-access.service.js';
 
@@ -58,7 +61,9 @@ export class StaffRecordsService {
     private readonly access: StaffAccessService,
   ) {}
 
-  async create(user: AuthUser, schoolId: string, input: StaffInput) {
+  async create(user: AuthUser, scope: StaffScope, input: StaffInput) {
+    await this.assertInCampus(scope, input);
+    const { schoolId } = scope;
     const values = await this.normalized(schoolId, input);
     return this.guarded(() =>
       this.db.transaction(async (tx) => {
@@ -76,7 +81,12 @@ export class StaffRecordsService {
   }
 
   /** Ouvre un dossier pour chaque enseignant de l'école qui n'en a pas encore. */
-  async createFromTeachers(user: AuthUser, schoolId: string) {
+  async createFromTeachers(user: AuthUser, scope: StaffScope) {
+    if (scope.campusId)
+      throw new ForbiddenException(
+        'Cette action concerne toute l’école, pas un seul campus.',
+      );
+    const { schoolId } = scope;
     return this.db.transaction(async (tx) => {
       await this.lockNumbers(tx, schoolId);
       const missing = await tx
@@ -111,7 +121,7 @@ export class StaffRecordsService {
 
   async update(
     user: AuthUser,
-    schoolId: string,
+    scope: StaffScope,
     id: string,
     { reason, ...input }: z.infer<typeof staffUpdateSchema>,
   ) {
@@ -119,10 +129,11 @@ export class StaffRecordsService {
       throw new BadRequestException(
         'Une personne ne peut pas être sa propre responsable.',
       );
-    const values = await this.normalized(schoolId, input);
+    const values = await this.normalized(scope.schoolId, input);
     await this.guarded(() =>
       this.db.transaction(async (tx) => {
-        const before = await this.access.lockActive(tx, schoolId, id);
+        const before = await this.access.lockActive(tx, scope, id);
+        await this.assertInCampus(scope, input, before);
         const next = { ...values, number: values.number || before.number };
         await tx.update(staff).set(next).where(eq(staff.id, id));
         const events: StaffEventInput[] = Object.entries(TRACKED)
@@ -158,12 +169,12 @@ export class StaffRecordsService {
 
   async archive(
     user: AuthUser,
-    schoolId: string,
+    scope: StaffScope,
     id: string,
     { leftOn, reason }: z.infer<typeof staffArchiveSchema>,
   ) {
     await this.db.transaction(async (tx) => {
-      const before = await this.access.lockActive(tx, schoolId, id);
+      const before = await this.access.lockActive(tx, scope, id);
       if (before.hiredOn && leftOn < before.hiredOn)
         throw new BadRequestException(
           'La date de départ précède le recrutement.',
@@ -178,9 +189,9 @@ export class StaffRecordsService {
     });
   }
 
-  async reactivate(user: AuthUser, schoolId: string, id: string) {
+  async reactivate(user: AuthUser, scope: StaffScope, id: string) {
     await this.db.transaction(async (tx) => {
-      const row = await this.access.find(schoolId, id, tx);
+      const row = await this.access.find(scope, id, tx);
       const [updated] = await tx
         .update(staff)
         .set({ status: 'Actif', leftOn: null, archivedAt: null })
@@ -190,6 +201,25 @@ export class StaffRecordsService {
         throw new ConflictException('Ce dossier est déjà en activité.');
       await this.access.log(tx, user, row, [{ label: 'Dossier réactivé' }]);
     });
+  }
+
+  /** Un accès de campus ne crée, ne déplace ni ne relie personne hors de son campus. */
+  private async assertInCampus(
+    scope: StaffScope,
+    input: StaffInput,
+    before?: StaffRecord,
+  ) {
+    if (!scope.campusId) return;
+    if (input.campusId !== scope.campusId)
+      throw new ForbiddenException(
+        'Votre accès est limité à votre campus : choisissez-le dans le dossier.',
+      );
+    if (input.teacherId !== (before?.teacherId ?? null))
+      throw new ForbiddenException(
+        'Le lien avec un compte enseignant se fait par la direction ou les RH.',
+      );
+    if (input.managerId && input.managerId !== before?.managerId)
+      await this.access.find(scope, input.managerId);
   }
 
   /** Numéros enregistrés au format international, avec l'indicatif du pays de l'école. */

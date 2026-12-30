@@ -103,6 +103,10 @@ import { StaffQueryService } from './staff/staff-query.service.js';
 import { StaffRecordsService } from './staff/staff-records.service.js';
 import { StaffStructureController } from './staff/staff-structure.controller.js';
 
+import { SchoolAccessController } from './school/access/school-access.controller.js';
+import { SchoolAccessGuard } from './school/access/school-access.js';
+import { SchoolAccessService } from './school/access/school-access.service.js';
+
 export const jwtSecret = () => requiredSecret('JWT_SECRET');
 
 @Global()
@@ -133,6 +137,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolSubscriptionController,
     SchoolTimetableController,
     MeTimetableController,
+    SchoolAccessController,
     StaffController,
     StaffContractsController,
     StaffDocumentsController,
@@ -204,6 +209,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolPolicy,
     TimetableService,
     PartnerService,
+    SchoolAccessService,
     StaffAccessService,
     StaffContractsService,
     StaffQueryService,
@@ -211,6 +217,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: SchoolAccessGuard },
     { provide: APP_PIPE, useValue: new StandardSchemaValidationPipe() },
   ],
 })

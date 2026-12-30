@@ -39,6 +39,8 @@ export const STAFF_DOCUMENT_CATEGORIES = [
   'Lettre de mission',
   'Autre',
 ] as const;
+/** Un contrat contient la rémunération : ce document demande le droit de voir les salaires. */
+export const SALARY_DOCUMENT = 'Contrat';
 export type StaffDocumentCategory = (typeof STAFF_DOCUMENT_CATEGORIES)[number];
 
 /** Délai par défaut (en jours) avant la fin d'un contrat pour le signaler ; chaque école peut le changer. */

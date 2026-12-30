@@ -121,8 +121,21 @@ Espace web « Personnel » de l'école (`apps/api/src/staff`, `apps/web/app/comp
 - **Contrats** : l'état (à signer, en cours, expire bientôt, expiré, rompu) est calculé d'après les dates ; les montants sont des décimaux
   exacts (`numeric`), jamais des flottants. Le délai d'alerte se règle par école.
 - **Confidentialité** : la liste, la fiche, l'export et les alertes ne contiennent aucune rémunération. Seule la lecture des contrats d'une
-  personne la donne, et chaque lecture est inscrite au journal d'audit, comme celle des documents. Tout est réservé à la direction de l'école.
+  personne la donne, et chaque lecture est inscrite au journal d'audit, comme celle des documents. Chaque action demande le droit
+  correspondant (voir « Accès de l'établissement »).
 - **Historique** : chaque changement garde l'ancienne et la nouvelle valeur, l'auteur et le motif.
+
+## Accès de l'établissement
+
+La direction donne à chaque collaborateur son propre accès (page « Accès », `apps/api/src/school/access`, règles dans `packages/shared/src/school-access.ts`) :
+
+- **Profils** : directeur général, responsable RH, comptable, censeur, responsable de campus. Chaque profil propose des droits, ajustables un par un ;
+  seul le directeur général a tous les droits et peut gérer les accès. Un accès peut être limité à un campus pour les droits sur le personnel.
+- **Refus par défaut** : pour un accès limité, `SchoolAccessGuard` refuse toute route sans `@Allow('<droit>')` (ou `@AllowAnyAccess()`).
+  Toute nouvelle route de l'espace établissement doit donc déclarer son droit.
+- **Effet immédiat** : les droits sont relus en base à chaque requête ; un accès retiré est déconnecté aussitôt et ne peut plus se reconnecter.
+- Un compte « établissement » sans ligne dans `school_access` est la direction d'origine : il garde tous les droits.
+- Création, modification, retrait et rétablissement sont inscrits au journal d'audit.
 
 ## Indicateurs
 

@@ -14,6 +14,7 @@ import {
   students,
   teachers,
   users,
+  schoolAccess,
 } from '../db/schema.js';
 import { taughtClassIds } from './access.js';
 import { ConversationThreadsService } from './conversation-threads.service.js';
@@ -192,8 +193,10 @@ export class ConversationContactsService {
           name: users.name,
           initials: users.initials,
           role: users.role,
+          access: schoolAccess,
         })
         .from(users)
+        .leftJoin(schoolAccess, eq(schoolAccess.userId, users.id))
         .where(
           and(
             eq(users.schoolId, schoolId),
@@ -205,12 +208,21 @@ export class ConversationContactsService {
             eq(users.activated, true),
           ),
         );
-      for (const s of staff)
+      // Un compte de l'école sans droit de messagerie (comptable, censeur…) ne pourrait pas lire le message.
+      const reachable = staff.filter(
+        ({ access }) =>
+          !access ||
+          (!access.revokedAt && access.permissions.includes('communication')),
+      );
+      for (const s of reachable)
         add({
           key: `u:${s.id}`,
           name: s.name,
           initials: s.initials,
-          label: s.role === 'etablissement' ? 'Direction' : 'Enseignant',
+          label:
+            s.role === 'etablissement'
+              ? (s.access?.profile ?? 'Direction')
+              : 'Enseignant',
           schoolId,
           userId: s.id,
         });

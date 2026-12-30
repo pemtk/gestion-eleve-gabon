@@ -1,3 +1,4 @@
+import type { SchoolAccess } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { ActionNotice, Tabs } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
@@ -16,15 +17,21 @@ const TABS = ['annees', 'classes', 'affect', 'photos'] as const;
 export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   const t = new URL(request.url).searchParams.get('tab');
+  const access = await api.get<SchoolAccess>('/school/access');
+  // L'année et les photos se règlent par la direction.
+  const tabs = access.full ? TABS : TABS.filter((x) => x === 'classes' || x === 'affect');
   const [year, classes, assignments, teachers, photos] = await Promise.all([
     api.get<Year>('/school/year'),
     api.get<ClassRow[]>('/school/classes'),
     api.get<Assignment[]>('/school/assignments'),
     api.get<TeacherRow[]>('/school/teachers'),
-    api.get<{ proofVisibleToParents: boolean }>('/school/photo-settings'),
+    access.full
+      ? api.get<{ proofVisibleToParents: boolean }>('/school/photo-settings')
+      : { proofVisibleToParents: false },
   ]);
   return {
-    tab: TABS.find((x) => x === t) ?? 'annees',
+    tab: tabs.find((x) => x === t) ?? tabs[0]!,
+    full: access.full,
     year,
     classes,
     assignments,
@@ -99,7 +106,9 @@ export default function Config({ loaderData: d, actionData }: Route.ComponentPro
       <PageHeader kicker={`Configuration · ${school}`} title="Année, classes et affectations" />
       <Tabs
         items={[
-          { to: link('annees'), label: 'Années scolaires', active: d.tab === 'annees' },
+          ...(d.full
+            ? [{ to: link('annees'), label: 'Années scolaires', active: d.tab === 'annees' }]
+            : []),
           {
             to: link('classes'),
             label: 'Classes',
@@ -107,7 +116,7 @@ export default function Config({ loaderData: d, actionData }: Route.ComponentPro
             active: d.tab === 'classes',
           },
           { to: link('affect'), label: 'Affectations enseignants', active: d.tab === 'affect' },
-          { to: link('photos'), label: 'Photos', active: d.tab === 'photos' },
+          ...(d.full ? [{ to: link('photos'), label: 'Photos', active: d.tab === 'photos' }] : []),
         ]}
       />
       <ActionNotice result={actionData ?? undefined} />

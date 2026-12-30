@@ -24,10 +24,13 @@ import { DB, type Db } from '../db/db.module.js';
 import { isForeignKeyViolation, isUniqueViolation } from '../db/errors.js';
 import { getSetting, setSetting } from '../db/settings.js';
 import { campuses, departments, staff, teachers } from '../db/schema.js';
+import { Allow } from '../school/access/school-access.js';
+import { inScope, staffScope } from './staff-access.service.js';
 import { SchoolPolicy } from '../school/school.policy.js';
 
 /** Organisation des ressources humaines : campus, départements et délai d'alerte des contrats. */
 @Roles('etablissement')
+@Allow('staff.settings')
 @Controller('school')
 export class StaffStructureController {
   constructor(
@@ -35,9 +38,12 @@ export class StaffStructureController {
     private readonly policy: SchoolPolicy,
   ) {}
 
+  /** Choix proposés dans les formulaires et les filtres ; un accès de campus ne voit que le sien. */
+  @Allow('staff.read')
   @Get('staff-structure')
   async structure(@CurrentUser() user: AuthUser): Promise<StaffStructure> {
     const sid = schoolOf(user);
+    const scope = staffScope(user);
     const [sites, services, people, free, setting] = await Promise.all([
       this.db
         .select({ campus: campuses, staffCount: count(staff.id) })
@@ -46,7 +52,12 @@ export class StaffStructureController {
           staff,
           and(eq(staff.campusId, campuses.id), isNull(staff.archivedAt)),
         )
-        .where(eq(campuses.schoolId, sid))
+        .where(
+          and(
+            eq(campuses.schoolId, sid),
+            scope.campusId ? eq(campuses.id, scope.campusId) : undefined,
+          ),
+        )
         .groupBy(campuses.id)
         .orderBy(asc(campuses.name)),
       this.db
@@ -58,7 +69,11 @@ export class StaffStructureController {
         .from(departments)
         .leftJoin(
           staff,
-          and(eq(staff.departmentId, departments.id), isNull(staff.archivedAt)),
+          and(
+            eq(staff.departmentId, departments.id),
+            inScope(scope),
+            isNull(staff.archivedAt),
+          ),
         )
         .where(eq(departments.schoolId, sid))
         .groupBy(departments.id)
@@ -70,7 +85,7 @@ export class StaffStructureController {
           lastName: staff.lastName,
         })
         .from(staff)
-        .where(and(eq(staff.schoolId, sid), isNull(staff.archivedAt)))
+        .where(and(inScope(scope), isNull(staff.archivedAt)))
         .orderBy(asc(staff.lastName), asc(staff.firstName)),
       this.db
         .select({ id: teachers.id, name: teachers.name })
@@ -93,7 +108,7 @@ export class StaffStructureController {
         id: person.id,
         name: `${person.lastName} ${person.firstName}`.trim(),
       })),
-      freeTeachers: free,
+      freeTeachers: scope.campusId ? [] : free,
     };
   }
 

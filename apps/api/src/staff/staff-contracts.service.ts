@@ -23,7 +23,11 @@ import { DB, type Db } from '../db/db.module.js';
 import { isUniqueViolation } from '../db/errors.js';
 import { getSetting } from '../db/settings.js';
 import { staff, staffContracts } from '../db/schema.js';
-import { StaffAccessService } from './staff-access.service.js';
+import {
+  inScope,
+  StaffAccessService,
+  type StaffScope,
+} from './staff-access.service.js';
 
 /** Contrats de travail : création, signature, rupture et suivi des échéances. */
 @Injectable()
@@ -34,8 +38,8 @@ export class StaffContractsService {
   ) {}
 
   /** Contrats d'une personne, montants compris : à n'appeler que d'une route qui trace la lecture. */
-  async ofMember(schoolId: string, staffId: string): Promise<StaffContract[]> {
-    await this.access.find(schoolId, staffId);
+  async ofMember(scope: StaffScope, staffId: string): Promise<StaffContract[]> {
+    await this.access.find(scope, staffId);
     const [rows, setting] = await Promise.all([
       this.db
         .select()
@@ -43,14 +47,14 @@ export class StaffContractsService {
         .where(
           and(
             eq(staffContracts.staffId, staffId),
-            eq(staffContracts.schoolId, schoolId),
+            eq(staffContracts.schoolId, scope.schoolId),
           ),
         )
         .orderBy(
           desc(staffContracts.startDate),
           desc(staffContracts.createdAt),
         ),
-      getSetting(this.db, schoolId, 'staff'),
+      getSetting(this.db, scope.schoolId, 'staff'),
     ]);
     const today = todayIso();
     return rows.map(({ schoolId: _school, createdAt: _created, ...row }) => ({
@@ -62,7 +66,7 @@ export class StaffContractsService {
   }
 
   /** Contrats à traiter (à signer, bientôt finis ou finis sans suite), du plus urgent au moins urgent. Sans aucun montant. */
-  async alerts(schoolId: string): Promise<ContractAlert[]> {
+  async alerts(scope: StaffScope): Promise<ContractAlert[]> {
     const [rows, setting] = await Promise.all([
       this.db
         .select({
@@ -80,9 +84,13 @@ export class StaffContractsService {
         .from(staffContracts)
         .innerJoin(staff, eq(staff.id, staffContracts.staffId))
         .where(
-          and(eq(staffContracts.schoolId, schoolId), isNull(staff.archivedAt)),
+          and(
+            eq(staffContracts.schoolId, scope.schoolId),
+            inScope(scope),
+            isNull(staff.archivedAt),
+          ),
         ),
-      getSetting(this.db, schoolId, 'staff'),
+      getSetting(this.db, scope.schoolId, 'staff'),
     ]);
     const today = todayIso();
     const lastStart = new Map<string, string>();
@@ -120,19 +128,19 @@ export class StaffContractsService {
       }));
   }
 
-  async alertCount(schoolId: string): Promise<number> {
-    return (await this.alerts(schoolId)).length;
+  async alertCount(scope: StaffScope): Promise<number> {
+    return (await this.alerts(scope)).length;
   }
 
   async create(
     user: AuthUser,
-    schoolId: string,
+    scope: StaffScope,
     staffId: string,
     input: ContractInput,
   ) {
     try {
       return await this.db.transaction(async (tx) => {
-        const member = await this.access.lockActive(tx, schoolId, staffId);
+        const member = await this.access.lockActive(tx, scope, staffId);
         const count = await tx.$count(
           staffContracts,
           eq(staffContracts.staffId, staffId),
@@ -147,7 +155,7 @@ export class StaffContractsService {
             hourlyRate: input.payMode === 'Mensuel' ? null : input.hourlyRate,
             reference,
             id: randomUUID(),
-            schoolId,
+            schoolId: scope.schoolId,
             staffId,
           })
           .returning({ id: staffContracts.id });
@@ -163,8 +171,8 @@ export class StaffContractsService {
     }
   }
 
-  async sign(user: AuthUser, schoolId: string, id: string, signedOn: string) {
-    await this.change(user, schoolId, id, async (tx, contract) => {
+  async sign(user: AuthUser, scope: StaffScope, id: string, signedOn: string) {
+    await this.change(user, scope, id, async (tx, contract) => {
       if (contract.signedOn)
         throw new ConflictException('Ce contrat est déjà signé.');
       if (signedOn > todayIso())
@@ -181,11 +189,11 @@ export class StaffContractsService {
 
   async terminate(
     user: AuthUser,
-    schoolId: string,
+    scope: StaffScope,
     id: string,
     { terminatedOn, reason }: { terminatedOn: string; reason: string },
   ) {
-    await this.change(user, schoolId, id, async (tx, contract) => {
+    await this.change(user, scope, id, async (tx, contract) => {
       if (!contract.signedOn)
         throw new ConflictException(
           'Ce contrat n’est pas signé : supprimez-le plutôt.',
@@ -208,8 +216,8 @@ export class StaffContractsService {
   }
 
   /** Seul un contrat jamais signé peut être supprimé ; l'historique garde la trace de sa suppression. */
-  async removeUnsigned(user: AuthUser, schoolId: string, id: string) {
-    await this.change(user, schoolId, id, async (tx, contract) => {
+  async removeUnsigned(user: AuthUser, scope: StaffScope, id: string) {
+    await this.change(user, scope, id, async (tx, contract) => {
       if (contract.signedOn)
         throw new ConflictException(
           'Un contrat signé ne se supprime pas : enregistrez sa rupture.',
@@ -221,7 +229,7 @@ export class StaffContractsService {
 
   private async change(
     user: AuthUser,
-    schoolId: string,
+    scope: StaffScope,
     id: string,
     fn: (
       tx: Executor,
@@ -233,15 +241,14 @@ export class StaffContractsService {
         .select()
         .from(staffContracts)
         .where(
-          and(eq(staffContracts.id, id), eq(staffContracts.schoolId, schoolId)),
+          and(
+            eq(staffContracts.id, id),
+            eq(staffContracts.schoolId, scope.schoolId),
+          ),
         )
         .for('update');
       if (!contract) throw new NotFoundException('Contrat introuvable.');
-      const member = await this.access.lockActive(
-        tx,
-        schoolId,
-        contract.staffId,
-      );
+      const member = await this.access.lockActive(tx, scope, contract.staffId);
       await this.access.log(tx, user, member, [await fn(tx, contract)]);
     });
   }

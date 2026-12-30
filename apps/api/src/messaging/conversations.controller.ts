@@ -14,6 +14,7 @@ import { ConversationContactsService } from './conversation-contacts.service.js'
 import { ConversationMessagesService } from './conversation-messages.service.js';
 import { ConversationThreadsService } from './conversation-threads.service.js';
 import { ConversationUnreadService } from './conversation-unread.service.js';
+import { Allow } from '../school/access/school-access.js';
 
 const messageSchema = z
   .object({
@@ -33,6 +34,7 @@ const readSchema = z.object({ upTo: z.number().int().positive().optional() });
  * une conversation qui n'est pas la sienne répond 404. L'actualisation se fait par interrogation (`?after=` et `/threads/unread`).
  */
 @Roles('eleve', 'parent', 'enseignant', 'etablissement')
+@Allow('communication')
 @Controller('threads')
 export class ConversationsController {
   constructor(

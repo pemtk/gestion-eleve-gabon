@@ -649,6 +649,23 @@ describe('Isolation entre établissements', () => {
     expect(csv).not.toContain('Moussavou');
   });
 
+  it('les accès d’une école ne se voient ni ne se modifient depuis une autre', async () => {
+    const { id } = (
+      await post('/school/accesses', a, {
+        name: 'Comptable A',
+        phone: '+24170000001',
+        profile: 'Comptable',
+        permissions: ['staff.read'],
+      }).expect(201)
+    ).body as { id: string };
+    const seen = (await get('/school/accesses', b).expect(200)).body as {
+      id: string;
+    }[];
+    expect(seen.map((x) => x.id)).not.toContain(id);
+    await post(`/school/accesses/${id}/revoke`, b).expect(404);
+    await post(`/school/accesses/${id}/resend`, b).expect(404);
+  });
+
   it('les badges d’un élève ne sont jamais visibles depuis un autre établissement', async () => {
     const eleve = await c.token('eleve');
     await get('/me/student/trophies', eleve).expect(200); // attribue « Premier pas » à Aïcha (école A)

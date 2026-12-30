@@ -1,4 +1,10 @@
-import { todayIso, type StaffContract, type StaffMember, type StaffStructure } from '@sge/shared';
+import {
+  todayIso,
+  type SchoolAccess,
+  type StaffContract,
+  type StaffMember,
+  type StaffStructure,
+} from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { ContractsTab } from '~/components/staff/ContractsTab';
 import { DepartureSection } from '~/components/staff/DepartureSection';
@@ -9,6 +15,7 @@ import { contractBody, staffBody } from '~/components/staff/form-data';
 import { ActionNotice, LinkButton, Tabs } from '~/components/ui';
 import { ApiError, run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { useSchoolAccess } from '~/lib/school-access';
 import type { Route } from './+types/staff-member';
 
 const TABS = ['dossier', 'contrats', 'documents', 'historique'] as const;
@@ -17,7 +24,11 @@ const TABS = ['dossier', 'contrats', 'documents', 'historique'] as const;
 export async function loader({ request, params }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   const wanted = new URL(request.url).searchParams.get('tab');
-  const tab = TABS.find((name) => name === wanted) ?? 'dossier';
+  const access = await api.get<SchoolAccess>('/school/access');
+  const allowed = TABS.filter(
+    (name) => name !== 'contrats' || access.permissions.includes('salary.read'),
+  );
+  const tab = allowed.find((name) => name === wanted) ?? 'dossier';
   const path = `/school/staff/${encodeURIComponent(params.staffId)}`;
   try {
     const [member, structure, contracts] = await Promise.all([
@@ -88,7 +99,9 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function StaffMemberPage({ loaderData: d, actionData }: Route.ComponentProps) {
   const { member } = d;
-  const editable = !member.archivedAt;
+  const { can } = useSchoolAccess();
+  const active = !member.archivedAt;
+  const editable = active && can('staff.write');
   const link = (tab: string) => `/ecole/personnel/${member.id}?tab=${tab}`;
   const tabs = [
     ['dossier', 'Dossier'],
@@ -107,9 +120,15 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
           </LinkButton>
         }
       />
-      <Tabs items={tabs.map(([tab, label]) => ({ to: link(tab), label, active: d.tab === tab }))} />
+      <Tabs
+        items={tabs
+          .filter(([tab]) => tab !== 'contrats' || can('salary.read'))
+          .map(([tab, label]) => ({ to: link(tab), label, active: d.tab === tab }))}
+      />
       <ActionNotice result={actionData ?? undefined} />
-      {!editable && <DepartureSection member={member} today={d.today} />}
+      {!active && (
+        <DepartureSection member={member} today={d.today} allowed={can('staff.archive')} />
+      )}
       {d.tab === 'dossier' && d.structure && (
         <>
           <fieldset disabled={!editable} className="contents">
@@ -117,12 +136,21 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
               key={member.events[0]?.id}
               structure={withCurrentManager(d.structure, member)}
               member={member}
+              readOnly={!editable}
             />
           </fieldset>
-          {editable && <DepartureSection member={member} today={d.today} />}
+          {active && can('staff.archive') && (
+            <DepartureSection member={member} today={d.today} allowed />
+          )}
         </>
       )}
-      {d.contracts && <ContractsTab contracts={d.contracts} editable={editable} today={d.today} />}
+      {d.contracts && (
+        <ContractsTab
+          contracts={d.contracts}
+          editable={active && can('contracts.write')}
+          today={d.today}
+        />
+      )}
       {d.tab === 'documents' && <DocumentsTab documents={member.documents} editable={editable} />}
       {d.tab === 'historique' && <HistoryTab events={member.events} />}
     </>

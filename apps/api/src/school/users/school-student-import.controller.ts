@@ -18,11 +18,13 @@ import { DB, type Db } from '../../db/db.module.js';
 import { classes } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
+import { Allow } from '../access/school-access.js';
 
 const csvSchema = z.object({ csv: z.string().min(1) });
 
 /** Import d'élèves par fichier CSV : vérification puis création des comptes (§7.5). */
 @Roles('etablissement')
+@Allow('users.manage')
 @Controller('school')
 export class SchoolStudentImportController {
   constructor(

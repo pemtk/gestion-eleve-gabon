@@ -26,6 +26,7 @@ import {
   students,
 } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
+import { Allow } from '../access/school-access.js';
 
 const TERMS: Record<string, string> = {
   T1: '1er trimestre',
@@ -35,6 +36,7 @@ const TERMS: Record<string, string> = {
 
 /** Résultats de l'école et corrections de notes publiées, avec motif (§7.7). */
 @Roles('etablissement')
+@Allow('studies')
 @Controller('school')
 export class SchoolResultsController {
   constructor(

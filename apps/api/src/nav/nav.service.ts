@@ -1,14 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, isNotNull, ne } from 'drizzle-orm';
-import { WEB_NAV, WEB_SPACE_OF, type NavItem } from '@sge/shared';
+import { canOpenPage, WEB_NAV, WEB_SPACE_OF, type NavItem } from '@sge/shared';
 import type { AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { alertsOf } from '../dashboard/alerts.js';
 import { incidents, orgSubscriptions, userScopes } from '../db/schema.js';
 import { IndicatorsService } from '../indicators/indicators.service.js';
 import { ConversationUnreadService } from '../messaging/conversation-unread.service.js';
+import { staffScope } from '../staff/staff-access.service.js';
 import { StaffContractsService } from '../staff/staff-contracts.service.js';
 import { schoolBadges } from '../school/badges.js';
+import { hasPermission } from '../school/access/school-access.js';
 
 /** Compteurs affichés dans la barre latérale, par adresse de menu. */
 type Badges = Record<string, number>;
@@ -30,7 +32,11 @@ export class NavService {
     const space = WEB_SPACE_OF[user.role];
     if (!space) return [];
     const badges = await this.badges(user);
-    return WEB_NAV[space].map(({ badge: _fixed, ...item }) =>
+    const { access } = user;
+    const items = access
+      ? WEB_NAV[space].filter((item) => canOpenPage(access, item.to))
+      : WEB_NAV[space];
+    return items.map(({ badge: _fixed, ...item }) =>
       badges[item.to] ? { ...item, badge: String(badges[item.to]) } : item,
     );
   }
@@ -40,7 +46,9 @@ export class NavService {
       const [b, messages, contracts] = await Promise.all([
         schoolBadges(this.db, user.schoolId),
         this.unread.unreadTotal(user),
-        this.contracts.alertCount(user.schoolId),
+        hasPermission(user, 'staff.read')
+          ? this.contracts.alertCount(staffScope(user))
+          : 0,
       ]);
       return {
         '/ecole/utilisateurs': b.users,

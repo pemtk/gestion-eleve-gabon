@@ -6,15 +6,17 @@ import {
   type StaffStructure,
   type StaffSummary,
 } from '@sge/shared';
-import { KpiGrid, PageHeader } from '~/components/blocks';
+import { PageHeader } from '~/components/blocks';
 import { ContractAlertsTab } from '~/components/staff/ContractAlertsTab';
 import { campusBody } from '~/components/staff/form-data';
 import { StaffFilters } from '~/components/staff/StaffFilters';
+import { StaffKpis } from '~/components/staff/StaffKpis';
 import { StaffTable } from '~/components/staff/StaffTable';
 import { StructureTab } from '~/components/staff/StructureTab';
 import { ActionNotice, Button, LinkButton, Notice, Tabs } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { useSchoolAccess } from '~/lib/school-access';
 import { useSchoolName } from '~/lib/school';
 import type { Route } from './+types/staff';
 
@@ -94,6 +96,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Staff({ loaderData: d, actionData }: Route.ComponentProps) {
   const school = useSchoolName();
   const { summary } = d;
+  const { can, campusId } = useSchoolAccess();
   const link = (tab: string) => `/ecole/personnel?tab=${tab}`;
   return (
     <>
@@ -101,43 +104,14 @@ export default function Staff({ loaderData: d, actionData }: Route.ComponentProp
         kicker={`Personnel · ${school}`}
         title="Ressources humaines"
         action={
-          <LinkButton to="/ecole/personnel/nouveau" icon="user-plus">
-            Nouveau dossier
-          </LinkButton>
+          can('staff.write') && (
+            <LinkButton to="/ecole/personnel/nouveau" icon="user-plus">
+              Nouveau dossier
+            </LinkButton>
+          )
         }
       />
-      <KpiGrid
-        kpis={[
-          {
-            icon: 'users',
-            label: 'En poste',
-            value: String(summary.active),
-            unit: '',
-            sub: 'dossiers non archivés',
-          },
-          {
-            icon: 'graduation-cap',
-            label: 'Enseignants',
-            value: String(summary.teachers),
-            unit: '',
-            sub: `sur ${plural(summary.active, 'personne')}`,
-          },
-          {
-            icon: 'user-x',
-            label: 'Indisponibles',
-            value: String(summary.unavailable),
-            unit: '',
-            sub: 'en congé ou suspendus',
-          },
-          {
-            icon: 'file-text',
-            label: 'Contrats à traiter',
-            value: String(summary.contractsToHandle),
-            unit: '',
-            sub: 'à signer ou à renouveler',
-          },
-        ]}
-      />
+      <StaffKpis summary={summary} />
       <Tabs
         items={[
           { to: link('dossiers'), label: 'Dossiers', active: d.tab === 'dossiers' },
@@ -147,17 +121,21 @@ export default function Staff({ loaderData: d, actionData }: Route.ComponentProp
             badge: String(d.alerts.length),
             active: d.tab === 'contrats',
           },
-          {
-            to: link('organisation'),
-            label: 'Campus et départements',
-            active: d.tab === 'organisation',
-          },
+          ...(can('staff.settings')
+            ? [
+                {
+                  to: link('organisation'),
+                  label: 'Campus et départements',
+                  active: d.tab === 'organisation',
+                },
+              ]
+            : []),
         ]}
       />
       <ActionNotice result={actionData ?? undefined} />
       {d.tab === 'dossiers' && (
         <>
-          {summary.teachersWithoutFile > 0 && (
+          {summary.teachersWithoutFile > 0 && can('staff.write') && !campusId && (
             <Notice tone="info">
               <Form method="post" className="flex flex-wrap items-center gap-3">
                 <input type="hidden" name="intent" value="fromTeachers" />
@@ -191,9 +169,16 @@ export default function Staff({ loaderData: d, actionData }: Route.ComponentProp
         </>
       )}
       {d.tab === 'contrats' && (
-        <ContractAlertsTab alerts={d.alerts} alertDays={d.structure.contractAlertDays} />
+        <ContractAlertsTab
+          alerts={d.alerts}
+          alertDays={d.structure.contractAlertDays}
+          canConfigure={can('staff.settings')}
+          canOpenContracts={can('salary.read')}
+        />
       )}
-      {d.tab === 'organisation' && <StructureTab structure={d.structure} />}
+      {d.tab === 'organisation' && can('staff.settings') && (
+        <StructureTab structure={d.structure} />
+      )}
     </>
   );
 }
