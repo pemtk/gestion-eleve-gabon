@@ -7,11 +7,14 @@ import {
 import type { z } from 'zod';
 import { AuditService } from '../audit/audit.service.js';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
+import { Allow } from '../school/access/school-access.js';
+import { staffScope, type StaffScope } from './staff-access.service.js';
 import { SchoolPolicy } from '../school/school.policy.js';
 import { StaffContractsService } from './staff-contracts.service.js';
 
 /** Contrats du personnel. Seule la lecture par personne donne les montants, et chacune est inscrite au journal d'audit. */
 @Roles('etablissement')
+@Allow('contracts.write')
 @Controller('school')
 export class StaffContractsController {
   constructor(
@@ -25,21 +28,23 @@ export class StaffContractsController {
     ip: string,
     action: string,
     id: string,
-    fn: (schoolId: string) => Promise<T>,
+    fn: (scope: StaffScope) => Promise<T>,
   ) {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
     return this.audit.traced(
       { action, resourceType: 'staff-contract', resourceId: id, user, ip },
-      () => fn(sid),
+      () => fn(staffScope(user)),
     );
   }
 
+  @Allow('staff.read')
   @Get('staff-contracts')
   alerts(@CurrentUser() user: AuthUser) {
-    return this.contracts.alerts(schoolOf(user));
+    return this.contracts.alerts(staffScope(user));
   }
 
+  @Allow('salary.read')
   @Get('staff/:id/contracts')
   ofMember(
     @CurrentUser() user: AuthUser,
@@ -54,7 +59,7 @@ export class StaffContractsController {
         user,
         ip,
       },
-      () => this.contracts.ofMember(schoolOf(user), id),
+      () => this.contracts.ofMember(staffScope(user), id),
     );
   }
 
@@ -66,8 +71,8 @@ export class StaffContractsController {
     @Body({ schema: contractInputSchema })
     body: z.infer<typeof contractInputSchema>,
   ) {
-    return this.write(user, ip, 'staff.contract.create', id, (sid) =>
-      this.contracts.create(user, sid, id, body),
+    return this.write(user, ip, 'staff.contract.create', id, (scope) =>
+      this.contracts.create(user, scope, id, body),
     );
   }
 
@@ -79,8 +84,8 @@ export class StaffContractsController {
     @Body({ schema: contractSignSchema })
     body: z.infer<typeof contractSignSchema>,
   ) {
-    await this.write(user, ip, 'staff.contract.sign', id, (sid) =>
-      this.contracts.sign(user, sid, id, body.signedOn),
+    await this.write(user, ip, 'staff.contract.sign', id, (scope) =>
+      this.contracts.sign(user, scope, id, body.signedOn),
     );
     return { ok: true };
   }
@@ -93,8 +98,8 @@ export class StaffContractsController {
     @Body({ schema: contractEndSchema })
     body: z.infer<typeof contractEndSchema>,
   ) {
-    await this.write(user, ip, 'staff.contract.terminate', id, (sid) =>
-      this.contracts.terminate(user, sid, id, body),
+    await this.write(user, ip, 'staff.contract.terminate', id, (scope) =>
+      this.contracts.terminate(user, scope, id, body),
     );
     return { ok: true };
   }
@@ -105,8 +110,8 @@ export class StaffContractsController {
     @Ip() ip: string,
     @Param('id') id: string,
   ) {
-    await this.write(user, ip, 'staff.contract.delete', id, (sid) =>
-      this.contracts.removeUnsigned(user, sid, id),
+    await this.write(user, ip, 'staff.contract.delete', id, (scope) =>
+      this.contracts.removeUnsigned(user, scope, id),
     );
     return { ok: true };
   }

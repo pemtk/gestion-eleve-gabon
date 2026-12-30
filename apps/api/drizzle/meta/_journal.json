@@ -134,6 +134,13 @@
       "when": 1798669668993,
       "tag": "0018_damp_mockingbird",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798673370600,
+      "tag": "0019_awesome_vermin",
+      "breakpoints": true
     }
   ]
 }

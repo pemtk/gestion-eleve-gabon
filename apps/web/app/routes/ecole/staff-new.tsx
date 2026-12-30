@@ -18,6 +18,7 @@ export async function action({ request }: Route.ActionArgs) {
   const body = staffBody(await request.formData());
   return run(async () => {
     const { id } = await api.post<{ id: string }>('/school/staff', body);
+    // Sans le droit de voir les salaires, la fiche s'ouvre sur l'onglet « Dossier ».
     throw redirect(`/ecole/personnel/${id}?tab=contrats`);
   }, '');
 }

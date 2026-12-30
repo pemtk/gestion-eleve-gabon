@@ -8,7 +8,14 @@ export interface ShellProps {
   user: SessionUser;
   nav: NavItem[];
   /** Établissement : formule et état de l'abonnement. */
-  school?: { name: string; group: string; plan: string; suspended: boolean; lockedNav?: string[] };
+  school?: {
+    name: string;
+    group: string;
+    plan: string;
+    suspended: boolean;
+    lockedNav?: string[];
+    showPlan?: boolean;
+  };
   space: string;
   /** Bandeau affiché au-dessus du contenu (ex. abonnement suspendu). */
   banner?: React.ReactNode;
@@ -63,19 +70,21 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
                 <div className="text-[11px] text-neutral-600">{school.group}</div>
               </div>
             </div>
-            <Link
-              to="/ecole/abonnement"
-              className={cx(
-                'flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[12px] no-underline hover:bg-accent-100',
-                school.suspended
-                  ? 'border-accent-400 bg-accent-200 text-accent-900'
-                  : 'border-divider text-neutral-700',
-              )}
-            >
-              <Icon name="credit-card" size={13} />
-              <span className="flex-1">{school.plan}</span>
-              <span>{school.suspended ? 'suspendu' : 'actif'}</span>
-            </Link>
+            {school.showPlan && (
+              <Link
+                to="/ecole/abonnement"
+                className={cx(
+                  'flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[12px] no-underline hover:bg-accent-100',
+                  school.suspended
+                    ? 'border-accent-400 bg-accent-200 text-accent-900'
+                    : 'border-divider text-neutral-700',
+                )}
+              >
+                <Icon name="credit-card" size={13} />
+                <span className="flex-1">{school.plan}</span>
+                <span>{school.suspended ? 'suspendu' : 'actif'}</span>
+              </Link>
+            )}
           </div>
         )}
 

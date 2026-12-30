@@ -8,6 +8,7 @@ import { DB, type Db } from '../db/db.module.js';
 import { users } from '../db/schema.js';
 import { ACCESS_TTL_SECONDS, RefreshTokens } from './refresh-tokens.service.js';
 import { toSessionUser } from './auth.shared.js';
+import { loadSchoolAccess } from '../school/access/school-access.js';
 
 /** Sessions : jeton d'accès de 15 minutes, renouvellement par jeton à usage unique, déconnexion d'un ou de tous les appareils. */
 @Injectable()
@@ -19,7 +20,17 @@ export class AuthSessionService {
     private readonly audit: AuditService,
   ) {}
 
+  /** Un accès retiré par l'école ferme la connexion, sans toucher au compte (il peut être rétabli). */
+  private async assertNotRevoked(user: SessionUser) {
+    if (user.role !== 'etablissement') return;
+    if (!(await loadSchoolAccess(this.db, user.id, user.schoolId ?? null)))
+      throw new UnauthorizedException(
+        'Votre accès à cette école a été retiré.',
+      );
+  }
+
   async session(user: SessionUser) {
+    await this.assertNotRevoked(user);
     const payload: AuthUser = {
       sub: user.id,
       role: user.role,
@@ -59,6 +70,7 @@ export class AuthSessionService {
       throw new UnauthorizedException('Session expirée, reconnectez-vous.');
     }
     const user = toSessionUser(record);
+    await this.assertNotRevoked(user);
     const payload: AuthUser = {
       sub: user.id,
       role: user.role,

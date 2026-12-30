@@ -693,6 +693,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'message-circle', label: 'Messages', to: '/ecole/messages' },
     { icon: 'shield', label: 'Vie scolaire', to: '/ecole/vie-scolaire' },
     { icon: 'settings', label: 'Configuration', to: '/ecole/configuration' },
+    { icon: 'key-round', label: 'Accès', to: '/ecole/acces' },
     { icon: 'network', label: 'Vue réseau', to: '/ecole/reseau' },
     { icon: 'credit-card', label: 'Mon abonnement', to: '/ecole/abonnement' },
   ],

@@ -6,11 +6,32 @@ import {
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import type { Executor } from '../accounts/accounts.service.js';
-import type { AuthUser } from '../common/auth.js';
+import { schoolOf, type AuthUser } from '../common/auth.js';
+import { hasPermission } from '../school/access/school-access.js';
 import { DB, type Db } from '../db/db.module.js';
 import { staff, staffEvents } from '../db/schema.js';
 
 export type StaffRecord = typeof staff.$inferSelect;
+
+/** Ce qu'un accès peut atteindre : son école, éventuellement un seul campus, et les salaires ou non. */
+export interface StaffScope {
+  schoolId: string;
+  campusId: string | null;
+  salary: boolean;
+}
+
+export const staffScope = (user: AuthUser): StaffScope => ({
+  schoolId: schoolOf(user),
+  campusId: user.access?.campusId ?? null,
+  salary: hasPermission(user, 'salary.read'),
+});
+
+/** Dossiers visibles de cet accès : à utiliser dans toute requête sur `staff`. */
+export const inScope = (scope: StaffScope) =>
+  and(
+    eq(staff.schoolId, scope.schoolId),
+    scope.campusId ? eq(staff.campusId, scope.campusId) : undefined,
+  );
 
 export interface StaffEventInput {
   label: string;
@@ -24,16 +45,16 @@ export interface StaffEventInput {
 export class StaffAccessService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  /** Dossier de l'école ; celui d'une autre école est introuvable. */
+  /** Dossier de l'école ; celui d'une autre école ou d'un autre campus que le sien est introuvable. */
   async find(
-    schoolId: string,
+    scope: StaffScope,
     id: string,
     ex: Executor = this.db,
   ): Promise<StaffRecord> {
     const [row] = await ex
       .select()
       .from(staff)
-      .where(and(eq(staff.id, id), eq(staff.schoolId, schoolId)));
+      .where(and(eq(staff.id, id), inScope(scope)));
     if (!row) throw new NotFoundException('Dossier introuvable.');
     return row;
   }
@@ -41,13 +62,13 @@ export class StaffAccessService {
   /** Dossier modifiable, verrouillé jusqu'à la fin de la transaction : un dossier archivé se réactive d'abord. */
   async lockActive(
     ex: Executor,
-    schoolId: string,
+    scope: StaffScope,
     id: string,
   ): Promise<StaffRecord> {
     const [row] = await ex
       .select()
       .from(staff)
-      .where(and(eq(staff.id, id), eq(staff.schoolId, schoolId)))
+      .where(and(eq(staff.id, id), inScope(scope)))
       .for('update');
     if (!row) throw new NotFoundException('Dossier introuvable.');
     if (row.archivedAt)

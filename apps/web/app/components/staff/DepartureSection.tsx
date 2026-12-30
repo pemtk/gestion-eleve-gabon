@@ -5,7 +5,16 @@ import { Button, Dialog, Field, Input, Notice } from '~/components/ui';
 import { dateLabel } from '~/lib/date';
 
 /** Départ d'une personne (son dossier est archivé, jamais supprimé) ou retour en activité. */
-export function DepartureSection({ member, today }: { member: StaffMember; today: string }) {
+export function DepartureSection({
+  member,
+  today,
+  allowed,
+}: {
+  member: StaffMember;
+  today: string;
+  /** Droit d'enregistrer un départ ou un retour. */
+  allowed: boolean;
+}) {
   const [open, setOpen] = useState(false);
   if (member.archivedAt)
     return (
@@ -15,12 +24,14 @@ export function DepartureSection({ member, today }: { member: StaffMember; today
             Dossier archivé : départ le {dateLabel(member.leftOn)}. Il se consulte mais ne se
             modifie plus.
           </span>
-          <Form method="post">
-            <input type="hidden" name="intent" value="reactivate" />
-            <Button type="submit" variant="secondary">
-              Réactiver le dossier
-            </Button>
-          </Form>
+          {allowed && (
+            <Form method="post">
+              <input type="hidden" name="intent" value="reactivate" />
+              <Button type="submit" variant="secondary">
+                Réactiver le dossier
+              </Button>
+            </Form>
+          )}
         </div>
       </Notice>
     );

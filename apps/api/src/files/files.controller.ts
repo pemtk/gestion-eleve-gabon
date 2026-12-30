@@ -22,6 +22,7 @@ import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 import { CurrentUser, Public, type AuthUser } from '../common/auth.js';
 import { FilesService, toStored } from './files.service.js';
+import { AllowAnyAccess } from '../school/access/school-access.js';
 
 type Row = Awaited<ReturnType<FilesService['find']>>;
 
@@ -50,6 +51,7 @@ export class PayloadTooLargeFilter implements ExceptionFilter {
   }
 }
 
+@AllowAnyAccess()
 @Controller('files')
 export class FilesController {
   constructor(private readonly files: FilesService) {}

@@ -5,6 +5,7 @@ import {
   type StaffMember,
   type StaffStructure,
 } from '@sge/shared';
+import { useSchoolAccess } from '~/lib/school-access';
 import { Button, Field, Input, LinkButton, Section, Select } from '~/components/ui';
 
 interface Choice {
@@ -43,10 +44,13 @@ function ChoiceField({
 export function StaffForm({
   structure,
   member,
+  readOnly = false,
 }: {
   structure: StaffStructure;
   member?: StaffMember;
+  readOnly?: boolean;
 }) {
+  const { campusId } = useSchoolAccess();
   const archived = !!member?.archivedAt;
   const busy = useNavigation().state !== 'idle';
   const grid = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3';
@@ -85,7 +89,7 @@ export function StaffForm({
             label="Campus"
             name="campusId"
             choices={structure.campuses}
-            value={member?.campusId}
+            value={member ? member.campusId : campusId}
           />
           <ChoiceField
             label="Département"
@@ -144,12 +148,12 @@ export function StaffForm({
           </Field>
         </div>
       </Section>
-      {member && !archived && (
+      {member && !readOnly && (
         <Field label="Motif du changement (facultatif)" hint="Conservé dans l’historique.">
           <Input name="reason" placeholder="Ex. Promotion au 1er janvier" maxLength={300} />
         </Field>
       )}
-      {!archived && (
+      {!readOnly && (
         <div className="flex justify-end gap-2">
           {!member && (
             <LinkButton variant="secondary" to="/ecole/personnel">

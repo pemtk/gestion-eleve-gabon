@@ -22,9 +22,11 @@ import { classes, studentParents, students, users } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { code, codeExpiry } from './school-users.shared.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
+import { Allow } from '../access/school-access.js';
 
 /** Élèves de l'école : liste, création manuelle, code parent et renvoi du SMS d'activation (§7.5). */
 @Roles('etablissement')
+@Allow('users.manage')
 @Controller('school')
 export class SchoolStudentsController {
   constructor(

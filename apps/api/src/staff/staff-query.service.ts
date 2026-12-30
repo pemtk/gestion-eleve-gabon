@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
+  SALARY_DOCUMENT,
   STAFF_PAGE_SIZE,
   type StaffCategory,
   type StaffDocumentCategory,
@@ -35,7 +36,11 @@ import {
   users,
 } from '../db/schema.js';
 import { staffCsv } from './staff-csv.js';
-import { StaffAccessService } from './staff-access.service.js';
+import {
+  inScope,
+  StaffAccessService,
+  type StaffScope,
+} from './staff-access.service.js';
 import { StaffContractsService } from './staff-contracts.service.js';
 
 export interface StaffFilter {
@@ -58,10 +63,10 @@ export class StaffQueryService {
     private readonly contracts: StaffContractsService,
   ) {}
 
-  private where(schoolId: string, filter: StaffFilter) {
+  private where(scope: StaffScope, filter: StaffFilter) {
     const words = (filter.q ?? '').trim().split(/\s+/).filter(Boolean);
     return and(
-      eq(staff.schoolId, schoolId),
+      inScope(scope),
       filter.archived ? isNotNull(staff.archivedAt) : isNull(staff.archivedAt),
       filter.category ? eq(staff.category, filter.category) : undefined,
       filter.status ? eq(staff.status, filter.status) : undefined,
@@ -78,7 +83,7 @@ export class StaffQueryService {
     );
   }
 
-  private select(schoolId: string, filter: StaffFilter) {
+  private select(scope: StaffScope, filter: StaffFilter) {
     return this.db
       .select({
         member: staff,
@@ -88,12 +93,12 @@ export class StaffQueryService {
       .from(staff)
       .leftJoin(campuses, eq(campuses.id, staff.campusId))
       .leftJoin(departments, eq(departments.id, staff.departmentId))
-      .where(this.where(schoolId, filter))
-      .orderBy(asc(staff.lastName), asc(staff.firstName), asc(staff.id));
+      .where(this.where(scope, filter))
+      .orderBy(asc(staff.lastName), asc(staff.firstName), asc(staff.number));
   }
 
   async list(
-    schoolId: string,
+    scope: StaffScope,
     filter: StaffFilter,
     wantedPage: number,
   ): Promise<StaffListResult> {
@@ -101,11 +106,11 @@ export class StaffQueryService {
       this.db
         .select({ n: count() })
         .from(staff)
-        .where(this.where(schoolId, filter)),
+        .where(this.where(scope, filter)),
     );
     const pages = Math.max(1, Math.ceil(found / STAFF_PAGE_SIZE));
     const page = Math.min(Math.max(1, wantedPage), pages);
-    const rows = await this.select(schoolId, filter)
+    const rows = await this.select(scope, filter)
       .limit(STAFF_PAGE_SIZE)
       .offset((page - 1) * STAFF_PAGE_SIZE);
     return {
@@ -128,8 +133,8 @@ export class StaffQueryService {
     };
   }
 
-  async summary(schoolId: string): Promise<StaffSummary> {
-    const current = and(eq(staff.schoolId, schoolId), isNull(staff.archivedAt));
+  async summary(scope: StaffScope): Promise<StaffSummary> {
+    const current = and(inScope(scope), isNull(staff.archivedAt));
     const n = { n: count() };
     const [active, teaching, unavailable, contractsToHandle, withoutFile] =
       await Promise.all([
@@ -146,14 +151,19 @@ export class StaffQueryService {
             .from(staff)
             .where(and(current, ne(staff.status, 'Actif'))),
         ),
-        this.contracts.alertCount(schoolId),
-        total(
-          this.db
-            .select(n)
-            .from(teachers)
-            .leftJoin(staff, eq(staff.teacherId, teachers.id))
-            .where(and(eq(teachers.schoolId, schoolId), isNull(staff.id))),
-        ),
+        this.contracts.alertCount(scope),
+        // Un accès de campus ne reprend pas les comptes enseignants de toute l'école.
+        scope.campusId
+          ? 0
+          : total(
+              this.db
+                .select(n)
+                .from(teachers)
+                .leftJoin(staff, eq(staff.teacherId, teachers.id))
+                .where(
+                  and(eq(teachers.schoolId, scope.schoolId), isNull(staff.id)),
+                ),
+            ),
       ]);
     return {
       active,
@@ -164,8 +174,8 @@ export class StaffQueryService {
     };
   }
 
-  async member(schoolId: string, id: string): Promise<StaffMember> {
-    const row = await this.access.find(schoolId, id);
+  async member(scope: StaffScope, id: string): Promise<StaffMember> {
+    const row = await this.access.find(scope, id);
     const manager = alias(staff, 'manager');
     const [[names], events, documents] = await Promise.all([
       this.db
@@ -191,7 +201,14 @@ export class StaffQueryService {
         .select({ doc: staffDocuments, name: files.name, size: files.size })
         .from(staffDocuments)
         .innerJoin(files, eq(files.id, staffDocuments.fileId))
-        .where(eq(staffDocuments.staffId, row.id))
+        .where(
+          and(
+            eq(staffDocuments.staffId, row.id),
+            scope.salary
+              ? undefined
+              : ne(staffDocuments.category, SALARY_DOCUMENT),
+          ),
+        )
         .orderBy(desc(staffDocuments.createdAt)),
     ]);
     const { schoolId: _school, createdAt: _created, ...fields } = row;
@@ -225,8 +242,8 @@ export class StaffQueryService {
   }
 
   /** Export CSV (séparateur « ; », lu directement par Excel en français), avec les mêmes filtres que la liste. */
-  async exportCsv(schoolId: string, filter: StaffFilter): Promise<string> {
-    const rows = await this.select(schoolId, filter);
+  async exportCsv(scope: StaffScope, filter: StaffFilter): Promise<string> {
+    const rows = await this.select(scope, filter);
     return staffCsv(rows);
   }
 }

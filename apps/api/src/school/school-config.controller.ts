@@ -19,6 +19,7 @@ import { assignments, classes, schoolYears, teachers } from '../db/schema.js';
 import { getSetting, setSetting } from '../db/settings.js';
 import { IndicatorsService } from '../indicators/indicators.service.js';
 import { SchoolPolicy } from './school.policy.js';
+import { Allow } from './access/school-access.js';
 
 const photoSettingsSchema = z.object({ proofVisibleToParents: z.boolean() });
 
@@ -57,6 +58,7 @@ export class SchoolConfigController {
     return body;
   }
 
+  @Allow('studies')
   @Get('year')
   async year(@CurrentUser() user: AuthUser) {
     const [y] = await this.db
@@ -98,6 +100,7 @@ export class SchoolConfigController {
     return y;
   }
 
+  @Allow('studies', 'users.manage', 'communication')
   @Get('classes')
   async classes(@CurrentUser() user: AuthUser) {
     const sid = schoolOf(user);
@@ -126,6 +129,7 @@ export class SchoolConfigController {
     );
   }
 
+  @Allow('studies')
   @Post('classes')
   async createClass(
     @CurrentUser() user: AuthUser,
@@ -155,6 +159,7 @@ export class SchoolConfigController {
   }
 
   /** Affectations de l'école, avec le nom de l'enseignant et de la classe. */
+  @Allow('studies')
   @Get('assignments')
   async assignments(@CurrentUser() user: AuthUser) {
     const rows = await this.db
@@ -181,6 +186,7 @@ export class SchoolConfigController {
   }
 
   /** §7.6 — l'enseignant et la classe doivent appartenir à l'école (la base le garantit aussi). */
+  @Allow('studies')
   @Post('assignments')
   async assign(
     @CurrentUser() user: AuthUser,

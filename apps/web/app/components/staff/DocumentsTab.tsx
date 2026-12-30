@@ -1,5 +1,11 @@
 import { Form, useNavigation } from 'react-router';
-import { STAFF_DOCUMENT_CATEGORIES, formatBytes, type StaffDocument } from '@sge/shared';
+import { useSchoolAccess } from '~/lib/school-access';
+import {
+  SALARY_DOCUMENT,
+  STAFF_DOCUMENT_CATEGORIES,
+  formatBytes,
+  type StaffDocument,
+} from '@sge/shared';
 import { EmptyState } from '~/components/blocks';
 import { Button, Field, FilePicker, Input, Section, Select } from '~/components/ui';
 import { dayLabel } from '~/lib/date';
@@ -12,6 +18,10 @@ export function DocumentsTab({
   documents: StaffDocument[];
   editable: boolean;
 }) {
+  const { can } = useSchoolAccess();
+  const categories = STAFF_DOCUMENT_CATEGORIES.filter(
+    (category) => category !== SALARY_DOCUMENT || can('salary.read'),
+  );
   const busy = useNavigation().state !== 'idle';
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -55,7 +65,7 @@ export function DocumentsTab({
             <input type="hidden" name="intent" value="document" />
             <Field label="Catégorie">
               <Select name="category">
-                {STAFF_DOCUMENT_CATEGORIES.map((category) => (
+                {categories.map((category) => (
                   <option key={category}>{category}</option>
                 ))}
               </Select>

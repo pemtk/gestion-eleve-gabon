@@ -84,6 +84,7 @@ const TABLES = [
   t.staffContracts,
   t.staffEvents,
   t.staffDocuments,
+  t.schoolAccess,
 ];
 
 /** Vide toutes les tables (tests, démonstration). */

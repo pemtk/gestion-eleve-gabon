@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import type { Role } from '@sge/shared';
+import type { Role, SchoolAccess } from '@sge/shared';
 
 export interface AuthUser {
   sub: string;
@@ -18,6 +18,8 @@ export interface AuthUser {
   phone: string;
   /** Établissement du compte ; null pour agent, partenaire, administrateur. */ schoolId:
     string | null;
+  /** Droits dans l'espace établissement : posés par le garde à chaque requête, absents du jeton. */
+  access?: SchoolAccess;
 }
 
 /**

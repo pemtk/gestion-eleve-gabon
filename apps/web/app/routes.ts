@@ -38,6 +38,7 @@ export default [
       route('messages', 'routes/ecole/messages.tsx'),
       route('vie-scolaire', 'routes/ecole/referent.tsx'),
       route('vie-scolaire/:caseId', 'routes/ecole/case.tsx'),
+      route('acces', 'routes/ecole/access.tsx'),
       route('reseau', 'routes/ecole/network.tsx'),
       route('abonnement', 'routes/ecole/subscription.tsx'),
     ]),
