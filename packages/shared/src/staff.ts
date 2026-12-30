@@ -37,6 +37,7 @@ export const STAFF_DOCUMENT_CATEGORIES = [
   'Attestation ou certificat',
   'Décision administrative',
   'Lettre de mission',
+  'Justificatif d’absence ou de congé',
   'Autre',
 ] as const;
 /** Un contrat contient la rémunération : ce document demande le droit de voir les salaires. */

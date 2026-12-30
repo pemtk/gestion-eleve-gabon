@@ -103,6 +103,14 @@ import { StaffQueryService } from './staff/staff-query.service.js';
 import { StaffRecordsService } from './staff/staff-records.service.js';
 import { StaffStructureController } from './staff/staff-structure.controller.js';
 
+import { StaffAttendanceController } from './staff/time/staff-attendance.controller.js';
+import { StaffAttendanceService } from './staff/time/staff-attendance.service.js';
+import { StaffLeaveController } from './staff/time/staff-leave.controller.js';
+import { StaffLeaveService } from './staff/time/staff-leave.service.js';
+import { StaffLeaveQueryService } from './staff/time/staff-leave-query.service.js';
+import { TeachingHoursController } from './staff/time/teaching-hours.controller.js';
+import { TeachingHoursService } from './staff/time/teaching-hours.service.js';
+
 import { SchoolAccessController } from './school/access/school-access.controller.js';
 import { SchoolAccessGuard } from './school/access/school-access.js';
 import { SchoolAccessService } from './school/access/school-access.service.js';
@@ -142,6 +150,9 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffContractsController,
     StaffDocumentsController,
     StaffStructureController,
+    StaffAttendanceController,
+    StaffLeaveController,
+    TeachingHoursController,
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
@@ -214,6 +225,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffContractsService,
     StaffQueryService,
     StaffRecordsService,
+    StaffAttendanceService,
+    StaffLeaveService,
+    StaffLeaveQueryService,
+    TeachingHoursService,
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

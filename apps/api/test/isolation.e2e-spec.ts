@@ -649,6 +649,56 @@ describe('Isolation entre établissements', () => {
     expect(csv).not.toContain('Moussavou');
   });
 
+  it('les présences, congés et heures de cours restent propres à chaque école', async () => {
+    const put = (path: string, token: string, body: object) =>
+      c.api().put(path).set(c.as(token)).send(body);
+    const date = '2026-03-02';
+    const mark = { staffId: 'demo-staff-1', status: 'Présent' };
+    await put('/school/staff-attendance', b, { date, marks: [mark] }).expect(
+      404,
+    );
+    expect(
+      (await get(`/school/staff-attendance/day/${date}`, b).expect(200)).body,
+    ).toEqual([]);
+    expect((await get('/school/staff-leaves', a)).body).toHaveLength(1);
+    expect((await get('/school/staff-leaves', b).expect(200)).body).toEqual([]);
+    await get('/school/staff/demo-staff-1/leaves', b).expect(404);
+    await post('/school/staff-leaves/demo-leave-1/approve', b, {}).expect(404);
+    await post('/school/leave-credits', b, {
+      staffId: 'demo-staff-1',
+      kind: 'Régularisation',
+      days: '1',
+    }).expect(404);
+    const [room] = (await get('/school/classes', a).expect(200)).body as {
+      id: string;
+    }[];
+    await post(`/school/classes/${room!.id}/timetable`, a, {
+      subject: 'Mathématiques',
+      teacherId: 't1',
+      dayOfWeek: 1,
+      startTime: '08:00',
+      endTime: '10:00',
+    }).expect(201);
+    const mine = (await get('/school/teaching-hours/2026-03', a).expect(200))
+      .body as { sessions: { entryId: string; date: string }[] };
+    const [course] = mine.sessions;
+    expect(course).toBeDefined();
+    const theirs = (await get('/school/teaching-hours/2026-03', b).expect(200))
+      .body as { sessions: { entryId: string }[] };
+    expect(theirs.sessions.map((x) => x.entryId)).not.toContain(
+      course!.entryId,
+    );
+    await put('/school/teaching-sessions', b, {
+      entryId: course!.entryId,
+      date: course!.date,
+      status: 'Dispensé',
+    }).expect(404);
+    await post('/school/teaching-hours/validate', b, {
+      teacherId: 't1',
+      month: '2026-03',
+    }).expect(404);
+  });
+
   it('les accès d’une école ne se voient ni ne se modifient depuis une autre', async () => {
     const { id } = (
       await post('/school/accesses', a, {

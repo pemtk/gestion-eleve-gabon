@@ -9,6 +9,10 @@ export const SCHOOL_PERMISSIONS = {
   'staff.settings': 'Gérer les campus, les départements et le délai d’alerte',
   'salary.read': 'Consulter les contrats et les salaires',
   'contracts.write': 'Ajouter, signer ou rompre un contrat',
+  'attendance.write': 'Pointer les présences du personnel',
+  'leave.request': 'Enregistrer et vérifier les demandes de congé',
+  'leave.approve': 'Approuver les congés et ajuster les soldes',
+  'hours.validate': 'Suivre les cours donnés et valider les heures',
   studies: 'Gérer classes, affectations, emplois du temps, absences et résultats',
   'users.manage': 'Gérer les comptes des élèves, enseignants et parents',
   communication: 'Envoyer des annonces et répondre aux messages de l’école',
@@ -26,6 +30,9 @@ const REQUIRES: Partial<Record<SchoolPermission, SchoolPermission>> = {
   'staff.settings': 'staff.read',
   'salary.read': 'staff.read',
   'contracts.write': 'salary.read',
+  'attendance.write': 'staff.read',
+  'leave.request': 'staff.read',
+  'leave.approve': 'leave.request',
 };
 /** Droits qui peuvent se limiter à un campus : seuls les dossiers du personnel y sont rattachés. */
 const CAMPUS_PERMISSIONS: SchoolPermission[] = [
@@ -34,6 +41,9 @@ const CAMPUS_PERMISSIONS: SchoolPermission[] = [
   'staff.archive',
   'salary.read',
   'contracts.write',
+  'attendance.write',
+  'leave.request',
+  'leave.approve',
 ];
 
 export const FULL_ACCESS_PROFILE = 'Directeur général';
@@ -47,10 +57,13 @@ export const SCHOOL_PROFILES = {
     'staff.settings',
     'salary.read',
     'contracts.write',
+    'attendance.write',
+    'leave.request',
+    'leave.approve',
   ],
   Comptable: ['staff.read', 'salary.read'],
-  Censeur: ['studies'],
-  'Responsable de campus': ['staff.read', 'staff.write'],
+  Censeur: ['hours.validate', 'studies'],
+  'Responsable de campus': ['staff.read', 'staff.write', 'attendance.write', 'leave.request'],
   Secrétariat: ['users.manage', 'communication'],
 } satisfies Record<string, SchoolPermission[]>;
 export type SchoolProfile = keyof typeof SCHOOL_PROFILES;
@@ -119,6 +132,9 @@ export const FULL_SCHOOL_ACCESS: SchoolAccess = {
 export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission> = {
   '/ecole/utilisateurs': 'users.manage',
   '/ecole/personnel': 'staff.read',
+  '/ecole/presences': 'attendance.write',
+  '/ecole/conges': 'leave.request',
+  '/ecole/heures': 'hours.validate',
   '/ecole/configuration': 'studies',
   '/ecole/emplois-du-temps': 'studies',
   '/ecole/absences': 'studies',

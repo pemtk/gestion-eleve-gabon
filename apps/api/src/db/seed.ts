@@ -85,6 +85,10 @@ const TABLES = [
   t.staffEvents,
   t.staffDocuments,
   t.schoolAccess,
+  t.staffAttendance,
+  t.staffLeaves,
+  t.staffLeaveCredits,
+  t.teachingSessions,
 ];
 
 /** Vide toutes les tables (tests, démonstration). */

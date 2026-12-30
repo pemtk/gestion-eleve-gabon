@@ -1,8 +1,20 @@
-import { addDays, todayIso } from '@sge/shared';
+import {
+  addDays,
+  DEFAULT_LEAVE_SETTINGS,
+  leaveDays,
+  todayIso,
+} from '@sge/shared';
 import type { Executor } from '../accounts/accounts.service.js';
-import { campuses, departments, staff, staffContracts } from './schema.js';
+import {
+  campuses,
+  departments,
+  staff,
+  staffContracts,
+  staffLeaveCredits,
+  staffLeaves,
+} from './schema.js';
 
-/** Personnel fictif de l'école de démonstration : deux campus, trois départements et des contrats à différents stades. */
+/** Personnel fictif de l'école de démonstration : deux campus, trois départements des contrats à différents stades et une demande de congé. */
 export async function seedStaff(tx: Executor, schoolId: string): Promise<void> {
   const today = todayIso();
   await tx.insert(campuses).values([
@@ -96,4 +108,28 @@ export async function seedStaff(tx: Executor, schoolId: string): Promise<void> {
       baseSalary: '120000',
     },
   ]);
+  await tx.insert(staffLeaveCredits).values({
+    schoolId,
+    staffId: 'demo-staff-1',
+    kind: 'Solde initial',
+    days: '12',
+    note: 'Reprise du registre papier',
+  });
+  await tx.insert(staffLeaves).values({
+    id: 'demo-leave-1',
+    schoolId,
+    staffId: 'demo-staff-1',
+    type: 'Congé annuel',
+    deducts: true,
+    startDate: addDays(today, 20),
+    endDate: addDays(today, 24),
+    days: String(
+      leaveDays(
+        addDays(today, 20),
+        addDays(today, 24),
+        DEFAULT_LEAVE_SETTINGS.workingDays,
+      ),
+    ),
+    reason: 'Voyage en famille',
+  });
 }
