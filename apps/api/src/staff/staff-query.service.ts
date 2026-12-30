@@ -94,7 +94,7 @@ export class StaffQueryService {
       .leftJoin(campuses, eq(campuses.id, staff.campusId))
       .leftJoin(departments, eq(departments.id, staff.departmentId))
       .where(this.where(scope, filter))
-      .orderBy(asc(staff.lastName), asc(staff.firstName), asc(staff.id));
+      .orderBy(asc(staff.lastName), asc(staff.firstName), asc(staff.number));
   }
 
   async list(
