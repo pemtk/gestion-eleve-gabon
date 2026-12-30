@@ -80,6 +80,7 @@ describe('Espace enseignant (PostgreSQL)', () => {
     expect(nav.map((n) => n.to)).toEqual([
       '/enseignant',
       '/enseignant/classes',
+      '/enseignant/emploi-du-temps',
       '/enseignant/taches',
       '/enseignant/notes',
       '/enseignant/appel',

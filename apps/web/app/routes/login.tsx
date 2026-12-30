@@ -85,13 +85,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <div className="hidden flex-col justify-between border-r border-divider bg-neutral-100 p-12 lg:flex">
-        <img
-          src="/logo.png"
-          alt="Scovia"
-          width={168}
-          height={168}
-          className="h-[168px] w-[168px]"
-        />
+        <img src="/logo.svg" alt="Scovia" className="h-[72px] w-auto self-start" />
         <div>
           <Kicker>Plateforme multiprofil · Afrique centrale</Kicker>
           <h1 className="mt-3 text-[64px] leading-[1.02] font-normal">
@@ -111,7 +105,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
 
       <main className="flex items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-md flex-col gap-6">
-          <img src="/logo.png" alt="Scovia" className="mx-auto h-24 w-auto lg:hidden" />
+          <img src="/logo.svg" alt="Scovia" className="h-14 w-auto self-start lg:hidden" />
           <div>
             <h2 className="text-[40px] leading-none font-normal">
               {otp ? 'Code de vérification' : 'Bonjour !'}
