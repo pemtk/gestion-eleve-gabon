@@ -10,3 +10,4 @@ export * from './schema/platform.js';
 export * from './schema/academics.js';
 export * from './schema/school-life.js';
 export * from './schema/timetable.js';
+export * from './schema/staff.js';

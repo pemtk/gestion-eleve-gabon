@@ -26,6 +26,9 @@ export default [
     layout('routes/ecole/layout.tsx', [
       index('routes/ecole/dashboard.tsx'),
       route('utilisateurs', 'routes/ecole/users.tsx'),
+      route('personnel', 'routes/ecole/staff.tsx'),
+      route('personnel/nouveau', 'routes/ecole/staff-new.tsx'),
+      route('personnel/:staffId', 'routes/ecole/staff-member.tsx'),
       route('emplois-du-temps', 'routes/ecole/timetables.tsx'),
       route('utilisateurs/import', 'routes/ecole/import.tsx'),
       route('configuration', 'routes/ecole/config.tsx'),
@@ -38,6 +41,7 @@ export default [
       route('reseau', 'routes/ecole/network.tsx'),
       route('abonnement', 'routes/ecole/subscription.tsx'),
     ]),
+    route('personnel.csv', 'routes/ecole/staff-export.ts'),
   ]),
 
   // Agent

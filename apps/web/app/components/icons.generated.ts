@@ -1,6 +1,7 @@
 // Fichier généré par scripts/generate-icons.mjs — ne pas modifier à la main.
 import {
   Activity,
+  Archive,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -9,6 +10,7 @@ import {
   Bell,
   BellOff,
   BookOpen,
+  Briefcase,
   Building2,
   Calendar,
   CalendarCheck,
@@ -77,6 +79,7 @@ import {
   Repeat,
   Save,
   School,
+  Search,
   Send,
   Settings,
   Shield,
@@ -101,6 +104,7 @@ import {
 
 export const ICONS = {
   'activity': Activity,
+  'archive': Archive,
   'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight,
   'award': Award,
@@ -109,6 +113,7 @@ export const ICONS = {
   'bell': Bell,
   'bell-off': BellOff,
   'book-open': BookOpen,
+  'briefcase': Briefcase,
   'building-2': Building2,
   'calendar': Calendar,
   'calendar-check': CalendarCheck,
@@ -177,6 +182,7 @@ export const ICONS = {
   'repeat': Repeat,
   'save': Save,
   'school': School,
+  'search': Search,
   'send': Send,
   'settings': Settings,
   'shield': Shield,

@@ -684,6 +684,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
   ecole: [
     { icon: 'layout-dashboard', label: 'Tableau de bord', to: '/ecole' },
     { icon: 'users', label: 'Utilisateurs', to: '/ecole/utilisateurs' },
+    { icon: 'briefcase', label: 'Personnel', to: '/ecole/personnel' },
     { icon: 'school', label: 'Classes', to: '/ecole/configuration?tab=classes' },
     { icon: 'calendar-days', label: 'Emplois du temps', to: '/ecole/emplois-du-temps' },
     { icon: 'calendar-check', label: 'Absences', to: '/ecole/absences' },

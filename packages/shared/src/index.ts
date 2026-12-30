@@ -13,3 +13,4 @@ export * from './due.js';
 export * from './timetable.js';
 export * from './notices.js';
 export * from './reach.js';
+export * from './staff.js';

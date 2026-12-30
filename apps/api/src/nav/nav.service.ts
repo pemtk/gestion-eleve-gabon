@@ -7,6 +7,7 @@ import { alertsOf } from '../dashboard/alerts.js';
 import { incidents, orgSubscriptions, userScopes } from '../db/schema.js';
 import { IndicatorsService } from '../indicators/indicators.service.js';
 import { ConversationUnreadService } from '../messaging/conversation-unread.service.js';
+import { StaffContractsService } from '../staff/staff-contracts.service.js';
 import { schoolBadges } from '../school/badges.js';
 
 /** Compteurs affichés dans la barre latérale, par adresse de menu. */
@@ -14,7 +15,7 @@ type Badges = Record<string, number>;
 
 /**
  * Menu de chaque espace web avec ses pastilles réelles (jamais de valeur figée) :
- * école — rattachements, absences, signalements, messages ; agent — écoles et alertes ; administrateur — demandes de formule et incidents.
+ * école — rattachements, contrats à traiter, absences, signalements, messages ; agent — écoles et alertes ; administrateur — demandes de formule et incidents.
  */
 @Injectable()
 export class NavService {
@@ -22,6 +23,7 @@ export class NavService {
     @Inject(DB) private readonly db: Db,
     private readonly indicators: IndicatorsService,
     private readonly unread: ConversationUnreadService,
+    private readonly contracts: StaffContractsService,
   ) {}
 
   async forUser(user: AuthUser): Promise<NavItem[]> {
@@ -35,12 +37,14 @@ export class NavService {
 
   private async badges(user: AuthUser): Promise<Badges> {
     if (user.role === 'etablissement' && user.schoolId) {
-      const [b, messages] = await Promise.all([
+      const [b, messages, contracts] = await Promise.all([
         schoolBadges(this.db, user.schoolId),
         this.unread.unreadTotal(user),
+        this.contracts.alertCount(user.schoolId),
       ]);
       return {
         '/ecole/utilisateurs': b.users,
+        '/ecole/personnel': contracts,
         '/ecole/absences': b.absences,
         '/ecole/vie-scolaire': b.cases,
         '/ecole/messages': messages,

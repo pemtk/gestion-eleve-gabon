@@ -94,6 +94,15 @@ import { MeTimetableController } from './learning/me-timetable.controller.js';
 import { SchoolSubscriptionController } from './school/school-subscription.controller.js';
 import { SchoolPolicy } from './school/school.policy.js';
 
+import { StaffAccessService } from './staff/staff-access.service.js';
+import { StaffContractsController } from './staff/staff-contracts.controller.js';
+import { StaffContractsService } from './staff/staff-contracts.service.js';
+import { StaffController } from './staff/staff.controller.js';
+import { StaffDocumentsController } from './staff/staff-documents.controller.js';
+import { StaffQueryService } from './staff/staff-query.service.js';
+import { StaffRecordsService } from './staff/staff-records.service.js';
+import { StaffStructureController } from './staff/staff-structure.controller.js';
+
 export const jwtSecret = () => requiredSecret('JWT_SECRET');
 
 @Global()
@@ -124,6 +133,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolSubscriptionController,
     SchoolTimetableController,
     MeTimetableController,
+    StaffController,
+    StaffContractsController,
+    StaffDocumentsController,
+    StaffStructureController,
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
@@ -191,6 +204,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolPolicy,
     TimetableService,
     PartnerService,
+    StaffAccessService,
+    StaffContractsService,
+    StaffQueryService,
+    StaffRecordsService,
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
