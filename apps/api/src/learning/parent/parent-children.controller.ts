@@ -21,7 +21,7 @@ import {
   workSessions,
 } from '../../db/schema.js';
 import { GamificationService } from '../gamification.service.js';
-import { dateLabel, recentGrades, subjectResults } from '../results.js';
+import { dateLabel, latestSubjectResults, recentGrades } from '../results.js';
 import { ParentChildrenService } from './parent-children.service.js';
 import { ParentLinkService } from './parent-link.service.js';
 
@@ -135,7 +135,7 @@ export class ParentChildrenController {
       .filter((r) => r.threshold > l.points)
       .sort((a, b) => a.threshold - b.threshold)[0];
     const grades = recentGrades(
-      await subjectResults(this.db, s.schoolId, s.id, 'T1'),
+      await latestSubjectResults(this.db, s.schoolId, s.id),
     );
     return {
       kid: {

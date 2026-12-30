@@ -60,7 +60,6 @@ export default function Absences({ loaderData: d }: Route.ComponentProps) {
       <PageHeader
         kicker="Vie scolaire"
         title="Absences et retards"
-        filters={[{ icon: 'calendar', label: '9 – 10 nov.' }]}
         action={
           d.exportOk ? (
             <Button variant="secondary" icon="download" onClick={exportCsv}>

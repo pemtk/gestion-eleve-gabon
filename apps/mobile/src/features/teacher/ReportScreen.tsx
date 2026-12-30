@@ -30,7 +30,7 @@ export function ReportScreen() {
         res.queued
           ? 'Signalement gardé sur le téléphone ; il partira au retour du réseau.'
           : kind === 'confidentiel'
-            ? 'Signalement envoyé. Le référent est prévenu, sans le détail.'
+            ? 'Signalement envoyé. Il attend le référent dans l’espace « Vie scolaire » de l’école.'
             : 'Signalement envoyé à l’école.',
       );
     } catch (e) {

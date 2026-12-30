@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { Icon } from '@/components/icon';
-import { Avatar, B, Btn, Card, H, ListRow, Loading, Muted, Screen } from '@/components/ui';
+import { Avatar, B, Btn, H, ListRow, Loading, Muted, Screen } from '@/components/ui';
+import { LatestAnnouncements } from '@/features/announcements';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 import { C } from '@/theme';
@@ -68,20 +69,7 @@ export function HomeScreen() {
         onPress={() => router.push('/parent/ajouter')}
         style={{ borderStyle: 'dashed', borderColor: C.accent }}
       />
-      <View style={{ gap: 10 }}>
-        <H size={22} semi>
-          Messages de l’école
-        </H>
-        <Card style={{ flexDirection: 'row', gap: 12 }}>
-          <Icon name="megaphone" size={20} color={C.a[700]} />
-          <View style={{ flex: 1 }}>
-            <Muted size={12}>M. Ndong · 3ème B · il y a 2 h</Muted>
-            <B size={14.5}>
-              Demain, évaluation de mathématiques sur le chapitre 3. Pensez à réviser.
-            </B>
-          </View>
-        </Card>
-      </View>
+      <LatestAnnouncements />
     </Screen>
   );
 }

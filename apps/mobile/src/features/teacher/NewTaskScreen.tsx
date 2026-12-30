@@ -126,7 +126,7 @@ export function NewTaskScreen() {
           />
           <Toggle
             label="Devoir noté"
-            sub="Ajoute une note sur 20 au bulletin"
+            sub="Vous saisirez la note sur 20 dans « Notes »"
             value={graded}
             onChange={setGraded}
           />
@@ -135,7 +135,7 @@ export function NewTaskScreen() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Icon name="users" size={16} color={C.n[700]} />
         <Muted size={12.5}>
-          {current.students} élèves de {current.name} et leurs parents seront prévenus.
+          Les élèves de {current.name} et leurs parents qui ont un compte seront prévenus.
         </Muted>
       </View>
       <ErrorNote text={error} />

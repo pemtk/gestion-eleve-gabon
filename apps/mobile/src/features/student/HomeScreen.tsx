@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
+import { plural } from '@sge/shared';
 import { formatGrade, formatInt } from '@/lib/format';
 import { Icon } from '@/components/icon';
 import {
@@ -14,6 +15,7 @@ import {
   Screen,
   SectionTitle,
 } from '@/components/ui';
+import { LatestAnnouncements } from '@/features/announcements';
 import { useApi } from '@/lib/use-api';
 import { useSession } from '@/lib/session';
 import { C, R } from '@/theme';
@@ -25,6 +27,7 @@ export function HomeScreen() {
   const router = useRouter();
   const { user } = useSession();
   const { data: d, error } = useApi<{
+    className: string | null;
     points: number;
     streak: number;
     doneToday: number;
@@ -46,7 +49,7 @@ export function HomeScreen() {
               {user?.name.split(' ')[0]}
             </H>
           </H>
-          <Muted size={12.5}>3ème B{user?.organization ? ` · ${user.organization}` : ''}</Muted>
+          <Muted size={12.5}>{[d.className, user?.organization].filter(Boolean).join(' · ')}</Muted>
         </View>
         <Pressable
           onPress={() => router.push('/eleve/notifications')}
@@ -103,7 +106,7 @@ export function HomeScreen() {
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginTop: 6 }}>
             <Icon name="flame" size={16} color={C.a[800]} />
             <B size={13} color={C.a[800]}>
-              Série de {d.streak} jours
+              Série de {plural(d.streak, 'jour')}
             </B>
           </View>
         </View>
@@ -126,6 +129,7 @@ export function HomeScreen() {
           <TaskRow key={t.id} task={t} />
         ))}
       </View>
+      <LatestAnnouncements />
       <View style={{ gap: 10 }}>
         <SectionTitle
           title="Dernières notes"

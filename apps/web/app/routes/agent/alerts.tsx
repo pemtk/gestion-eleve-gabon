@@ -15,7 +15,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Alerts({ loaderData: d }: Route.ComponentProps) {
   return (
     <>
-      <PageHeader kicker="Province de l’Estuaire" title="Alertes" />
+      <PageHeader kicker="Mes écoles" title="Alertes" />
       <Section title="À surveiller cette semaine" note="retards de saisie, faible activation">
         {d.alerts.map((a) => (
           <div

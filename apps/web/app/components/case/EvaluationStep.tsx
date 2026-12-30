@@ -53,14 +53,14 @@ export function EvaluationStep({ initialGravity = '', onSubmit }: Props) {
           />
         </Field>
         <Toggle
-          label="Informer la directrice maintenant"
-          sub="Elle reçoit le dossier complet."
+          label="Direction à informer"
+          sub="Noté dans le dossier : aucun message n’est envoyé, à vous de l’informer."
           checked={informDirector}
           onChange={setInformDirector}
         />
         <Toggle
-          label="Prévenir la famille"
-          sub="Selon le protocole, sauf si cela met l’élève en danger."
+          label="Famille à prévenir"
+          sub="Noté dans le dossier, à faire par l’école, sauf si cela met l’élève en danger."
           checked={informFamily}
           onChange={setInformFamily}
         />

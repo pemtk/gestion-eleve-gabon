@@ -265,8 +265,6 @@ export type Plan = (typeof PLANS)[number];
 export const subscriptionSchema = z.object({
   plan: z.enum(PLANS),
   period: z.enum(['mensuelle', 'annuelle']),
-  start: z.string(),
-  end: z.string(),
   active: z.boolean(),
 });
 

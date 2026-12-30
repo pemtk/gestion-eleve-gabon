@@ -32,7 +32,7 @@ export function LinkRequestsTab({ d }: { d: UsersData }) {
             </div>
             {r.decision ? (
               <Tag tone={r.decision === 'ok' ? 'hi' : 'n'}>
-                {r.decision === 'ok' ? 'Validé · parent prévenu' : 'Refusé'}
+                {r.decision === 'ok' ? 'Validé' : 'Refusé'}
               </Tag>
             ) : (
               <LinkRequestActions id={r.id} />

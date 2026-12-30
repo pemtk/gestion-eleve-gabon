@@ -14,6 +14,7 @@ import {
 } from '~/components/ui';
 import { Icon } from '~/components/icon';
 import { run, spaceApi } from '~/lib/api.server';
+import { todayIso } from '~/components/teacher/today';
 import { flag, str } from '~/lib/form';
 import type { Route } from './+types/reports';
 
@@ -31,7 +32,11 @@ export async function loader({ request }: Route.LoaderArgs) {
     api.get<Report[]>('/agent/reports'),
     api.get<{ name: string }[]>('/agent/schools'),
   ]);
-  return { reports, schools: schools.map((s) => s.name) };
+  return {
+    reports,
+    schools: schools.map((s) => s.name),
+    today: todayIso(),
+  };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -54,7 +59,7 @@ export default function Reports({ loaderData: d, actionData }: Route.ComponentPr
   const [visible, setVisible] = useState(false);
   return (
     <>
-      <PageHeader kicker="Lycée Léon Mba · visite du 10 novembre" title="Nouveau compte-rendu" />
+      <PageHeader kicker="Comptes-rendus de visite" title="Nouveau compte-rendu" />
       <ActionNotice result={actionData ?? undefined} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Section title="Observations de la visite">
@@ -68,7 +73,7 @@ export default function Reports({ loaderData: d, actionData }: Route.ComponentPr
                 </Select>
               </Field>
               <Field label="Date de la visite">
-                <Input name="date" type="date" defaultValue="2026-11-10" required />
+                <Input name="date" type="date" defaultValue={d.today} required />
               </Field>
             </div>
             <Field label="Observations">

@@ -493,27 +493,6 @@ export const ALERT_PREFS = [
   { id: 'a3', label: 'Une absence ou un retard', on: true },
   { id: 'a4', label: 'Une nouvelle note publiée', on: false },
 ];
-export const PARENT_ALERTS = [
-  {
-    icon: 'user-x',
-    text: 'Junior a été signalé absent ce matin (8 h – 10 h).',
-    when: 'Aujourd’hui, 10:05',
-    hot: true,
-  },
-  {
-    icon: 'award',
-    text: 'Nouvelle note pour Aïcha : Mathématiques, 15,5/20.',
-    when: 'Hier',
-    hot: false,
-  },
-  {
-    icon: 'clock',
-    text: '« Fractions » d’Aïcha est à rendre demain à 18 h.',
-    when: 'Hier',
-    hot: false,
-  },
-  { icon: 'moon', text: 'Aucune activité de Junior depuis 3 jours.', when: 'Dimanche', hot: false },
-];
 
 /* ---- Enseignant ---- */
 /** Suivi d'une tâche : [statut, temps, auto-évaluation, preuve]. */
@@ -529,11 +508,10 @@ export const FOLLOW_UP: [string, string, 'ok' | 'doubt' | '', boolean][] = [
 ];
 export const ANNOUNCE_TEMPLATES: Record<string, string> = {
   Évaluation:
-    'Bonjour, demain nous aurons une évaluation de mathématiques sur le chapitre 3. Pensez à réviser.',
-  Réunion: 'Bonjour, une réunion parents-professeurs aura lieu le 20 novembre à 16 h.',
-  Sortie:
-    'Bonjour, une sortie au Musée national est prévue le 27 novembre. Merci de signer l’autorisation.',
-  Fermeture: 'Bonjour, l’établissement sera fermé lundi. Les cours reprendront mardi.',
+    'Bonjour, une évaluation de [matière] aura lieu le [date] sur [chapitre]. Pensez à réviser.',
+  Réunion: 'Bonjour, une réunion parents-professeurs aura lieu le [date] à [heure].',
+  Sortie: 'Bonjour, une sortie à [lieu] est prévue le [date]. Merci de signer l’autorisation.',
+  Fermeture: 'Bonjour, l’établissement sera fermé le [date]. Les cours reprendront le [date].',
 };
 
 /* ---- Messagerie et notifications (mobile) ---- */
@@ -651,7 +629,7 @@ export const FAQ = [
     icon: 'key-round',
     q: 'Je ne reçois pas le code SMS',
     a: [
-      'Vérifiez que le numéro est saisi au format +241….',
+      'Vérifiez que le numéro commence par l’indicatif de votre pays (+241, +236, +237…).',
       'Attendez 60 secondes puis demandez un nouveau code.',
       'Vérifiez que vous avez du réseau mobile.',
       'Contactez le support si le problème persiste.',
@@ -691,7 +669,6 @@ export const TIPS = [
   'Signalez tout contenu inapproprié ou problématique.',
   'Gardez l’application à jour.',
 ];
-export const SUPPORT = { email: 'support@gestioneleves.ga', priorityLine: '+241 01 00 00 00' };
 
 /* ---- Espaces web : navigation par profil ---- */
 export const WEB_NAV: Record<WebSpace, NavItem[]> = {
@@ -751,7 +728,6 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
       action: 'Importer des élèves',
       actionIcon: 'upload',
       toast: '',
-      filters: [{ icon: 'calendar', label: '1er trimestre' }],
     },
     kpis: [
       {
@@ -842,7 +818,7 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
       action: 'Nouveau compte-rendu',
       actionIcon: 'file-pen-line',
       toast: '',
-      filters: [{ icon: 'calendar', label: 'Cette semaine' }],
+      period: '7 derniers jours',
     },
     kpis: [
       {
@@ -927,10 +903,6 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
       action: 'Exporter',
       actionIcon: 'download',
       toast: 'Export CSV prêt · les cellules de moins de 10 personnes restent masquées.',
-      filters: [
-        { icon: 'map-pin', label: 'Toutes les régions' },
-        { icon: 'school', label: 'Tous niveaux' },
-      ],
     },
     kpis: [
       {
@@ -1008,12 +980,11 @@ export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> 
   },
   admin: {
     head: {
-      kicker: 'Plateforme · novembre 2026',
+      kicker: 'Plateforme',
       title: 'Vue globale',
       action: 'Nouvelle organisation',
       actionIcon: 'plus',
       toast: '',
-      filters: [{ icon: 'calendar', label: '30 derniers jours' }],
     },
     kpis: [
       { label: 'Écoles actives', value: '128', unit: '', sub: 'dont 14 en essai', icon: 'school' },

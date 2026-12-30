@@ -29,7 +29,7 @@ export default function AgentSchool({ loaderData: s }: Route.ComponentProps) {
       <PageHeader
         kicker="Mes écoles › Fiche"
         title={s.name}
-        filters={[{ icon: 'calendar', label: 'Cette semaine' }]}
+        period="7 derniers jours"
         action={
           <LinkButton to="/agent/comptes-rendus" icon="file-pen-line">
             Nouveau compte-rendu

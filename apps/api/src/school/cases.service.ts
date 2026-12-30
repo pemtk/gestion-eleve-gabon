@@ -119,6 +119,15 @@ export class CasesService {
     return toState(row);
   }
 
+  /** Compte de l'auteur du signalement, pour l'informer de la prise en charge. */
+  async reporterOf(id: string, schoolId: string) {
+    const [row] = await this.db
+      .select({ reporterId: cases.reporterId })
+      .from(cases)
+      .where(and(eq(cases.id, id), eq(cases.schoolId, schoolId)));
+    return row?.reporterId ?? null;
+  }
+
   acknowledge(id: string, schoolId: string) {
     return this.transition(id, schoolId, 1, {
       step: 2,
@@ -131,7 +140,7 @@ export class CasesService {
     schoolId: string,
     input: z.infer<typeof caseEvaluationSchema>,
   ) {
-    const event = `Évaluation : gravité ${input.gravity.toLowerCase()}${input.informDirector ? ' · directrice informée' : ''}${input.informFamily ? ' · famille prévenue' : ''}`;
+    const event = `Évaluation : gravité ${input.gravity.toLowerCase()}${input.informDirector ? ' · direction à informer' : ''}${input.informFamily ? ' · famille à prévenir' : ''}`;
     return this.transition(id, schoolId, 2, {
       step: 3,
       gravity: input.gravity,

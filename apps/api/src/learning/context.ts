@@ -93,6 +93,14 @@ export async function assertTeaches(
   return { teacherId: mine.teacherId, ...hit };
 }
 
+export async function classNameOf(db: Db, classId: string) {
+  const [c] = await db
+    .select({ name: classes.name })
+    .from(classes)
+    .where(eq(classes.id, classId));
+  return c?.name ?? null;
+}
+
 /** Statut d'une tâche pour un élève : sans avancement ou invalidée (« redo »), elle reste à faire. */
 export function taskStatusOf(completion?: {
   status: string;

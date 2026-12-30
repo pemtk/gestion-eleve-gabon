@@ -9,7 +9,7 @@ import { C } from '@/theme';
 export function AlertsScreen() {
   const { send } = useSession();
   const { data, error, setData } = useApi<{
-    alerts: { icon: string; text: string; when: string; hot: boolean }[];
+    alerts: { id: string; icon: string; text: string; when: string; hot: boolean }[];
     prefs: { id: string; label: string; on: boolean }[];
   }>('/me/parent/alerts');
   if (!data) return <Loading error={error} />;
@@ -30,8 +30,9 @@ export function AlertsScreen() {
   return (
     <Screen gap={18}>
       <H size={34}>Alertes</H>
+      {!data.alerts.length && <B color={C.n[700]}>Aucune alerte pour l’instant.</B>}
       {data.alerts.map((a) => (
-        <Card key={a.text} tint={a.hot} style={{ flexDirection: 'row', gap: 12 }}>
+        <Card key={a.id} tint={a.hot} style={{ flexDirection: 'row', gap: 12 }}>
           <View
             style={{
               width: 40,

@@ -5,9 +5,11 @@ import {
   Inject,
   Param,
 } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 import { DASHBOARDS, ROLE_OF_SPACE, planHas, type WebSpace } from '@sge/shared';
 import { CurrentUser, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
+import { schoolYears } from '../db/schema.js';
 import { getSubscription, schoolName } from '../db/subscription.js';
 import { PartnerService } from '../partner/partner.service.js';
 import { AdminDashboardService } from './admin-dashboard.service.js';
@@ -52,7 +54,9 @@ export class DashboardController {
       // L'en-tête porte le nom de l'établissement connecté (pas celui du jeu de démonstration).
       const head = {
         ...data.head,
-        kicker: `${await schoolName(this.db, sid)} · année 2026–2027`,
+        kicker: [await schoolName(this.db, sid), await this.schoolYear(sid)]
+          .filter(Boolean)
+          .join(' · '),
       };
       return {
         ...data,
@@ -97,6 +101,15 @@ export class DashboardController {
       ...body,
       statsLocked: false,
     };
+  }
+
+  /** Année scolaire saisie par l'école, vide tant qu'elle ne l'a pas fait. */
+  private async schoolYear(schoolId: string) {
+    const [year] = await this.db
+      .select({ label: schoolYears.label })
+      .from(schoolYears)
+      .where(eq(schoolYears.schoolId, schoolId));
+    return year ? `année ${year.label}` : '';
   }
 
   @Get('ecole/network')

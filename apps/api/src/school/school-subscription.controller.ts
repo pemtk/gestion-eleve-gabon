@@ -9,9 +9,12 @@ import {
   planPrice,
   type Plan,
 } from '@sge/shared';
+import { eq } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
+import { organizations } from '../db/schema.js';
 import {
   getSubscription,
   schoolName,
@@ -50,7 +53,7 @@ export class SchoolSubscriptionController {
       features: planHas(plan),
       ...planFeatureList(plan),
       price: planPrice(plan),
-      dueDate: suspended ? 'facture impayée depuis le 1er nov.' : '31/12/2026',
+      ...(await this.organization(schoolOf(user))),
       plans: PLAN_ORDER.map((p) => ({
         plan: p,
         price: planPrice(p),
@@ -59,6 +62,17 @@ export class SchoolSubscriptionController {
         upgrade: planLevel(p) > planLevel(plan),
       })),
     };
+  }
+
+  /** Échéance et organisation de rattachement (diocèse, réseau), si elles sont renseignées. */
+  private async organization(id: string) {
+    const parent = alias(organizations, 'parent');
+    const [row] = await this.db
+      .select({ dueDate: organizations.due, network: parent.name })
+      .from(organizations)
+      .leftJoin(parent, eq(parent.id, organizations.parentId))
+      .where(eq(organizations.id, id));
+    return { dueDate: row?.dueDate || null, network: row?.network ?? null };
   }
 
   @Post('subscription/request')

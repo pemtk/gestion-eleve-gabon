@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
-import { ANNOUNCE_TEMPLATES } from '@sge/shared';
+import { ANNOUNCE_TEMPLATES, reachLabel, type Reach } from '@sge/shared';
 import { Icon } from '~/components/icon';
 import { PageHeader } from '~/components/blocks';
 import {
@@ -50,14 +50,14 @@ export async function action({ request }: Route.ActionArgs) {
   const fd = await request.formData();
   return run(
     async () =>
-      api.post('/school/announcements', {
+      api.post<Reach>('/school/announcements', {
         title: str(fd, 'title') || undefined,
         message: str(fd, 'message'),
         audience: AUDIENCES[str(fd, 'audience')] ?? 'school',
         target: str(fd, 'target') || undefined,
         attachmentFileId: await api.uploadIfAny(fd, 'file', 'attachment'),
       }),
-    'Annonce envoyée. Les destinataires sont notifiés.',
+    (r) => `Annonce envoyée : ${reachLabel(r.recipients, r.unreached)}`,
   );
 }
 
@@ -118,7 +118,7 @@ export default function Announcements({ loaderData: d }: Route.ComponentProps) {
                 name="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex. Évaluation de mathématiques"
+                placeholder="Ex. Réunion de rentrée"
               />
             </Field>
             <Field label="Message">

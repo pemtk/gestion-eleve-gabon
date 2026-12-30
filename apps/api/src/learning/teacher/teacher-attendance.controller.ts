@@ -19,6 +19,7 @@ import {
 import { DB, type Db } from '../../db/db.module.js';
 import { attendanceRecords, studentParents } from '../../db/schema.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
+import { dateLabel } from '../results.js';
 import { assertTeaches } from '../context.js';
 import { todayIso } from './teacher.shared.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
@@ -107,6 +108,7 @@ export class TeacherAttendanceController {
         });
     }
     // §5.4 — absence ou retard : les parents rattachés sont prévenus (une fois par jour et élève).
+    const notified = new Set<string>();
     for (const e of body.entries.filter((x) => x.status !== 'P')) {
       const s = roster.find((r) => r.id === e.studentId);
       if (!s) continue;
@@ -116,18 +118,19 @@ export class TeacherAttendanceController {
           .from(studentParents)
           .where(eq(studentParents.studentId, e.studentId))
       ).map((r) => r.parentUserId);
-      await this.notifications.notify(parents, {
-        icon: 'user-x',
+      const reached = await this.notifications.notify(parents, {
         kind: e.status === 'R' ? 'late' : 'absence',
-        params: { firstName: s.firstName, date: body.date },
+        params: { firstName: s.firstName, date: dateLabel(body.date) },
         target: '/activite',
         pref: 'a3',
         dedupe: `a3:${e.studentId}:${body.date}`,
       });
+      reached.forEach((id) => notified.add(id));
     }
     return {
       saved: body.entries.length,
-      parentsNotified: body.entries.filter((e) => e.status !== 'P').length,
+      /** Parents réellement prévenus : ceux qui ont un compte et n'ont pas coupé cette alerte. */
+      parentsNotified: notified.size,
     };
   }
 }

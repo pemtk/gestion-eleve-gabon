@@ -36,3 +36,6 @@ export function longDate(date: Date): string {
 export function formatCode(code: string): string {
   return code.replace(/\D/g, '').replace(/(\d{4})(\d{4})/, '$1 $2');
 }
+
+/** « 1 élève », « 3 élèves » ; le pluriel irrégulier se précise. */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;

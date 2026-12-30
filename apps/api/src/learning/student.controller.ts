@@ -20,15 +20,27 @@ import { z } from 'zod';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { FilesService } from '../files/files.service.js';
-import { taskCompletions, tasks, workSessions } from '../db/schema.js';
+import {
+  taskCompletions,
+  tasks,
+  teachers,
+  workSessions,
+} from '../db/schema.js';
+import { RewardNotifierService } from './reward-notifier.service.js';
 import { GamificationService } from './gamification.service.js';
 import {
+  classNameOf,
   completionsOf,
   studentOf,
   taskStatusOf,
   tasksOfClass,
 } from './context.js';
-import { overallAverage, recentGrades, subjectResults } from './results.js';
+import {
+  latestSubjectResults,
+  overallAverage,
+  recentGrades,
+  subjectResults,
+} from './results.js';
 
 /** Seuil sous lequel une complétion est signalée à l'enseignant (§4.3 : peut être invalidée). */
 const MIN_SECONDS = 60;
@@ -45,6 +57,7 @@ export class StudentController {
     @Inject(DB) private readonly db: Db,
     private readonly files: FilesService,
     private readonly gamification: GamificationService,
+    private readonly rewardNotifier: RewardNotifierService,
   ) {}
 
   /** Tâches de la classe de l'élève, chacune avec son statut personnel. */
@@ -77,9 +90,10 @@ export class StudentController {
       ? await this.gamification.stats(me.id)
       : { points: 0, streak: 0, doneToday: 0 };
     const subjects = me
-      ? await subjectResults(this.db, me.schoolId, me.id, 'T1')
+      ? await latestSubjectResults(this.db, me.schoolId, me.id)
       : [];
     return {
+      className: me ? await classNameOf(this.db, me.classId) : null,
       points: l.points,
       streak: l.streak,
       doneToday: l.doneToday,
@@ -109,13 +123,15 @@ export class StudentController {
     const t = (await this.myTasks(user)).find((x) => x.id === id);
     if (!t) throw new NotFoundException('Tâche introuvable.');
     const [row] = await this.db
-      .select()
+      .select({ task: tasks, teacher: teachers.name })
       .from(tasks)
+      .leftJoin(teachers, eq(teachers.id, tasks.teacherId))
       .where(and(eq(tasks.id, id), eq(tasks.schoolId, schoolOf(user))));
     return {
       ...t,
-      teacher: 'Votre enseignant',
-      instructions: row?.description || 'Consigne à lire en classe.',
+      teacher: row?.teacher ?? null,
+      photoRequired: row?.task.type === 'Devoir' && row.task.requirePhoto,
+      instructions: row?.task.description || 'Consigne à lire en classe.',
       resources: [] as { kind: string; label: string; meta: string }[],
     };
   }
@@ -149,7 +165,7 @@ export class StudentController {
       throw new BadRequestException(
         'La photo du devoir est obligatoire pour valider cette tâche.',
       );
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       const [c] = await tx
         .insert(taskCompletions)
         .values({
@@ -221,6 +237,8 @@ export class StudentController {
             : 'Continue comme ça !',
       };
     });
+    await this.rewardNotifier.afterGain(me, result.points, result.gained);
+    return result;
   }
 
   @Get('results')

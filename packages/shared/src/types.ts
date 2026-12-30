@@ -99,7 +99,8 @@ export interface DashboardData {
     action: string;
     actionIcon: string;
     toast: string;
-    filters: { icon: string; label: string }[];
+    /** Période couverte par les chiffres, affichée en simple texte. */
+    period?: string;
   };
   kpis: Kpi[];
   chart: { title: string; sub: string; legendA: string; legendB: string; rows: BarRow[] };

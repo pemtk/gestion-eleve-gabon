@@ -17,7 +17,7 @@ export function DashboardView({
       <PageHeader
         kicker={data.head.kicker}
         title={data.head.title}
-        filters={data.head.filters}
+        period={data.head.period}
         action={
           actionTo ? (
             <LinkButton to={actionTo} icon={data.head.actionIcon}>

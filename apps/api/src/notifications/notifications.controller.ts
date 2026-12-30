@@ -3,17 +3,7 @@ import { desc, eq } from 'drizzle-orm';
 import { CurrentUser, Roles, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { notificationReads, notifications } from '../db/schema.js';
-
-const DAY_MS = 86_400_000;
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-
-/** Libellé relatif lisible : « Aujourd’hui, 10:05 », « Hier » ou « 12 nov. ». */
-const when = (d: Date, now = new Date()) => {
-  if (sameDay(d, now))
-    return `Aujourd’hui, ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-  if (sameDay(d, new Date(now.getTime() - DAY_MS))) return 'Hier';
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-};
+import { whenLabel } from './when-label.js';
 
 /** Notifications réelles de l'utilisateur (élève, parent ou enseignant mobile). */
 @Roles('eleve', 'parent', 'enseignant')
@@ -43,7 +33,7 @@ export class NotificationsController {
       text: n.text,
       /** Modèle d'origine : l'application peut jouer l'extrait vocal correspondant (voix enregistrée). */
       kind: n.kind,
-      when: when(n.createdAt),
+      when: whenLabel(n.createdAt),
       target: n.target,
       read: read.has(n.id),
     }));

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { B, Bar, Card, H, Kicker, ListRow, Loading, Muted, Pill, Screen } from '@/components/ui';
+import { LatestAnnouncements } from '@/features/announcements';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 import { C, F, R } from '@/theme';
@@ -183,6 +184,7 @@ export function HomeScreen() {
           </Card>
         ))}
       </View>
+      <LatestAnnouncements />
     </Screen>
   );
 }

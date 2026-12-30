@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { formatGrade } from '@sge/shared';
 import type { Db } from '../db/db.module.js';
 import { evaluations, grades, schoolSubjects } from '../db/schema.js';
@@ -88,6 +88,24 @@ export async function subjectResults(
     (a, b) =>
       b.coefficient - a.coefficient || a.subject.localeCompare(b.subject, 'fr'),
   );
+}
+
+/** Résultats du trimestre de la note la plus récente (et non toujours du premier). */
+export async function latestSubjectResults(
+  db: Db,
+  schoolId: string,
+  studentId: string,
+): Promise<SubjectResult[]> {
+  const [last] = await db
+    .select({ trimester: evaluations.trimester })
+    .from(grades)
+    .innerJoin(evaluations, eq(evaluations.id, grades.evaluationId))
+    .where(
+      and(eq(grades.studentId, studentId), eq(evaluations.schoolId, schoolId)),
+    )
+    .orderBy(desc(evaluations.heldOn), desc(evaluations.createdAt))
+    .limit(1);
+  return last ? subjectResults(db, schoolId, studentId, last.trimester) : [];
 }
 
 /** « Dernières notes » : la dernière note de chaque matière, les plus récentes d'abord. */

@@ -100,7 +100,8 @@ export class SchoolStudentsController {
     const [account] = st.userId
       ? await this.db.select().from(users).where(eq(users.id, st.userId))
       : [];
-    if (account && !account.activated) this.accounts.invite(account);
-    return { sent: true };
+    const sent = !!account && !account.activated;
+    if (sent) this.accounts.invite(account);
+    return { sent };
   }
 }

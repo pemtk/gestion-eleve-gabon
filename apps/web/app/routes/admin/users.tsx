@@ -37,7 +37,7 @@ export async function action({ request }: Route.ActionArgs) {
         scopes: fd.getAll('scope').map(String),
         networks: fd.getAll('network').map(String),
       }),
-    'Invitation envoyée par email et SMS.',
+    'Compte créé. Invitation envoyée par SMS.',
   );
 }
 

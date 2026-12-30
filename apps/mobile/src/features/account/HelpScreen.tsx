@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { FAQ, SUPPORT, TIPS } from '@sge/shared';
+import { FAQ, TIPS } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { B, Btn, Card, H, Header, Muted, Screen } from '@/components/ui';
+import { SUPPORT } from '@/lib/support';
 import { C, R } from '@/theme';
 
 /** Aide : questions fréquentes, conseils d'usage et contact du support. */
@@ -56,8 +57,8 @@ export function HelpScreen() {
       </H>
       <Card style={{ gap: 12 }}>
         {[
-          ['mail', 'Email', SUPPORT.email],
-          ['headset', 'Ligne prioritaire', SUPPORT.priorityLine],
+          ...(SUPPORT.email ? [['mail', 'Email', SUPPORT.email]] : []),
+          ...(SUPPORT.phone ? [['headset', 'Téléphone', SUPPORT.phone]] : []),
           [
             'school',
             'Administration de l’école',
@@ -73,11 +74,21 @@ export function HelpScreen() {
           </View>
         ))}
       </Card>
-      <Btn
-        icon="message-circle"
-        label="Écrire au support"
-        onPress={() => void Linking.openURL(`mailto:${SUPPORT.email}`)}
-      />
+      {SUPPORT.email && (
+        <Btn
+          icon="message-circle"
+          label="Écrire au support"
+          onPress={() => void Linking.openURL(`mailto:${SUPPORT.email}`)}
+        />
+      )}
+      {SUPPORT.phone && (
+        <Btn
+          variant="secondary"
+          icon="headset"
+          label="Appeler le support"
+          onPress={() => void Linking.openURL(`tel:${SUPPORT.phone}`)}
+        />
+      )}
       <Card tint style={{ gap: 8 }}>
         <H size={20} semi>
           Bonnes pratiques

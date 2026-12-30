@@ -9,7 +9,7 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
-import { and, count, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { dayFromIso, dueLabel, initials, taskInputSchema } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -20,13 +20,9 @@ import {
   type AuthUser,
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import {
-  studentParents,
-  students,
-  taskCompletions,
-  tasks,
-} from '../../db/schema.js';
+import { taskCompletions, tasks } from '../../db/schema.js';
 import { assertTeaches, teacherClasses } from '../context.js';
+import { TaskNotifierService } from './task-notifier.service.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
 
 /** Tâches publiées, suivi élève par élève et invalidation (§6.2, §6.3). */
@@ -36,6 +32,7 @@ export class TeacherTasksController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly roster: TeacherRosterService,
+    private readonly notifier: TaskNotifierService,
   ) {}
 
   @Get('tasks')
@@ -108,14 +105,7 @@ export class TeacherTasksController {
         graded: body.graded,
       })
       .returning();
-    const [{ parents }] = await this.db
-      .select({ parents: count() })
-      .from(studentParents)
-      .innerJoin(students, eq(students.id, studentParents.studentId))
-      .where(
-        and(eq(students.schoolId, sid), eq(students.classId, body.classId)),
-      );
-    return { task, notified: { students: mine.students, parents } };
+    return { task, ...(await this.notifier.published(task!)) };
   }
 
   /** Une ligne par élève de la classe : pas commencé, en cours, terminé (avec temps, auto-évaluation, preuve) ou à refaire. */

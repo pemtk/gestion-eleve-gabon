@@ -74,6 +74,11 @@ import { AuthService } from './auth/authentication.service.js';
 import { ConversationsController } from './messaging/conversations.controller.js';
 import { NavController } from './nav/nav.controller.js';
 import { NavService } from './nav/nav.service.js';
+import { AnnouncementsController } from './announcements/announcements.controller.js';
+import { AnnouncementsService } from './announcements/announcements.service.js';
+import { ClassRecipientsService } from './announcements/class-recipients.service.js';
+import { RewardNotifierService } from './learning/reward-notifier.service.js';
+import { TaskNotifierService } from './learning/teacher/task-notifier.service.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
 import { PushTokensController } from './notifications/push-tokens.controller.js';
@@ -133,6 +138,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     NotificationsController,
     PushTokensController,
     ConversationsController,
+    AnnouncementsController,
     NavController,
     AgentController,
     PartnerController,
@@ -168,6 +174,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     NotificationsService,
     PushService,
     AlertsScheduler,
+    AnnouncementsService,
+    ClassRecipientsService,
+    TaskNotifierService,
+    RewardNotifierService,
     StudentEnrollmentService,
     ParentChildrenService,
     ConversationGroupsService,

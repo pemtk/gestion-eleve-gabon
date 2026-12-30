@@ -14,7 +14,8 @@ export function TaskDetailScreen() {
   const router = useRouter();
   const { data: t, error } = useApi<
     Task & {
-      teacher: string;
+      teacher: string | null;
+      photoRequired: boolean;
       instructions: string;
       resources: { kind: string; label: string; meta: string }[];
     }
@@ -36,9 +37,9 @@ export function TaskDetailScreen() {
       </H>
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
         {[
-          ['user', t.teacher],
+          ...(t.teacher ? [['user', t.teacher]] : []),
           ['calendar', t.due],
-          ['timer', `≈ ${t.estimate}`],
+          ...(t.estimate === '—' ? [] : [['timer', `≈ ${t.estimate}`]]),
         ].map(([i, l]) => (
           <View key={l} style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
             <Icon name={i!} size={14} color={C.n[700]} />
@@ -101,7 +102,12 @@ export function TaskDetailScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/eleve/autoeval',
-                    params: { id: t.id, sec: String(sec), title: t.title },
+                    params: {
+                      id: t.id,
+                      sec: String(sec),
+                      title: t.title,
+                      photo: t.photoRequired ? '1' : '',
+                    },
                   })
                 }
               />

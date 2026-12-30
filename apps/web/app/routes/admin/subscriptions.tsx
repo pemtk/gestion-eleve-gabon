@@ -25,8 +25,8 @@ export async function action({ request }: Route.ActionArgs) {
     return run(
       () => api.post(`/admin/subscriptions/${str(fd, 'orgId')}/request/${intent}`),
       intent === 'apply'
-        ? 'Formule appliquée. L’établissement est prévenu.'
-        : 'Demande refusée. L’établissement est prévenu.',
+        ? 'Formule appliquée. L’établissement la voit dans « Mon abonnement ».'
+        : 'Demande refusée. L’établissement garde sa formule ; pensez à le prévenir.',
     );
   const toggle = intent === 'toggle';
   return run(
@@ -34,8 +34,6 @@ export async function action({ request }: Route.ActionArgs) {
       api.put(`/admin/subscriptions/${str(fd, 'id')}`, {
         plan: str(fd, 'plan'),
         period: str(fd, 'period'),
-        start: '2026-01-01',
-        end: '2026-12-31',
         active: toggle ? str(fd, 'active') === 'true' : str(fd, 'wasActive') === 'true',
       }),
     toggle ? 'Abonnement mis à jour.' : 'Formule modifiée.',
@@ -45,11 +43,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Subscriptions({ loaderData: d, actionData }: Route.ComponentProps) {
   return (
     <>
-      <PageHeader
-        kicker="Abonnements"
-        title="Formules et périodes"
-        filters={[{ icon: 'filter', label: 'Toutes les organisations' }]}
-      />
+      <PageHeader kicker="Abonnements" title="Formules et périodes" />
       <ActionNotice result={actionData ?? undefined} />
       {d.requests.map((r) => (
         <Notice key={r.organizationId} tone="info">

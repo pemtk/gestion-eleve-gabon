@@ -62,7 +62,6 @@ export class AlertsScheduler {
       for (const s of roster.filter((r) => !done.has(r.id))) {
         const parents = await this.parentsOf(s.id);
         await this.notifications.notify([s.userId], {
-          icon: 'clock',
           kind: 'task_due_student',
           params: {
             title: task.title,
@@ -73,7 +72,6 @@ export class AlertsScheduler {
           dedupe: `a1:${task.id}:${s.id}`,
         });
         await this.notifications.notify(parents, {
-          icon: 'clock',
           kind: 'task_due_parent',
           params: {
             firstName: s.firstName,
@@ -112,7 +110,6 @@ export class AlertsScheduler {
     const week = `${now.getFullYear()}-w${String(Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / (7 * DAY_MS))).padStart(2, '0')}`;
     for (const s of all.filter((x) => !active.has(x.id))) {
       await this.notifications.notify(await this.parentsOf(s.id), {
-        icon: 'moon',
         kind: 'inactive',
         params: { firstName: s.firstName },
         target: '/activite',

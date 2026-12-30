@@ -59,7 +59,7 @@ export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
         >
           Imprimer la fiche
         </Button>
-        {act('sendCode', 'Envoyer par SMS', 'message-square', !sms)}
+        {act('sendCode', 'Renvoyer l’invitation', 'message-square', !sms)}
       </div>
       <div>
         <div className="mb-1 text-[11px] tracking-[.1em] text-accent-700 uppercase">
