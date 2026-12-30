@@ -43,6 +43,21 @@ export const otpCodes = pgTable('otp_codes', {
   attempts: integer('attempts').notNull().default(0),
 });
 
+/**
+ * Inscriptions en attente du code SMS : le compte n'existe qu'une fois le numéro validé, et le mot de passe n'est repris
+ * que par l'appareil qui l'a saisi (jeton, stocké haché). Personne ne peut donc réserver le numéro d'un autre.
+ */
+export const pendingSignups = pgTable(
+  'pending_signups',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    phone: text('phone').notNull(),
+    name: text('name').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('pending_signups_phone_idx').on(t.phone)],
+);
 /** Compteurs de limitation de débit (connexion, codes SMS) : en base pour rester valables avec plusieurs instances. */
 export const rateLimits = pgTable('rate_limits', {
   key: text('key').primaryKey(),

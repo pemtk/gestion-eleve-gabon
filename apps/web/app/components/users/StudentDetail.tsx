@@ -46,7 +46,7 @@ export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
             {s.codeLabel}
           </div>
           <div className="mt-1 text-[11.5px] text-accent-800">
-            Valable jusqu’au 31/12/2026 · 2 parents au maximum
+            Valable jusqu’au {s.codeValidUntil} · 2 parents au maximum
           </div>
         </div>
       </div>

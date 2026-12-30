@@ -40,7 +40,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 
 /** Saisie du code à 6 chiffres reçu par SMS (activation d'un compte ou connexion). */
 export function OtpScreen() {
-  const { phone } = useLocalSearchParams<{ phone: string }>();
+  const { phone, signupToken } = useLocalSearchParams<{ phone: string; signupToken?: string }>();
   const router = useRouter();
   const finish = useFinish();
   const [code, setCode] = useState('');
@@ -66,7 +66,9 @@ export function OtpScreen() {
     try {
       setError(null);
       setNotice(null);
-      const problem = await finish(await api.post<Session>('/auth/otp/verify', { phone, code }));
+      const problem = await finish(
+        await api.post<Session>('/auth/otp/verify', { phone, code, signupToken }),
+      );
       if (problem) setError({ kind: 'other', text: problem });
     } catch (e) {
       const err = classify(e);

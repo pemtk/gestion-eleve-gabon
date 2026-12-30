@@ -35,6 +35,9 @@ export const LIMITS = {
   smsPhone: { max: 5, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
   smsIp: { max: 30, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
   passwordChange: { max: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
+  /** Code d'invitation parent : essais d'un compte (réussis ou non), et échecs depuis une même adresse. */
+  linkCodeUser: { max: 10, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
+  linkCodeIp: { max: 30, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
 } satisfies Record<string, Limit>;
 
 /**

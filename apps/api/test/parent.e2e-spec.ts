@@ -106,7 +106,7 @@ describe('Enfants du parent (PostgreSQL)', () => {
     });
     const linked = await post('/me/parent/children/link', other, {
       mode: 'code',
-      code: '219530',
+      code: '21953026',
       relation: 'tuteur',
     }).expect(201); // Daniel : aucun parent
     expect(linked.body.status).toBe('active');
@@ -115,7 +115,7 @@ describe('Enfants du parent (PostgreSQL)', () => {
     ).toEqual(['Daniel']);
     await post('/me/parent/children/link', other, {
       mode: 'code',
-      code: '219530',
+      code: '21953026',
       relation: 'tuteur',
     }).expect(409);
   });
@@ -133,7 +133,7 @@ describe('Enfants du parent (PostgreSQL)', () => {
     // Aïcha a déjà 2 parents : la demande attend l'école
     const pending = await post('/me/parent/children/link', other, {
       mode: 'code',
-      code: '482917',
+      code: '48291726',
       relation: 'tuteur',
     }).expect(201);
     expect(pending.body.status).toBe('pending');
@@ -162,7 +162,7 @@ describe('Enfants du parent (PostgreSQL)', () => {
     });
     await post('/me/parent/children/link', refused, {
       mode: 'code',
-      code: '482917',
+      code: '48291726',
       relation: 'tuteur',
     }).expect(201);
     const r2 = (

@@ -21,8 +21,8 @@ export function SignupScreen() {
     f.firstName.trim() && f.lastName.trim() && isPhoneValid(f.phone) && isPasswordValid(f.password);
   const submit = async () => {
     try {
-      await api.post('/auth/signup', f);
-      router.push({ pathname: '/otp', params: { phone: normalizePhone(f.phone) } });
+      const { signupToken } = await api.post<{ signupToken: string }>('/auth/signup', f);
+      router.push({ pathname: '/otp', params: { phone: normalizePhone(f.phone), signupToken } });
     } catch (e) {
       setError(errorMessage(e));
     }

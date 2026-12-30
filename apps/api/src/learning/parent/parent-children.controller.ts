@@ -1,27 +1,21 @@
 import {
   BadRequestException,
   Body,
-  ConflictException,
   Controller,
   Get,
   Inject,
-  NotFoundException,
+  Ip,
   Param,
   Post,
 } from '@nestjs/common';
 import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm';
-import { linkChildSchema } from '@sge/shared';
-import { randomUUID } from 'node:crypto';
+import { linkChildSchema, PARENT_CODE_LENGTH } from '@sge/shared';
 import { z } from 'zod';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
 import {
   attendanceRecords,
-  classes,
-  linkRequests,
   rewards,
-  studentParents,
-  students,
   taskCompletions,
   tasks,
   workSessions,
@@ -29,6 +23,7 @@ import {
 import { GamificationService } from '../gamification.service.js';
 import { dateLabel, recentGrades, subjectResults } from '../results.js';
 import { ParentChildrenService } from './parent-children.service.js';
+import { ParentLinkService } from './parent-link.service.js';
 
 const DAY_LABELS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 
@@ -43,6 +38,7 @@ export class ParentChildrenController {
     @Inject(DB) private readonly db: Db,
     private readonly family: ParentChildrenService,
     private readonly gamification: GamificationService,
+    private readonly links: ParentLinkService,
   ) {}
 
   /** Accueil : une phrase d'état par enfant (« Tout va bien… » ou l'absence non justifiée). */
@@ -174,65 +170,19 @@ export class ParentChildrenController {
   }
 
   /**
-   * §5.1 — rattachement par code à 6 chiffres ou QR code. Un code valide rattache tout de suite ;
-   * un code déjà utilisé deux fois attend la validation de l'école (jamais de rattachement automatique).
+   * §5.1 — rattachement par code à 8 chiffres ou QR code. Un code valide rattache tout de suite ;
+   * un code expiré ou déjà utilisé deux fois attend la validation de l'école (jamais de rattachement automatique).
    */
   @Post('children/link')
   async link(
     @CurrentUser() user: AuthUser,
     @Body({ schema: linkChildSchema }) body: z.infer<typeof linkChildSchema>,
+    @Ip() ip: string,
   ) {
     if (!body.code)
-      throw new BadRequestException('Saisissez le code à 6 chiffres.');
-    const [row] = await this.db
-      .select({ s: students, className: classes.name })
-      .from(students)
-      .innerJoin(classes, eq(classes.id, students.classId))
-      .where(eq(students.code, body.code));
-    if (!row)
-      throw new NotFoundException({
-        code: 'link_code_invalid',
-        message:
-          'Ce code ne correspond à aucun élève. Vérifiez la fiche remise par l’école.',
-      });
-    const child = `${row.s.firstName} ${row.s.lastName}`;
-    const existing = await this.db
-      .select()
-      .from(studentParents)
-      .where(eq(studentParents.studentId, row.s.id));
-    if (existing.some((p) => p.parentUserId === user.sub))
-      throw new ConflictException({
-        code: 'already_linked',
-        message: 'Cet enfant est déjà rattaché à votre compte.',
-        child: { name: child, className: row.className },
-      });
-    if (existing.length >= 2) {
-      await this.db.insert(linkRequests).values({
-        id: randomUUID(),
-        schoolId: row.s.schoolId,
-        parent: user.name,
-        relation: body.relation,
-        child,
-        studentId: row.s.id,
-        parentUserId: user.sub,
-        meta: 'Code déjà utilisé deux fois · à l’instant',
-      });
-      return {
-        status: 'pending' as const,
-        child: { name: child, className: row.className },
-        note: 'Code déjà utilisé deux fois : l’école confirme le lien sous 48 h. Vous serez prévenu par SMS.',
-      };
-    }
-    await this.db.insert(studentParents).values({
-      studentId: row.s.id,
-      name: user.name,
-      relation: body.relation,
-      parentUserId: user.sub,
-    });
-    return {
-      status: 'active' as const,
-      child: { name: child, className: row.className },
-      note: 'Le rattachement est actif.',
-    };
+      throw new BadRequestException(
+        `Saisissez le code à ${PARENT_CODE_LENGTH} chiffres.`,
+      );
+    return this.links.link(user, body.code, body.relation, ip);
   }
 }

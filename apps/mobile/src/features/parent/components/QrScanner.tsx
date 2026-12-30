@@ -6,10 +6,10 @@ import { Icon } from '@/components/icon';
 import { Btn, Muted } from '@/components/ui';
 import { C, R } from '@/theme';
 
-const LINK_CODE = /^sge:\/\/rattachement\?code=(\d{6})/;
-const BARE_CODE = /^\d{6}$/;
+const LINK_CODE = /^sge:\/\/rattachement\?code=(\d{8})(?!\d)/;
+const BARE_CODE = /^\d{8}$/;
 
-/** Code à 6 chiffres d'un QR de rattachement : lien sge://rattachement?code=… ou chiffres seuls. */
+/** Code à 8 chiffres d'un QR de rattachement : lien sge://rattachement?code=… ou chiffres seuls. */
 export const parseLinkCode = (raw: string): string | null => {
   const t = raw.trim();
   return LINK_CODE.exec(t)?.[1] ?? (BARE_CODE.test(t) ? t : null);

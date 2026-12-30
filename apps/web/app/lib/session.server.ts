@@ -17,6 +17,9 @@ const secret =
   process.env.SESSION_SECRET ??
   (process.env.NODE_ENV === 'production' ? '' : 'dev-only-session-secret');
 if (!secret) throw new Error('SESSION_SECRET est obligatoire en production.');
+// Une clé d'exemple ou trop courte permettrait de fabriquer un cookie de session.
+if (process.env.NODE_ENV === 'production' && (secret.length < 32 || /change-me/i.test(secret)))
+  throw new Error('SESSION_SECRET n’est pas sûr : 32 caractères aléatoires au moins.');
 
 export const sessions = createCookieSessionStorage<SessionData>({
   cookie: {

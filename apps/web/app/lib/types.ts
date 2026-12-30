@@ -1,6 +1,11 @@
 import type { AttendanceStatus, Student, Teacher } from '@sge/shared';
 
-export type StudentRow = Student & { className: string; codeLabel: string; initials: string };
+export type StudentRow = Student & {
+  className: string;
+  codeLabel: string;
+  codeValidUntil: string;
+  initials: string;
+};
 export type TeacherRow = Teacher;
 export type LinkRequestRow = {
   id: string;

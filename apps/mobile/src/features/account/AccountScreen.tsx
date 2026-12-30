@@ -14,7 +14,7 @@ import { C, R } from '@/theme';
 export function AccountScreen() {
   const router = useRouter();
   const prefix = useRolePrefix();
-  const { user, signOut } = useSession();
+  const { user, signOut, pending } = useSession();
   const { locale, setLocale } = useLocale();
   const [push, setPush] = useState(true);
   const kids = useApi<{ id: string; name: string; school: string }[]>(
@@ -179,6 +179,13 @@ export function AccountScreen() {
         />
       </Group>
       <Btn variant="secondary" icon="log-out" label="Se déconnecter" onPress={signOut} />
+      {pending > 0 && (
+        <Muted size={12.5} style={{ textAlign: 'center' }}>
+          {pending > 1
+            ? `${pending} actions en attente partiront quand vous vous reconnecterez à ce compte sur ce téléphone.`
+            : 'Une action en attente partira quand vous vous reconnecterez à ce compte sur ce téléphone.'}
+        </Muted>
+      )}
       <Muted size={12} style={{ textAlign: 'center' }}>
         Version 1.0
       </Muted>

@@ -8,7 +8,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
-import { formatCode, initials, newStudentSchema } from '@sge/shared';
+import { formatCode, initials, longDate, newStudentSchema } from '@sge/shared';
 import { z } from 'zod';
 import {
   CurrentUser,
@@ -20,7 +20,7 @@ import { DB, type Db } from '../../db/db.module.js';
 import { AccountsService } from '../../accounts/accounts.service.js';
 import { classes, studentParents, students, users } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
-import { code } from './school-users.shared.js';
+import { code, codeExpiry } from './school-users.shared.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
 
 /** Élèves de l'école : liste, création manuelle, code parent et renvoi du SMS d'activation (§7.5). */
@@ -53,6 +53,7 @@ export class SchoolStudentsController {
       ...s,
       className,
       codeLabel: formatCode(s.code),
+      codeValidUntil: longDate(s.codeExpiresAt),
       initials: initials(`${s.firstName} ${s.lastName}`),
       parents: parents
         .filter(({ p }) => p.studentId === s.id)
@@ -86,7 +87,7 @@ export class SchoolStudentsController {
     const next = code();
     await this.db
       .update(students)
-      .set({ code: next })
+      .set({ code: next, codeExpiresAt: codeExpiry() })
       .where(and(eq(students.id, id), eq(students.schoolId, sid)));
     return { code: next, codeLabel: formatCode(next) };
   }

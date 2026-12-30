@@ -63,6 +63,9 @@ import { AgentDashboardService } from './dashboard/agent-dashboard.service.js';
 import { NetworkDashboardService } from './dashboard/network-dashboard.service.js';
 import { AdminDashboardService } from './dashboard/admin-dashboard.service.js';
 import { UserLookupService } from './auth/user-lookup.service.js';
+import { requiredSecret } from './common/secrets.js';
+import { SignupService } from './auth/signup.service.js';
+import { ParentLinkService } from './learning/parent/parent-link.service.js';
 import { AuthThrottleService } from './auth/auth-throttle.service.js';
 import { OtpService } from './auth/otp.service.js';
 import { AuthSessionService } from './auth/auth-session.service.js';
@@ -86,13 +89,7 @@ import { MeTimetableController } from './learning/me-timetable.controller.js';
 import { SchoolSubscriptionController } from './school/school-subscription.controller.js';
 import { SchoolPolicy } from './school/school.policy.js';
 
-export function jwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === 'production')
-    throw new Error('JWT_SECRET est obligatoire en production.');
-  return 'dev-only-secret-change-me';
-}
+export const jwtSecret = () => requiredSecret('JWT_SECRET');
 
 @Global()
 @Module({
@@ -150,6 +147,8 @@ export function jwtSecret(): string {
     GamificationService,
     UserLookupService,
     AuthThrottleService,
+    SignupService,
+    ParentLinkService,
     OtpService,
     AuthSessionService,
     PasswordService,

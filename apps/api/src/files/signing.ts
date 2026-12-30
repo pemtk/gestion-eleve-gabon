@@ -1,15 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { requiredSecret } from '../common/secrets.js';
 
 /** Clé de signature des liens de fichiers : dédiée si elle est définie, sinon celle des jetons de session. */
-export function signingSecret(): string {
-  const secret = process.env.FILES_SIGNING_SECRET ?? process.env.JWT_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === 'production')
-    throw new Error(
-      'FILES_SIGNING_SECRET ou JWT_SECRET est obligatoire en production.',
-    );
-  return 'dev-only-secret-change-me';
-}
+export const signingSecret = () =>
+  requiredSecret('FILES_SIGNING_SECRET', 'JWT_SECRET');
 
 export const signatureOf = (
   fileId: string,

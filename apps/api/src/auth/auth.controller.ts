@@ -26,6 +26,7 @@ import { CurrentUser, Public, type AuthUser } from '../common/auth.js';
 import { AuthService } from './authentication.service.js';
 import { AuthSessionService } from './auth-session.service.js';
 import { PasswordService } from './password.service.js';
+import { SignupService } from './signup.service.js';
 import { UserLookupService } from './user-lookup.service.js';
 
 const refreshSchema = z.object({ refreshToken: z.string().min(10) });
@@ -42,6 +43,7 @@ export class AuthController {
     private readonly passwords: PasswordService,
     private readonly sessions: AuthSessionService,
     private readonly users: UserLookupService,
+    private readonly signups: SignupService,
   ) {}
 
   @Public()
@@ -68,7 +70,7 @@ export class AuthController {
     @Body({ schema: otpVerifySchema }) body: z.infer<typeof otpVerifySchema>,
     @Ip() ip: string,
   ) {
-    return this.auth.verifyOtp(body.phone, body.code, ip);
+    return this.auth.verifyOtp(body.phone, body.code, ip, body.signupToken);
   }
 
   @Public()
@@ -77,7 +79,7 @@ export class AuthController {
     @Body({ schema: signupSchema }) body: z.infer<typeof signupSchema>,
     @Ip() ip: string,
   ) {
-    return this.auth.signup(body, ip);
+    return this.signups.start(body, ip);
   }
 
   @Public()

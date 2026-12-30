@@ -17,11 +17,11 @@ services:
     build: { context: ., dockerfile: apps/api/Dockerfile }
     environment:
       DATABASE_URL: postgres://sge:${POSTGRES_PASSWORD:-sge}@db:5432/sge
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      # Obligatoire (fichier .env) : l'API refuse de démarrer sans clé. Générer : openssl rand -hex 32
+      JWT_SECRET: ${JWT_SECRET:-}
       CORS_ORIGIN: http://localhost:5173
-      # Charge les comptes de démonstration (mot de passe motdepasse1) dans une base vide.
-      # À mettre à false pour tout environnement réel.
-      SEED_DEMO: ${SEED_DEMO:-true}
+      # true = charge les comptes de démonstration (mot de passe connu) dans une base vide. Jamais pour une école réelle.
+      SEED_DEMO: ${SEED_DEMO:-false}
       # Sans démo : crée le premier administrateur au démarrage (voir README « Comptes »).
       BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
@@ -39,7 +39,8 @@ services:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     environment:
       API_URL: http://api:3000/api
-      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production}
+      # Obligatoire (fichier .env), différente de JWT_SECRET. Générer : openssl rand -hex 32
+      SESSION_SECRET: ${SESSION_SECRET:-}
       DEMO_LOGIN: ${DEMO_LOGIN:-false}
     ports: ['5173:3000']
     depends_on:
