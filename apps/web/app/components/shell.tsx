@@ -142,12 +142,6 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
 
 function Brand({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
-    <img
-      src="/logo.png"
-      alt="Scovia"
-      width={size === 'sm' ? 56 : 132}
-      height={size === 'sm' ? 56 : 132}
-      className={size === 'sm' ? 'h-14 w-14' : 'mx-auto h-[132px] w-[132px]'}
-    />
+    <img src="/logo.svg" alt="Scovia" className={size === 'sm' ? 'h-8 w-auto' : 'h-11 w-auto'} />
   );
 }
