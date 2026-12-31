@@ -20,6 +20,7 @@ import { contractBody, staffBody } from '~/components/staff/form-data';
 import { ActionNotice, LinkButton, Tabs } from '~/components/ui';
 import { ApiError, run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { invited } from '~/lib/manual-codes.server';
 import { leaveAction } from '~/lib/leave-actions.server';
 import { useSchoolAccess } from '~/lib/school-access';
 import type { Route } from './+types/staff-member';
@@ -119,7 +120,7 @@ export async function action({ request, params }: Route.ActionArgs) {
         () => api.post<{ invited: boolean }>(`${member}/portal/open`),
         (r) =>
           r.invited
-            ? '« Mon dossier » est ouvert : un SMS d’invitation est envoyé.'
+            ? invited('« Mon dossier » est ouvert.', 'Un SMS d’invitation est envoyé.')
             : '« Mon dossier » est ouvert dans l’espace habituel de cette personne.',
       );
     case 'portalClose':

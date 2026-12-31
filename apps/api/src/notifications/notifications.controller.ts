@@ -1,6 +1,7 @@
 import { Controller, Get, Inject, Post } from '@nestjs/common';
 import { desc, eq } from 'drizzle-orm';
 import { AllowAnyAccess } from '../school/access/school-access.js';
+import { WithoutLicense } from '../licensing/license.guard.js';
 import { CurrentUser, Roles, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { notificationReads, notifications } from '../db/schema.js';
@@ -9,6 +10,7 @@ import { whenLabel } from './when-label.js';
 /** Notifications réelles de l'utilisateur, sur mobile et dans les espaces web. */
 @Roles('eleve', 'parent', 'enseignant', 'personnel', 'etablissement')
 @AllowAnyAccess()
+@WithoutLicense()
 @Controller()
 export class NotificationsController {
   constructor(@Inject(DB) private readonly db: Db) {}

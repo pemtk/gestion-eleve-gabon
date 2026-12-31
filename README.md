@@ -330,12 +330,29 @@ Une école neuve se met donc en service **sans base de démonstration** : `SEED_
 création de l'école et de sa direction, puis classes, enseignants et élèves. Le parcours complet est testé dans
 `apps/api/test/accounts.e2e-spec.ts`.
 
+## Licences et installation chez un client
+
+Deux éditions, une seule base de code. La **plateforme hébergée** n'a pas de licence. L'**édition locale** est la même image d'API avec la
+clé publique de l'éditeur écrite à la construction (`LICENSE_PUBLIC_KEY`) : sa présence rend la licence obligatoire.
+
+- Licence : texte signé Ed25519 (`apps/api/src/licensing/license-code.ts`), lié à l'identifiant de l'installation. Règles (états, délai de
+  grâce, modules, message du bandeau) dans `packages/shared/src/licensing.ts`. Émission et registre : `/admin/licences` (hébergé, avec
+  `LICENSE_PRIVATE_KEY`) ; mise en place : `/admin/installation` (local).
+- `LicenseGuard` refuse toute écriture sans licence valable ou dans un module non compris ; la lecture reste toujours ouverte. Une route
+  utilisable sans licence porte `@WithoutLicense()`. Une route du personnel, de la paie ou du recrutement est rattachée à son module par son
+  droit (`@Allow`), sinon par `@LicensedModule(…)`.
+- Places : `LicenseSeatsService`, vérifié à chaque création de compte (hors élèves et parents).
+- `SMS_DELIVERY=manual` (API et web) : aucun SMS ; la direction ou l'administrateur crée les codes dans « Codes d'activation ».
+- Serveur : [`deploy/local`](deploy/local/GUIDE.md) (installation, sauvegardes chiffrées, restauration, mise à jour) ;
+  côté éditeur : [`deploy/README.md`](deploy/README.md).
+
 ## CI/CD (GitHub Actions)
 
 | Workflow | Déclencheur | Rôle |
 | --- | --- | --- |
-| `ci.yml` | push `main`, pull request | typecheck, lint, tests, builds API/web, bundle Android, icônes à jour, construction à blanc des images Docker |
+| `ci.yml` | push `main`, pull request | typecheck, lint, tests, builds API/web, bundle Android, icônes à jour, construction et démarrage des images Docker |
 | `release.yml` | push `main`, tag `vX.Y.Z` | publie `ghcr.io/<owner>/<repo>-api` et `-web` (GitHub Container Registry, sans secret) |
+| `local.yml` | manuel | archive de l'édition locale à remettre à un client. Variable : `LICENSE_PUBLIC_KEY` |
 | `mobile.yml` | push `main` (mobile), tag `mobile-vX.Y.Z`, manuel | EAS Update (canal `preview`) et EAS Build. Secret : `EXPO_TOKEN` |
 
 Dependabot met à jour npm (hebdo) et les actions (mensuel).

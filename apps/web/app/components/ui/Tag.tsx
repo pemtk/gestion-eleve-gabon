@@ -34,13 +34,13 @@ export function Tag({
 /** Même lecture que le design : Actif/À jour = doré clair, Suspendu/Faible/En retard = doré marqué, le reste neutre. */
 export function toneOf(label: string): Tone {
   if (
-    /^(Actif|Activé|À jour|Validé|Clôturée|Payé$|Soldé|Accordé|Approuvé|Accepté|Résolu|Clos|Retenue$|Embauchée|Ouvert$)/.test(
+    /^(Actif|Activé|Active$|À jour|Validé|Clôturée|Payé$|Soldé|Accordé|Approuvé|Accepté|Résolu|Clos|Retenue$|Embauchée|Ouvert$)/.test(
       label,
     )
   )
     return 'hi';
   if (
-    /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non reçu|Refusé|Désistement|Expir|En attente de signature|Retiré|Demandé|À payer|Payé en partie)/.test(
+    /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non reçu|Refusé|Désistement|Expir|En attente de signature|Retiré|Absente|Révoquée|À renouveler|Suspendue|Demandé|À payer|Payé en partie)/.test(
       label,
     )
   )

@@ -3,6 +3,7 @@
 **/build
 **/.react-router
 **/.expo
+**/license-public-key.txt
 .git
 .github
 apps/mobile

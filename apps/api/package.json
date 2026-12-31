@@ -24,6 +24,7 @@
     "db:generate": "node ../../node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node dist/db/migrate.js",
     "db:seed": "node dist/db/seed-cli.js",
+    "license:keys": "node dist/licensing/create-keys.js",
     "admin:create": "node dist/db/create-admin.js"
   },
   "dependencies": {

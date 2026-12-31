@@ -2,9 +2,11 @@ import { useFetcher } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPhone } from '@sge/shared';
 import { Avatar, Button, Notice, Section } from '~/components/ui';
+import { useManualCodes } from '~/lib/manual-codes';
 import type { StudentRow } from '~/lib/types';
 
 export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
+  const manualCodes = useManualCodes();
   const f = useFetcher<{ ok: boolean; message?: string; error?: string }>();
   const act = (intent: string, label: string, icon: string, locked = false) => (
     <f.Form method="post" action="/ecole/utilisateurs?tab=eleves" className="flex-1">
@@ -59,7 +61,7 @@ export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
         >
           Imprimer la fiche
         </Button>
-        {act('sendCode', 'Renvoyer l’invitation', 'message-square', !sms)}
+        {!manualCodes && act('sendCode', 'Renvoyer l’invitation', 'message-square', !sms)}
       </div>
       <div>
         <div className="mb-1 text-[11px] tracking-[.1em] text-accent-700 uppercase">

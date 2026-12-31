@@ -716,6 +716,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'shield', label: 'Vie scolaire', to: '/ecole/vie-scolaire' },
     { icon: 'settings', label: 'Configuration', to: '/ecole/configuration' },
     { icon: 'key-round', label: 'Accès', to: '/ecole/acces' },
+    { icon: 'ticket-check', label: 'Codes d’activation', to: '/ecole/codes' },
     { icon: 'palette', label: 'Identité de l’école', to: '/ecole/identite' },
     { icon: 'network', label: 'Vue réseau', to: '/ecole/reseau' },
     { icon: 'credit-card', label: 'Mon abonnement', to: '/ecole/abonnement' },
@@ -738,7 +739,10 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'layout-dashboard', label: 'Vue globale', to: '/admin' },
     { icon: 'building-2', label: 'Organisations', to: '/admin/organisations' },
     { icon: 'credit-card', label: 'Abonnements', to: '/admin/abonnements' },
+    { icon: 'badge-check', label: 'Licences', to: '/admin/licences' },
+    { icon: 'server', label: 'Installation', to: '/admin/installation' },
     { icon: 'user-cog', label: 'Agents & partenaires', to: '/admin/utilisateurs' },
+    { icon: 'ticket-check', label: 'Codes d’activation', to: '/admin/codes' },
     { icon: 'activity', label: 'Incidents', to: '/admin/incidents' },
   ],
 };

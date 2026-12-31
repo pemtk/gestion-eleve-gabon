@@ -22,6 +22,7 @@ import {
 import { RefreshTokens } from '../../auth/refresh-tokens.service.js';
 import type { AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
+import { LicenseSeatsService } from '../../licensing/license-seats.service.js';
 import { isForeignKeyViolation } from '../../db/errors.js';
 import { campuses, schoolAccess, users } from '../../db/schema.js';
 
@@ -32,6 +33,7 @@ export class SchoolAccessService {
     @Inject(DB) private readonly db: Db,
     private readonly accounts: AccountsService,
     private readonly refresh: RefreshTokens,
+    private readonly seats: LicenseSeatsService,
   ) {}
 
   async list(user: AuthUser, schoolId: string): Promise<SchoolAccessRow[]> {
@@ -127,6 +129,7 @@ export class SchoolAccessService {
       const row = await this.lock(tx, user, schoolId, id);
       if (!row.revokedAt)
         throw new ConflictException('Cet accès est déjà ouvert.');
+      await this.seats.assertFree('etablissement', tx);
       await tx
         .update(schoolAccess)
         .set({ revokedAt: null })

@@ -14,11 +14,14 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/design-tokens/package.json packages/design-tokens/
 COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev -w @sge/web -w @sge/shared -w @sge/design-tokens
+# Certaines dépendances sont installées dans l'application elle-même plutôt qu'à la racine : l'image doit les contenir aussi.
+RUN mkdir -p apps/web/node_modules
 
 FROM node:22-alpine
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=build /app/packages/shared/package.json /app/packages/shared/
 COPY --from=build /app/packages/shared/dist /app/packages/shared/dist
 COPY --from=build /app/apps/web/package.json /app/apps/web/

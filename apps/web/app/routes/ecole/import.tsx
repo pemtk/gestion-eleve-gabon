@@ -11,6 +11,7 @@ import { useStudentImport } from '~/components/import/use-student-import';
 import { Button, Notice } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { invited } from '~/lib/manual-codes.server';
 import type { ClassRow } from '~/lib/types';
 import type { Route } from './+types/import';
 
@@ -28,7 +29,10 @@ export async function action({ request }: Route.ActionArgs) {
         csv: str(fd, 'csv'),
       }),
     (r) =>
-      `Import terminé : ${r.imported} compte${r.imported > 1 ? 's' : ''} créé${r.imported > 1 ? 's' : ''}${r.skipped ? `, ${r.skipped} ligne${r.skipped > 1 ? 's' : ''} ignorée${r.skipped > 1 ? 's' : ''}` : ''}. Chaque élève active son compte avec le code SMS.`,
+      invited(
+        `Import terminé : ${r.imported} compte${r.imported > 1 ? 's' : ''} créé${r.imported > 1 ? 's' : ''}${r.skipped ? `, ${r.skipped} ligne${r.skipped > 1 ? 's' : ''} ignorée${r.skipped > 1 ? 's' : ''}` : ''}.`,
+        'Chaque élève active son compte avec le code SMS.',
+      ),
   );
 }
 

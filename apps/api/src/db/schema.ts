@@ -17,3 +17,4 @@ export * from './schema/payroll.js';
 export * from './schema/salary-payments.js';
 export * from './schema/recruitment.js';
 export * from './schema/branding.js';
+export * from './schema/licensing.js';
