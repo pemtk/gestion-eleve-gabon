@@ -136,6 +136,14 @@ export class PayrollQueryService {
     };
   }
 
+  /** Bulletins définitifs d'une personne, du plus récent au plus ancien. */
+  async closedOf(schoolId: string, staffId: string): Promise<Payslip[]> {
+    const slips = await this.payslips(schoolId, eq(payslips.staffId, staffId));
+    return slips
+      .filter((slip) => slip.status === 'Clôturée')
+      .sort((a, b) => b.month.localeCompare(a.month));
+  }
+
   /** Bulletins définitifs à imprimer : un seul ou toute la période. Une paie non clôturée n'en a pas. */
   async printable(
     schoolId: string,

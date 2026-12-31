@@ -28,6 +28,7 @@ import { getSetting, setSetting } from '../../db/settings.js';
 import { Allow } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
 import { staffScope, type StaffScope } from '../staff-access.service.js';
+import { StaffNoticesService } from '../portal/staff-notices.service.js';
 import { StaffLeaveQueryService } from './staff-leave-query.service.js';
 import { StaffLeaveService } from './staff-leave.service.js';
 
@@ -42,6 +43,7 @@ export class StaffLeaveController {
     private readonly query: StaffLeaveQueryService,
     private readonly leaves: StaffLeaveService,
     private readonly audit: AuditService,
+    private readonly notices: StaffNoticesService,
   ) {}
 
   private async write<T>(
@@ -98,15 +100,17 @@ export class StaffLeaveController {
 
   @Allow('leave.request')
   @Post('staff/:id/leaves')
-  request(
+  async request(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: leaveInputSchema }) body: z.infer<typeof leaveInputSchema>,
   ) {
-    return this.write(user, ip, 'request', id, (scope) =>
+    const created = await this.write(user, ip, 'request', id, (scope) =>
       this.leaves.request(user, scope, id, body),
     );
+    await this.notices.leaveRequested(created.id, user.sub);
+    return created;
   }
 
   @Allow('leave.request')
@@ -133,6 +137,7 @@ export class StaffLeaveController {
     await this.write(user, ip, 'approve', id, (scope) =>
       this.leaves.approve(user, scope, id, body.note),
     );
+    await this.notices.leaveChanged(id);
     return { ok: true };
   }
 
@@ -147,6 +152,7 @@ export class StaffLeaveController {
     await this.write(user, ip, 'refuse', id, (scope) =>
       this.leaves.refuse(user, scope, id, body.note),
     );
+    await this.notices.leaveChanged(id);
     return { ok: true };
   }
 
@@ -161,6 +167,7 @@ export class StaffLeaveController {
     await this.write(user, ip, 'cancel', id, (scope) =>
       this.leaves.cancel(user, scope, id, body.note),
     );
+    await this.notices.leaveChanged(id);
     return { ok: true };
   }
 

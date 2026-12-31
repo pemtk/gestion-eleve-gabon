@@ -141,9 +141,10 @@ export class StaffLeaveService {
     scope: StaffScope,
     id: string,
     note: string,
+    from: LeaveStatus[] = ['Demandé', 'Vérifié', 'Approuvé'],
   ): Promise<void> {
     return this.step(scope, id, async (tx, leave, member) => {
-      this.assertStatus(leave, ['Demandé', 'Vérifié', 'Approuvé']);
+      this.assertStatus(leave, from);
       await this.decide(tx, user, leave, 'Annulé', note);
       if (leave.status === 'Approuvé')
         await this.access.log(tx, user, member, [

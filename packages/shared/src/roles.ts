@@ -1,8 +1,9 @@
-/** Les 7 profils du manuel utilisateur et leurs droits d'accès (annexe 13.2). */
+/** Les 7 profils du manuel utilisateur et leurs droits d'accès (annexe 13.2), et le personnel sans compte enseignant ni établissement. */
 export const ROLES = [
   'eleve',
   'parent',
   'enseignant',
+  'personnel',
   'etablissement',
   'agent',
   'partenaire',
@@ -16,6 +17,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   eleve: 'Élève',
   parent: 'Parent',
   enseignant: 'Enseignant',
+  personnel: 'Personnel',
   etablissement: 'Établissement',
   agent: 'Agent',
   partenaire: 'Partenaire institutionnel',
@@ -27,6 +29,7 @@ export const ROLE_SUPPORTS: Record<Role, Support[]> = {
   eleve: ['mobile'],
   parent: ['mobile'],
   enseignant: ['mobile', 'web'],
+  personnel: ['web'],
   etablissement: ['web'],
   agent: ['web'],
   partenaire: ['web'],
@@ -37,9 +40,10 @@ export const MOBILE_ROLES: Role[] = ROLES.filter((r) => ROLE_SUPPORTS[r].include
 export const WEB_ROLES: Role[] = ROLES.filter((r) => ROLE_SUPPORTS[r].includes('web'));
 
 /** Espaces web (un par profil institutionnel). */
-export type WebSpace = 'enseignant' | 'ecole' | 'agent' | 'partenaire' | 'admin';
+export type WebSpace = 'enseignant' | 'personnel' | 'ecole' | 'agent' | 'partenaire' | 'admin';
 export const WEB_SPACE_OF: Partial<Record<Role, WebSpace>> = {
   enseignant: 'enseignant',
+  personnel: 'personnel',
   etablissement: 'ecole',
   agent: 'agent',
   partenaire: 'partenaire',
@@ -47,6 +51,7 @@ export const WEB_SPACE_OF: Partial<Record<Role, WebSpace>> = {
 };
 export const ROLE_OF_SPACE: Record<WebSpace, Role> = {
   enseignant: 'enseignant',
+  personnel: 'personnel',
   ecole: 'etablissement',
   agent: 'agent',
   partenaire: 'partenaire',
@@ -82,6 +87,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: O,
     parent: N,
     enseignant: 'sa-classe',
+    personnel: N,
     etablissement: O,
     agent: N,
     partenaire: N,
@@ -91,6 +97,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: 'soi',
     parent: 'ses-enfants',
     enseignant: 'sa-classe',
+    personnel: N,
     etablissement: O,
     agent: 'agrege',
     partenaire: 'agrege',
@@ -100,6 +107,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: 'soi',
     parent: 'ses-enfants',
     enseignant: 'sa-classe',
+    personnel: N,
     etablissement: O,
     agent: 'agrege',
     partenaire: 'agrege',
@@ -109,6 +117,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: N,
     parent: N,
     enseignant: 'sa-classe',
+    personnel: N,
     etablissement: O,
     agent: N,
     partenaire: N,
@@ -118,6 +127,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: N,
     parent: N,
     enseignant: O,
+    personnel: N,
     etablissement: O,
     agent: N,
     partenaire: N,
@@ -127,6 +137,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: N,
     parent: 'ouvrir',
     enseignant: 'ouvrir',
+    personnel: N,
     etablissement: 'traiter',
     agent: N,
     partenaire: N,
@@ -136,6 +147,7 @@ export const ACCESS_MATRIX: Record<Capability, Record<Role, Access>> = {
     eleve: N,
     parent: N,
     enseignant: N,
+    personnel: N,
     etablissement: N,
     agent: N,
     partenaire: N,
@@ -150,6 +162,7 @@ export function can(role: Role, capability: Capability): boolean {
 /** Page d'accueil de chaque profil dans l'application web. */
 export const WEB_HOME: Record<WebSpace, string> = {
   enseignant: '/enseignant',
+  personnel: '/personnel',
   ecole: '/ecole',
   agent: '/agent',
   partenaire: '/partenaire',

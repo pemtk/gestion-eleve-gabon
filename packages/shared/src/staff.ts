@@ -134,7 +134,10 @@ export const staffDocumentSchema = z.object({
   category: z.enum(STAFF_DOCUMENT_CATEGORIES),
   label: text(120),
   fileId: z.string().min(1),
+  /** La personne concernée voit ce document dans « Mon dossier ». */
+  visibleToStaff: z.boolean().default(false),
 });
+export const documentVisibilitySchema = z.object({ visibleToStaff: z.boolean() });
 
 export const campusInputSchema = z.object({
   name: z.string().trim().min(1, 'Le nom du campus est obligatoire.').max(100),
@@ -244,7 +247,10 @@ export interface StaffDocument {
   fileName: string;
   size: number;
   createdAt: string;
+  visibleToStaff: boolean;
 }
+/** Accès de la personne à « Mon dossier ». */
+export type StaffPortalState = 'Fermé' | 'Invitation envoyée' | 'Ouvert';
 export interface StaffMember extends StaffInput {
   id: string;
   campus: string | null;
@@ -252,6 +258,7 @@ export interface StaffMember extends StaffInput {
   manager: string | null;
   archivedAt: string | null;
   leftOn: string | null;
+  portal: StaffPortalState;
   events: StaffEvent[];
   documents: StaffDocument[];
 }

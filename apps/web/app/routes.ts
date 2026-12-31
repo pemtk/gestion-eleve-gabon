@@ -6,6 +6,17 @@ export default [
   route('logout', 'routes/logout.tsx'),
   route('fichiers/:id', 'routes/fichier.ts'),
 
+  route('mon-bulletin/:slipId', 'routes/mon-dossier/payslip-pdf.ts'),
+
+  // Personnel sans autre espace (surveillant, agent technique…)
+  ...prefix('personnel', [
+    layout('routes/personnel/layout.tsx', [
+      index('routes/mon-dossier/file.tsx', { id: 'personnel-dossier' }),
+      route('bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', { id: 'personnel-bulletin' }),
+      route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'personnel-notices' }),
+    ]),
+  ]),
+
   // Enseignant
   ...prefix('enseignant', [
     layout('routes/enseignant/layout.tsx', [
@@ -18,6 +29,11 @@ export default [
       route('notes', 'routes/enseignant/grades.tsx'),
       route('appel', 'routes/enseignant/attendance.tsx'),
       route('annonces', 'routes/enseignant/announcements.tsx'),
+      route('dossier', 'routes/mon-dossier/file.tsx', { id: 'enseignant-dossier' }),
+      route('dossier/bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', {
+        id: 'enseignant-bulletin',
+      }),
+      route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'enseignant-notices' }),
     ]),
   ]),
 
@@ -37,6 +53,12 @@ export default [
       route('paie/:periodId', 'routes/ecole/payroll-period.tsx'),
       route('avances', 'routes/ecole/loans.tsx'),
       route('avances/:loanId', 'routes/ecole/loan.tsx'),
+      route('rapports', 'routes/ecole/staff-reports.tsx'),
+      route('mon-dossier', 'routes/mon-dossier/file.tsx', { id: 'ecole-dossier' }),
+      route('mon-dossier/bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', {
+        id: 'ecole-bulletin',
+      }),
+      route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'ecole-notices' }),
       route('emplois-du-temps', 'routes/ecole/timetables.tsx'),
       route('utilisateurs/import', 'routes/ecole/import.tsx'),
       route('configuration', 'routes/ecole/config.tsx'),
@@ -52,6 +74,7 @@ export default [
     ]),
     route('bulletins.pdf', 'routes/ecole/payslips-pdf.ts'),
     route('personnel.csv', 'routes/ecole/staff-export.ts'),
+    route('rapport/:kind/:format', 'routes/ecole/staff-report-file.ts'),
   ]),
 
   // Agent

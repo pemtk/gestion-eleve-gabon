@@ -12,6 +12,7 @@ import { Allow } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
 import { staffScope } from '../staff-access.service.js';
 import { parseParam } from './params.js';
+import { StaffNoticesService } from '../portal/staff-notices.service.js';
 import { StaffAttendanceService } from './staff-attendance.service.js';
 
 /** Pointage du personnel par la direction, les ressources humaines ou un responsable de campus. */
@@ -23,6 +24,7 @@ export class StaffAttendanceController {
     private readonly policy: SchoolPolicy,
     private readonly attendance: StaffAttendanceService,
     private readonly audit: AuditService,
+    private readonly notices: StaffNoticesService,
   ) {}
 
   @Get('staff-attendance/day/:date')
@@ -58,6 +60,13 @@ export class StaffAttendanceController {
         ip,
       },
       () => this.attendance.save(user, staffScope(user), body.date, body.marks),
+    );
+    await this.notices.absences(
+      schoolOf(user),
+      body.date,
+      body.marks
+        .filter((mark) => mark.status === 'Absent' && !mark.justified)
+        .map((mark) => mark.staffId),
     );
     return { ok: true };
   }

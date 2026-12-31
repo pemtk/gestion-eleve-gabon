@@ -37,6 +37,7 @@ export interface NewAccount {
 }
 
 const WEB_ROLES = new Set<Role>([
+  'personnel',
   'etablissement',
   'agent',
   'partenaire',
@@ -60,6 +61,20 @@ export class AccountsService {
       .from(users)
       .where(eq(users.phone, normalizePhone(phone)));
     return !!row;
+  }
+
+  /** Compte existant pour ce numéro, écrit au format national ou international de l'école. */
+  async byPhone(phone: string, schoolId: string, ex: Executor = this.db) {
+    const [row] = await ex
+      .select()
+      .from(users)
+      .where(
+        eq(
+          users.phone,
+          normalizePhone(phone, await this.countryOf(schoolId, ex)),
+        ),
+      );
+    return row ?? null;
   }
 
   /** Pays de l'organisation de rattachement : un numéro national prend son indicatif. */

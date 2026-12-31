@@ -27,7 +27,19 @@ export type NoticeKind =
   | 'link_accepted'
   | 'link_refused'
   | 'reward_reached'
-  | 'case_received';
+  | 'case_received'
+  | 'staff_leave_requested'
+  | 'staff_leave_decided'
+  | 'staff_absence'
+  | 'staff_payroll_ready'
+  | 'staff_payslip'
+  | 'staff_paid'
+  | 'staff_loan_changed'
+  | 'staff_loan_due'
+  | 'staff_contract_action'
+  | 'staff_hours_to_validate'
+  | 'staff_change_requested'
+  | 'staff_change_decided';
 
 /** Icône (Lucide) de chaque notification : listée ici pour être incluse dans l'application. */
 export const NOTICE_ICONS: Record<NoticeKind, string> = {
@@ -45,6 +57,18 @@ export const NOTICE_ICONS: Record<NoticeKind, string> = {
   link_refused: 'circle-x',
   reward_reached: 'gift',
   case_received: 'shield',
+  staff_leave_requested: 'calendar-off',
+  staff_leave_decided: 'calendar-off',
+  staff_absence: 'user-x',
+  staff_payroll_ready: 'wallet',
+  staff_payslip: 'wallet',
+  staff_paid: 'hand-coins',
+  staff_loan_changed: 'hand-coins',
+  staff_loan_due: 'hand-coins',
+  staff_contract_action: 'file-text',
+  staff_hours_to_validate: 'clock',
+  staff_change_requested: 'pencil',
+  staff_change_decided: 'pencil',
 };
 
 export interface NoticeParams {
@@ -58,6 +82,12 @@ export interface NoticeParams {
   from?: string;
   /** Nom complet de l'enfant d'une demande de rattachement. */
   child?: string;
+  /** Membre du personnel concerné. */
+  person?: string;
+  /** Mois de paie ou de cours, en toutes lettres. */
+  month?: string;
+  /** Nouvel état d'une demande ou d'un contrat. */
+  status?: string;
 }
 
 type Template = (p: NoticeParams) => string;
@@ -79,6 +109,18 @@ const fr: Record<NoticeKind, Template> = {
     `L’école a refusé votre rattachement à ${p.child}. Contactez-la si c’est une erreur.`,
   reward_reached: (p) => `${p.firstName} a atteint l’objectif de la récompense « ${p.title} ».`,
   case_received: () => 'Votre signalement a été reçu : l’école le prend en charge.',
+  staff_leave_requested: (p) => `${p.person} demande un congé (${p.date}).`,
+  staff_leave_decided: (p) => `Votre congé (${p.date}) est au statut « ${p.status} ».`,
+  staff_absence: (p) => `Vous êtes noté absent le ${p.date}, sans justificatif.`,
+  staff_payroll_ready: (p) => `La paie de ${p.month} est préparée : elle attend votre validation.`,
+  staff_payslip: (p) => `Votre bulletin de ${p.month} est disponible.`,
+  staff_paid: (p) => `Un versement de salaire a été enregistré (${p.month}).`,
+  staff_loan_changed: (p) => `Votre ${p.label} est au statut « ${p.status} ».`,
+  staff_loan_due: (p) => `Une échéance (${p.label}) est prévue sur votre paie de ${p.month}.`,
+  staff_contract_action: (p) => `Contrat de ${p.person} : ${p.status}.`,
+  staff_hours_to_validate: (p) => `Des heures de cours de ${p.month} attendent votre validation.`,
+  staff_change_requested: (p) => `${p.person} demande une modification de ses coordonnées.`,
+  staff_change_decided: (p) => `L’école a ${p.status} votre demande de modification.`,
 };
 
 // BROUILLONS sango — à faire valider par un locuteur natif avant mise en production.
@@ -102,3 +144,14 @@ export function renderNotice(
   const template = (locale === 'sg' && sg[kind]) || fr[kind];
   return template(params);
 }
+
+/** Onglet de « Mon dossier » où mène une notification adressée à un membre du personnel ; absent pour les autres. */
+export const STAFF_FILE_TAB: Partial<Record<NoticeKind, string>> = {
+  staff_leave_decided: 'conges',
+  staff_absence: 'presences',
+  staff_payslip: 'paie',
+  staff_paid: 'paie',
+  staff_loan_changed: 'paie',
+  staff_loan_due: 'paie',
+  staff_change_decided: 'dossier',
+};

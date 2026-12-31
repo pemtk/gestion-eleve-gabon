@@ -7,6 +7,7 @@ import {
   DEMO_USERS,
   SECOND_SCHOOL_DIRECTOR,
   SECOND_SCHOOL_ID,
+  STAFF_REPORT_KINDS,
   todayIso,
 } from '@sge/shared';
 import { hashPassword } from '../src/auth/password.js';
@@ -813,6 +814,34 @@ describe('Isolation entre établissements', () => {
     await post(`/school/loan-repayments/${repayment.id}/cancel`, b, {
       reason: 'x',
     }).expect(404);
+  });
+
+  it('« Mon dossier », ses demandes et les rapports restent propres à chaque école', async () => {
+    const guard = await c.token('personnel');
+    const { id } = (
+      await post('/me/staff/changes', guard, { address: 'Ailleurs' }).expect(
+        201,
+      )
+    ).body as { id: string };
+    expect((await get('/school/staff-changes', b).expect(200)).body).toEqual(
+      [],
+    );
+    await post(`/school/staff-changes/${id}/decide`, b, {
+      accepted: true,
+    }).expect(404);
+    for (const step of ['open', 'close', 'resend'])
+      await post(`/school/staff/demo-staff-3/portal/${step}`, b).expect(404);
+    expect(
+      (await post('/school/staff-portal/teachers', b).expect(201)).body,
+    ).toEqual({ count: 0 });
+    const month = todayIso().slice(0, 7);
+    for (const kind of STAFF_REPORT_KINDS) {
+      const { text } = await get(
+        `/school/staff-reports/${kind}?from=${month}&to=${month}`,
+        b,
+      ).expect(200);
+      expect(text).not.toMatch(/Boukandou|Moussavou|Campus principal/);
+    }
   });
 
   it('les accès d’une école ne se voient ni ne se modifient depuis une autre', async () => {

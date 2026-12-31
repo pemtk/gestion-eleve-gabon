@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm';
+import type { StaffChangeRequest } from '@sge/shared';
 import {
+  boolean,
   date,
   foreignKey,
   index,
+  jsonb,
   numeric,
   pgTable,
   serial,
@@ -80,6 +83,10 @@ export const staff = pgTable(
     managerId: text('manager_id'),
     /** Compte enseignant correspondant, s'il en a un. */
     teacherId: text('teacher_id').unique(),
+    /** Compte qui ouvre « Mon dossier », posé seulement par l'école. Vide = pas d'accès. */
+    userId: text('user_id')
+      .unique()
+      .references(() => users.id, { onDelete: 'set null' }),
     leftOn: date('left_on', { mode: 'string' }),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -186,6 +193,8 @@ export const staffDocuments = pgTable(
       .notNull()
       .unique()
       .references(() => files.id),
+    /** Partagé avec la personne concernée, dans « Mon dossier ». */
+    visibleToStaff: boolean('visible_to_staff').notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
@@ -194,6 +203,36 @@ export const staffDocuments = pgTable(
       columns: [t.staffId, t.schoolId],
       foreignColumns: [staff.id, staff.schoolId],
       name: 'staff_documents_staff_same_school_fk',
+    }),
+  ],
+);
+
+/** Modification de coordonnées demandée par la personne elle-même : rien ne change avant l'accord de l'école. */
+export const staffChangeRequests = pgTable(
+  'staff_change_requests',
+  {
+    id: text('id').primaryKey(),
+    schoolId: schoolId(),
+    staffId: text('staff_id').notNull(),
+    changes: jsonb('changes').$type<StaffChangeRequest['changes']>().notNull(),
+    status: text('status').notNull().default('Demandé'),
+    note: text('note').notNull().default(''),
+    createdAt: createdAt(),
+    decidedBy: text('decided_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('staff_change_requests_school_idx').on(t.schoolId, t.status),
+    // Une seule demande en attente par personne.
+    uniqueIndex('staff_change_requests_pending_uq')
+      .on(t.staffId)
+      .where(sql`${t.status} = 'Demandé'`),
+    foreignKey({
+      columns: [t.staffId, t.schoolId],
+      foreignColumns: [staff.id, staff.schoolId],
+      name: 'staff_change_requests_staff_same_school_fk',
     }),
   ],
 );

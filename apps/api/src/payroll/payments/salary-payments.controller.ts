@@ -30,6 +30,7 @@ import { getSetting, setSetting } from '../../db/settings.js';
 import { Allow } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
 import { parseParam } from '../../staff/time/params.js';
+import { StaffNoticesService } from '../../staff/portal/staff-notices.service.js';
 import { SalaryPaymentsService } from './salary-payments.service.js';
 
 /** Paiement des salaires d'une paie clôturée : un par un ou groupé, avec annulation motivée. Tout est tracé. */
@@ -42,6 +43,7 @@ export class SalaryPaymentsController {
     private readonly policy: SchoolPolicy,
     private readonly payments: SalaryPaymentsService,
     private readonly audit: AuditService,
+    private readonly notices: StaffNoticesService,
   ) {}
 
   private async write<T>(
@@ -88,29 +90,43 @@ export class SalaryPaymentsController {
   }
 
   @Post('payslips/:id/payments')
-  pay(
+  async pay(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: salaryPaymentSchema })
     body: z.infer<typeof salaryPaymentSchema>,
   ) {
-    return this.write(user, ip, 'create', id, { payment: body }, (s) =>
-      this.payments.pay(user, s, id, body),
+    const paid = await this.write(
+      user,
+      ip,
+      'create',
+      id,
+      { payment: body },
+      (s) => this.payments.pay(user, s, id, body),
     );
+    await this.notices.paid(schoolOf(user), [id]);
+    return paid;
   }
 
   @Post('payroll-periods/:id/payments')
-  payGroup(
+  async payGroup(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: groupPaymentSchema })
     body: z.infer<typeof groupPaymentSchema>,
   ) {
-    return this.write(user, ip, 'group', id, { payment: body }, (s) =>
-      this.payments.payGroup(user, s, id, body),
+    const paid = await this.write(
+      user,
+      ip,
+      'group',
+      id,
+      { payment: body },
+      (s) => this.payments.payGroup(user, s, id, body),
     );
+    await this.notices.paid(schoolOf(user), body.slipIds);
+    return paid;
   }
 
   @HttpCode(204)

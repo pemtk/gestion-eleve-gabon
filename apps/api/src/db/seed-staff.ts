@@ -1,6 +1,7 @@
 import {
   addDays,
   DEFAULT_LEAVE_SETTINGS,
+  DEMO_USERS,
   leaveDays,
   todayIso,
 } from '@sge/shared';
@@ -62,6 +63,13 @@ export async function seedStaff(tx: Executor, schoolId: string): Promise<void> {
         departmentId: `demo-dept-${dept}`,
         hiredOn: addDays(today, -700),
         teacherId: n === '2' ? 't1' : null,
+        // Deux personnes ouvrent déjà « Mon dossier » : l'enseignant et le surveillant de la démonstration.
+        userId:
+          n === '2'
+            ? DEMO_USERS.enseignant.id
+            : n === '3'
+              ? DEMO_USERS.personnel.id
+              : null,
       }),
     ),
   );

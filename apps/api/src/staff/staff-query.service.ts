@@ -191,6 +191,7 @@ export class StaffQueryService {
         .select({
           campus: campuses.name,
           department: departments.name,
+          portalActive: users.activated,
           manager: sql<
             string | null
           >`${manager.firstName} || ' ' || ${manager.lastName}`,
@@ -199,6 +200,7 @@ export class StaffQueryService {
         .leftJoin(campuses, eq(campuses.id, staff.campusId))
         .leftJoin(departments, eq(departments.id, staff.departmentId))
         .leftJoin(manager, eq(manager.id, staff.managerId))
+        .leftJoin(users, eq(users.id, staff.userId))
         .where(eq(staff.id, row.id)),
       this.db
         .select({ event: staffEvents, author: users.name })
@@ -220,7 +222,7 @@ export class StaffQueryService {
         )
         .orderBy(desc(staffDocuments.createdAt)),
     ]);
-    const { schoolId: _school, createdAt: _created, ...fields } = row;
+    const { schoolId: _school, createdAt: _created, userId, ...fields } = row;
     return {
       ...fields,
       category: row.category as StaffCategory,
@@ -229,6 +231,11 @@ export class StaffQueryService {
       campus: names?.campus ?? null,
       department: names?.department ?? null,
       manager: names?.manager ?? null,
+      portal: !userId
+        ? 'Fermé'
+        : names?.portalActive
+          ? 'Ouvert'
+          : 'Invitation envoyée',
       events: events.map(({ event, author }) => ({
         id: event.id,
         at: event.at.toISOString(),
@@ -246,6 +253,7 @@ export class StaffQueryService {
         fileName: name,
         size,
         createdAt: doc.createdAt.toISOString(),
+        visibleToStaff: doc.visibleToStaff,
       })),
     };
   }

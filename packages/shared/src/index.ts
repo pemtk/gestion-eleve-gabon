@@ -22,3 +22,5 @@ export * from './payroll.js';
 export * from './salary-payments.js';
 export * from './loans.js';
 export * from './school-access.js';
+export * from './staff-portal.js';
+export * from './staff-reports.js';

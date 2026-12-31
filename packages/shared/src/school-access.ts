@@ -139,7 +139,9 @@ export const FULL_SCHOOL_ACCESS: SchoolAccess = {
 };
 
 /** Droit nécessaire pour chaque page de l'espace établissement ; une page absente est réservée à la direction. */
-export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission> = {
+export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission | SchoolPermission[]> = {
+  // Un rapport au moins s'ouvre avec l'un de ces droits ; chaque rapport vérifie le sien.
+  '/ecole/rapports': ['staff.read', 'hours.validate'],
   '/ecole/utilisateurs': 'users.manage',
   '/ecole/personnel': 'staff.read',
   '/ecole/paie': 'payroll.prepare',
@@ -154,10 +156,15 @@ export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission> = {
   '/ecole/annonces': 'communication',
   '/ecole/messages': 'communication',
 };
+/** Pages personnelles : ouvertes à tout compte de l'établissement, quels que soient ses droits. */
+const PERSONAL_PAGES = ['/ecole/mon-dossier', '/ecole/notifications'];
 export function canOpenPage(access: SchoolAccess, to: string): boolean {
   if (access.full) return true;
-  const permission = SCHOOL_PAGE_PERMISSIONS[to.split('?')[0]!];
-  return !!permission && access.permissions.includes(permission);
+  const page = to.split('?')[0]!;
+  if (PERSONAL_PAGES.includes(page)) return true;
+  return [SCHOOL_PAGE_PERMISSIONS[page] ?? []]
+    .flat()
+    .some((permission) => access.permissions.includes(permission));
 }
 
 /** Ligne de la page « Accès ». */

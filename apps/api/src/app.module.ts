@@ -94,6 +94,17 @@ import { MeTimetableController } from './learning/me-timetable.controller.js';
 import { SchoolSubscriptionController } from './school/school-subscription.controller.js';
 import { SchoolPolicy } from './school/school.policy.js';
 
+import { MyFileController } from './staff/portal/my-file.controller.js';
+import { MyFileService } from './staff/portal/my-file.service.js';
+import { StaffAlertsScheduler } from './staff/portal/staff-alerts.scheduler.js';
+import { StaffChangesService } from './staff/portal/staff-changes.service.js';
+import { StaffNoticesService } from './staff/portal/staff-notices.service.js';
+import { StaffPortalAccessService } from './staff/portal/staff-portal-access.service.js';
+import { StaffPortalController } from './staff/portal/staff-portal.controller.js';
+import { StaffReportsController } from './staff/reports/staff-reports.controller.js';
+import { StaffReportsService } from './staff/reports/staff-reports.service.js';
+import { PayReportsService } from './staff/reports/pay-reports.service.js';
+import { TimeReportsService } from './staff/reports/time-reports.service.js';
 import { StaffAccessService } from './staff/staff-access.service.js';
 import { StaffContractsController } from './staff/staff-contracts.controller.js';
 import { StaffContractsService } from './staff/staff-contracts.service.js';
@@ -160,6 +171,9 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     MeTimetableController,
     SchoolAccessController,
     StaffController,
+    StaffPortalController,
+    MyFileController,
+    StaffReportsController,
     StaffContractsController,
     StaffDocumentsController,
     StaffStructureController,
@@ -239,6 +253,14 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     PartnerService,
     SchoolAccessService,
     StaffAccessService,
+    StaffPortalAccessService,
+    StaffChangesService,
+    StaffNoticesService,
+    StaffAlertsScheduler,
+    MyFileService,
+    StaffReportsService,
+    PayReportsService,
+    TimeReportsService,
     StaffContractsService,
     StaffQueryService,
     StaffRecordsService,

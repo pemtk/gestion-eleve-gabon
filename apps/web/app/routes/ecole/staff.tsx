@@ -2,11 +2,14 @@ import { Form } from 'react-router';
 import {
   plural,
   type ContractAlert,
+  type SchoolAccess,
+  type StaffChangeRequest,
   type StaffListResult,
   type StaffStructure,
   type StaffSummary,
 } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
+import { ChangeRequestsTab } from '~/components/staff/ChangeRequestsTab';
 import { ContractAlertsTab } from '~/components/staff/ContractAlertsTab';
 import { campusBody } from '~/components/staff/form-data';
 import { StaffFilters } from '~/components/staff/StaffFilters';
@@ -20,7 +23,7 @@ import { useSchoolAccess } from '~/lib/school-access';
 import { useSchoolName } from '~/lib/school';
 import type { Route } from './+types/staff';
 
-const TABS = ['dossiers', 'contrats', 'organisation'] as const;
+const TABS = ['dossiers', 'contrats', 'demandes', 'organisation'] as const;
 
 /** Personnel de l'établissement : dossiers, contrats à traiter, campus et départements. */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -40,11 +43,15 @@ export async function loader({ request }: Route.LoaderArgs) {
     archived: String(left),
     page: get('page') || '1',
   });
-  const [list, summary, structure, alerts] = await Promise.all([
+  const access = await api.get<SchoolAccess>('/school/access');
+  const [list, summary, structure, alerts, changes] = await Promise.all([
     api.get<StaffListResult>(`/school/staff?${query}`),
     api.get<StaffSummary>('/school/staff-summary'),
     api.get<StaffStructure>('/school/staff-structure'),
     api.get<ContractAlert[]>('/school/staff-contracts'),
+    access.permissions.includes('staff.write')
+      ? api.get<StaffChangeRequest[]>('/school/staff-changes')
+      : [],
   ]);
   params.delete('page');
   return {
@@ -53,6 +60,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     summary,
     structure,
     alerts,
+    changes,
     filters,
     search: params.toString(),
   };
@@ -67,6 +75,23 @@ export async function action({ request }: Route.ActionArgs) {
       return run(
         () => api.post<{ created: number }>('/school/staff-from-teachers'),
         (r) => `${plural(r.created, 'dossier créé', 'dossiers créés')} depuis les enseignants.`,
+      );
+    case 'openTeachers':
+      return run(
+        () => api.post<{ count: number }>('/school/staff-portal/teachers'),
+        (r) =>
+          r.count
+            ? `« Mon dossier » est ouvert à ${plural(r.count, 'enseignant')}.`
+            : '« Mon dossier » est déjà ouvert à tous les enseignants qui ont un compte.',
+      );
+    case 'decideChange':
+      return run(
+        () =>
+          api.post(`/school/staff-changes/${id}/decide`, {
+            accepted: str(fd, 'accepted') === 'on',
+            note: str(fd, 'reason'),
+          }),
+        'Réponse enregistrée : la personne est prévenue.',
       );
     case 'settings':
       return run(
@@ -121,6 +146,16 @@ export default function Staff({ loaderData: d, actionData }: Route.ComponentProp
             badge: String(d.alerts.length),
             active: d.tab === 'contrats',
           },
+          ...(can('staff.write')
+            ? [
+                {
+                  to: link('demandes'),
+                  label: 'Demandes du personnel',
+                  badge: String(d.changes.length),
+                  active: d.tab === 'demandes',
+                },
+              ]
+            : []),
           ...(can('staff.settings')
             ? [
                 {
@@ -175,6 +210,9 @@ export default function Staff({ loaderData: d, actionData }: Route.ComponentProp
           canConfigure={can('staff.settings')}
           canOpenContracts={can('salary.read')}
         />
+      )}
+      {d.tab === 'demandes' && can('staff.write') && (
+        <ChangeRequestsTab requests={d.changes} canOpenPortal={can('salary.read')} />
       )}
       {d.tab === 'organisation' && can('staff.settings') && (
         <StructureTab structure={d.structure} />
