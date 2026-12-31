@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 import type { Executor } from '../../accounts/accounts.service.js';
 import type { AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { getSetting } from '../../db/settings.js';
+import { getLeaveRules, getSetting } from '../../db/settings.js';
 import { staff, staffLeaveCredits, staffLeaves } from '../../db/schema.js';
 import {
   inScope,
@@ -43,13 +43,14 @@ export class StaffLeaveService {
     staffId: string,
     input: LeaveInput,
   ): Promise<{ id: string }> {
-    const settings = await getSetting(this.db, scope.schoolId, 'leave');
+    const settings = await getLeaveRules(this.db, scope.schoolId);
     const type = settings.types.find((known) => known.name === input.type);
     if (!type) throw new BadRequestException('Type de congé inconnu.');
     const days = leaveDays(
       input.startDate,
       input.endDate,
       settings.workingDays,
+      settings.holidays,
     );
     if (!days)
       throw new BadRequestException(

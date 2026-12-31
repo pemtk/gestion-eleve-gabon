@@ -137,6 +137,8 @@ import { StaffStructureController } from './staff/staff-structure.controller.js'
 
 import { StaffAttendanceController } from './staff/time/staff-attendance.controller.js';
 import { StaffAttendanceService } from './staff/time/staff-attendance.service.js';
+import { HolidaysController } from './staff/time/holidays.controller.js';
+import { HolidaysService } from './staff/time/holidays.service.js';
 import { StaffLeaveController } from './staff/time/staff-leave.controller.js';
 import { StaffLeaveService } from './staff/time/staff-leave.service.js';
 import { StaffLeaveQueryService } from './staff/time/staff-leave-query.service.js';
@@ -200,6 +202,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffDocumentsController,
     StaffStructureController,
     StaffAttendanceController,
+    HolidaysController,
     StaffLeaveController,
     TeachingHoursController,
     RecruitmentController,
@@ -295,6 +298,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffRecordsService,
     StaffImportService,
     StaffAttendanceService,
+    HolidaysService,
     StaffLeaveService,
     StaffLeaveQueryService,
     TeachingHoursService,

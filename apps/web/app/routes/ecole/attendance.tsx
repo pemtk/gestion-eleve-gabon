@@ -1,5 +1,7 @@
 import {
+  holidayOn,
   todayIso,
+  type Holiday,
   type StaffAttendanceMark,
   type StaffAttendanceRow,
   type StaffAttendanceSummary,
@@ -7,7 +9,7 @@ import {
 import { AttendanceMonth } from '~/components/attendance/AttendanceMonth';
 import { AttendanceSheet } from '~/components/attendance/AttendanceSheet';
 import { PageHeader, PeriodPicker } from '~/components/blocks';
-import { ActionNotice, Tabs } from '~/components/ui';
+import { ActionNotice, Notice, Tabs } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { dayParam, monthParam, str } from '~/lib/form';
 import { useSchoolName } from '~/lib/school';
@@ -21,7 +23,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const monthly = params.get('tab') === 'mois';
   const date = dayParam(params.get('jour'), today);
   const month = monthParam(params.get('mois'), today);
+  const holidays = monthly ? [] : await api.get<Holiday[]>('/school/holidays');
   return {
+    holiday: holidayOn(date, holidays)?.name ?? null,
     today,
     date,
     month,
@@ -75,6 +79,11 @@ export default function Attendance({ loaderData: d, actionData }: Route.Componen
         ]}
       />
       <ActionNotice result={actionData ?? undefined} />
+      {d.holiday && (
+        <Notice tone="info">
+          Jour férié : {d.holiday}. Ne pointez que les personnes qui ont travaillé.
+        </Notice>
+      )}
       {d.sheet && (
         <AttendanceSheet key={JSON.stringify(d.sheet) + d.date} rows={d.sheet} date={d.date} />
       )}

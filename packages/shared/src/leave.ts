@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { holidayOn, type Holiday } from './holidays.js';
 import { addDays } from './staff.js';
 
 /** Congés et permissions du personnel. Aucune durée légale n'est supposée : chaque école saisit ses propres droits. */
@@ -35,6 +36,10 @@ export const leaveSettingsSchema = z.object({
   reviewRequired: z.boolean(),
 });
 export type LeaveSettings = z.infer<typeof leaveSettingsSchema>;
+/** Règles utiles pour décompter un congé : réglages de l'école et ses jours fériés. */
+export interface LeaveRules extends LeaveSettings {
+  holidays: Holiday[];
+}
 
 export const DEFAULT_LEAVE_SETTINGS: LeaveSettings = {
   types: [
@@ -86,11 +91,20 @@ export const leaveCreditSchema = z.object({
 });
 export type LeaveCreditInput = z.infer<typeof leaveCreditSchema>;
 
-/** Jours décomptés entre deux dates incluses, selon les jours travaillés de l'école. */
-export function leaveDays(startDate: string, endDate: string, workingDays: number[]): number {
+/** Jours décomptés entre deux dates incluses, selon les jours travaillés de l'école et ses jours fériés. */
+export function leaveDays(
+  startDate: string,
+  endDate: string,
+  workingDays: number[],
+  holidays: Holiday[] = [],
+): number {
   let days = 0;
   for (let day = startDate; day <= endDate; day = addDays(day, 1))
-    if (workingDays.includes(new Date(`${day}T00:00:00Z`).getUTCDay() || 7)) days += 1;
+    if (
+      workingDays.includes(new Date(`${day}T00:00:00Z`).getUTCDay() || 7) &&
+      !holidayOn(day, holidays)
+    )
+      days += 1;
   return days;
 }
 

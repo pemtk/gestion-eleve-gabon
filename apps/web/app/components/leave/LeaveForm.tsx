@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Form, useNavigation } from 'react-router';
-import { daysLabel, leaveDays, type LeaveSettings } from '@sge/shared';
+import { daysLabel, leaveDays, plural, type LeaveRules } from '@sge/shared';
 import { Button, Field, Input, Section, Select, Textarea } from '~/components/ui';
 
 /** Enregistrement d'une demande de congé, avec le nombre de jours calculé selon les jours travaillés de l'école. */
@@ -10,7 +10,7 @@ export function LeaveForm({
   hint = 'Un justificatif s’ajoute dans l’onglet « Documents » du dossier.',
   submitLabel = 'Enregistrer la demande',
 }: {
-  settings: LeaveSettings;
+  settings: LeaveRules;
   /** Personnes proposées ; absent sur la fiche d'une personne. */
   people?: { id: string; name: string }[];
   hint?: string;
@@ -19,7 +19,10 @@ export function LeaveForm({
   const busy = useNavigation().state !== 'idle';
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const days = from && to && to >= from ? leaveDays(from, to, settings.workingDays) : null;
+  const count = (holidays: LeaveRules['holidays']) =>
+    leaveDays(from, to, settings.workingDays, holidays);
+  const days = from && to && to >= from ? count(settings.holidays) : null;
+  const excluded = days === null ? 0 : count([]) - days;
   return (
     <Section title="Nouvelle demande">
       <Form method="post" className="flex flex-col gap-3.5">
@@ -68,7 +71,11 @@ export function LeaveForm({
         </div>
         {days !== null && (
           <p className="tnum text-[13.5px] text-neutral-700" role="status">
-            {days ? `${daysLabel(days)} décomptés` : 'Aucun jour travaillé dans cette période'}
+            {days
+              ? `${daysLabel(days)} ${days >= 2 ? 'décomptés' : 'décompté'}`
+              : 'Aucun jour travaillé dans cette période'}
+            {excluded > 0 &&
+              `, ${plural(excluded, 'jour férié non compté', 'jours fériés non comptés')}`}
           </p>
         )}
         <Field label="Motif (facultatif)" hint={hint}>

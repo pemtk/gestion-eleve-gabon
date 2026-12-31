@@ -1,11 +1,15 @@
 import {
   PENDING_LEAVE,
+  plural,
+  type HolidaysInput,
+  type LeaveRules,
   type LeaveSettings,
   type StaffLeave,
   type StaffStructure,
 } from '@sge/shared';
 import { EmptyState, PageHeader } from '~/components/blocks';
 import { CreditForm } from '~/components/leave/CreditForm';
+import { HolidaysForm } from '~/components/leave/HolidaysForm';
 import { LeaveCard } from '~/components/leave/LeaveCard';
 import { LeaveForm } from '~/components/leave/LeaveForm';
 import { LeaveSettingsForm } from '~/components/leave/LeaveSettingsForm';
@@ -25,7 +29,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const wanted = new URL(request.url).searchParams.get('tab');
   const [leaves, settings, structure] = await Promise.all([
     api.get<StaffLeave[]>('/school/staff-leaves'),
-    api.get<LeaveSettings>('/school/leave-settings'),
+    api.get<LeaveRules>('/school/leave-settings'),
     api.get<StaffStructure>('/school/staff-structure'),
   ]);
   return {
@@ -43,6 +47,15 @@ export async function action({ request }: Route.ActionArgs) {
     return run(
       () => api.put('/school/leave-settings', JSON.parse(str(fd, 'settings')) as LeaveSettings),
       'Règles enregistrées : elles s’appliquent aux prochaines demandes.',
+    );
+  if (str(fd, 'intent') === 'holidays')
+    return run(
+      () =>
+        api.put<{ adjusted: number }>('/school/holidays', {
+          holidays: JSON.parse(str(fd, 'holidays')) as HolidaysInput['holidays'],
+        }),
+      ({ adjusted }) =>
+        `Jours fériés enregistrés${adjusted ? `, ${plural(adjusted, 'congé recalculé', 'congés recalculés')}` : ''}.`,
     );
   return leaveAction(api, fd);
 }
@@ -73,7 +86,10 @@ export default function Leaves({ loaderData: d, actionData }: Route.ComponentPro
       />
       <ActionNotice result={actionData ?? undefined} />
       {settingsOpen ? (
-        <LeaveSettingsForm settings={d.settings} />
+        <div className="flex flex-col gap-8">
+          <LeaveSettingsForm settings={d.settings} />
+          <HolidaysForm key={JSON.stringify(d.settings.holidays)} holidays={d.settings.holidays} />
+        </div>
       ) : (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">

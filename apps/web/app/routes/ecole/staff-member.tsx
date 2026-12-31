@@ -1,6 +1,6 @@
 import {
   todayIso,
-  type LeaveSettings,
+  type LeaveRules,
   type MemberLeaves,
   type SchoolPermission,
   type SchoolAccess,
@@ -49,7 +49,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       tab === 'dossier' ? api.get<StaffStructure>('/school/staff-structure') : null,
       tab === 'contrats' ? api.get<StaffContract[]>(`${path}/contracts`) : null,
       tab === 'conges' ? api.get<MemberLeaves>(`${path}/leaves`) : null,
-      tab === 'conges' ? api.get<LeaveSettings>('/school/leave-settings') : null,
+      tab === 'conges' ? api.get<LeaveRules>('/school/leave-settings') : null,
     ]);
     return { tab, member, structure, contracts, leaves, leaveSettings, today: todayIso() };
   } catch (e) {

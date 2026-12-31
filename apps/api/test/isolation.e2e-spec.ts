@@ -681,6 +681,10 @@ describe('Isolation entre établissements', () => {
     const put = (path: string, token: string, body: object) =>
       c.api().put(path).set(c.as(token)).send(body);
     const date = '2026-03-02';
+    const holidays = [{ date, name: 'Fête', yearly: false }];
+    await put('/school/holidays', b, { holidays }).expect(200);
+    expect((await get('/school/holidays', a).expect(200)).body).toEqual([]);
+    expect((await get('/school/holidays', b)).body).toEqual(holidays);
     const mark = { staffId: 'demo-staff-1', status: 'Présent' };
     await put('/school/staff-attendance', b, { date, marks: [mark] }).expect(
       404,

@@ -202,6 +202,45 @@ describe('Présences, congés et heures (PostgreSQL)', () => {
       expect((await leavesOf(TWO)).balance.remaining).toBe(0);
     });
 
+    it('ne décompte pas les jours fériés et recalcule les congés en cours', async () => {
+      await call('put', 'leave-settings', {
+        ...DEFAULT_LEAVE_SETTINGS,
+        workingDays: [1, 2, 3, 4, 5, 6, 7],
+      }).expect(200);
+      const save = (dates: string[], token = a) =>
+        call(
+          'put',
+          'holidays',
+          {
+            holidays: dates.map((date) => ({
+              date,
+              name: 'Fête',
+              yearly: true,
+            })),
+          },
+          token,
+        );
+      const days = async () => (await leavesOf(TWO)).leaves[0]!.days;
+      await save([addDays(today, 1)]).expect(200);
+      await request(TWO).expect(201);
+      expect(await days()).toBe(6);
+      // un jour férié annoncé en cours de route est rendu, un jour retiré est repris
+      const added = await save([addDays(today, 1), addDays(today, 3)]);
+      expect(added.body.adjusted).toBeGreaterThanOrEqual(1);
+      expect(await days()).toBe(5);
+      expect((await call('get', `staff/${TWO}`)).body.events[0]).toMatchObject({
+        label: 'Jours de congé recalculés',
+        to: '5',
+      });
+      await save([]).expect(200);
+      expect(await days()).toBe(7);
+      expect((await save([])).body).toEqual({ adjusted: 0 });
+
+      const assistant = await limited(['staff.read', 'leave.request']);
+      await save([], assistant).expect(403);
+      await call('get', 'holidays', undefined, assistant).expect(200);
+    });
+
     it('sépare la demande de l’approbation et crédite tout le personnel visible', async () => {
       const assistant = await limited(['staff.read', 'leave.request']);
       await step('demo-leave-1', 'review', '', assistant).expect(201);
@@ -253,6 +292,15 @@ describe('Présences, congés et heures (PostgreSQL)', () => {
         startTime: '08:00',
         endTime: '10:00',
       });
+    });
+
+    it('n’attend pas les cours de la semaine un jour férié', async () => {
+      await call('put', 'holidays', {
+        holidays: [{ date: DAY, name: 'Fête', yearly: false }],
+      }).expect(200);
+      expect(await rowOf('t1')).toMatchObject({ planned: 480 });
+      await call('post', 'teaching-hours/record-all', month).expect(201);
+      expect((await hours()).sessions.map((x) => x.date)).not.toContain(DAY);
     });
 
     it('valide les heures données, remplacements compris, et les fige', async () => {
