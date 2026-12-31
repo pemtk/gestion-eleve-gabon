@@ -44,6 +44,15 @@ export function LeaveSettingsForm({ settings }: { settings: LeaveSettings }) {
                 />
                 Retiré du solde
               </label>
+              <label className="flex items-center gap-2 text-[13.5px]">
+                <input
+                  type="checkbox"
+                  checked={type.unpaid ?? false}
+                  onChange={(e) => update(index, { unpaid: e.target.checked })}
+                  className="h-4 w-4 accent-accent"
+                />
+                Non payé
+              </label>
               {types.length > 1 && (
                 <Button
                   variant="ghost"
@@ -60,7 +69,9 @@ export function LeaveSettingsForm({ settings }: { settings: LeaveSettings }) {
           variant="secondary"
           icon="plus"
           className="mt-3.5"
-          onClick={() => setTypes((current) => [...current, { name: '', deducts: false }])}
+          onClick={() =>
+            setTypes((current) => [...current, { name: '', deducts: false, unpaid: false }])
+          }
         >
           Ajouter un type
         </Button>

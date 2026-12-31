@@ -89,6 +89,12 @@ const TABLES = [
   t.staffLeaves,
   t.staffLeaveCredits,
   t.teachingSessions,
+  t.payItems,
+  t.payItemPeople,
+  t.payrollPeriods,
+  t.payslips,
+  t.payAdjustments,
+  t.payrollRevisions,
 ];
 
 /** Vide toutes les tables (tests, démonstration). */
@@ -864,8 +870,16 @@ export async function seedDemo(
       if (hour) return now - Number(hour[1]) * 3_600_000;
       if (/hier/i.test(w)) return now - 86_400_000;
       const clock = /^(\d{1,2}):(\d{2})$/.exec(w);
-      if (clock)
-        return new Date().setHours(Number(clock[1]), Number(clock[2]), 0, 0);
+      if (clock) {
+        // Jamais dans le futur : avant cette heure-là, l'exemple date de la veille.
+        const at = new Date().setHours(
+          Number(clock[1]),
+          Number(clock[2]),
+          0,
+          0,
+        );
+        return at > now ? at - 86_400_000 : at;
+      }
       return now - 7_200_000;
     };
     await seedStaff(tx, S);

@@ -17,4 +17,6 @@ export * from './staff.js';
 export * from './attendance.js';
 export * from './teaching-hours.js';
 export * from './leave.js';
+export * from './payroll-calc.js';
+export * from './payroll.js';
 export * from './school-access.js';

@@ -688,6 +688,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'clipboard-check', label: 'Présences du personnel', to: '/ecole/presences' },
     { icon: 'calendar-off', label: 'Congés', to: '/ecole/conges' },
     { icon: 'clock', label: 'Heures de cours', to: '/ecole/heures' },
+    { icon: 'wallet', label: 'Paie', to: '/ecole/paie' },
     { icon: 'school', label: 'Classes', to: '/ecole/configuration?tab=classes' },
     { icon: 'calendar-days', label: 'Emplois du temps', to: '/ecole/emplois-du-temps' },
     { icon: 'calendar-check', label: 'Absences', to: '/ecole/absences' },

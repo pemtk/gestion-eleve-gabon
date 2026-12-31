@@ -10,6 +10,7 @@ import {
   Bell,
   BellOff,
   BookOpen,
+  Brackets,
   Briefcase,
   Building2,
   Calendar,
@@ -99,6 +100,7 @@ import {
   UserPlus,
   UserX,
   Users,
+  Wallet,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -114,6 +116,7 @@ export const ICONS = {
   'bell': Bell,
   'bell-off': BellOff,
   'book-open': BookOpen,
+  'brackets': Brackets,
   'briefcase': Briefcase,
   'building-2': Building2,
   'calendar': Calendar,
@@ -203,6 +206,7 @@ export const ICONS = {
   'user-plus': UserPlus,
   'user-x': UserX,
   'users': Users,
+  'wallet': Wallet,
   'wifi-off': WifiOff,
   'x': X,
 } as const;

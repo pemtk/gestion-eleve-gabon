@@ -3,6 +3,7 @@ import {
   DEFAULT_CONTRACT_ALERT_DAYS,
   DEFAULT_LEAVE_SETTINGS,
   type LeaveSettings,
+  type PayrollSettings,
 } from '@sge/shared';
 import type { Db } from './db.module.js';
 import { settings } from './schema.js';
@@ -26,6 +27,7 @@ const DEFAULTS = {
   referent: null as ReferentSetting | null,
   staff: { contractAlertDays: DEFAULT_CONTRACT_ALERT_DAYS } as StaffSetting,
   leave: DEFAULT_LEAVE_SETTINGS as LeaveSettings,
+  payroll: { dayDivisor: null } as PayrollSettings,
   photos: { proofVisibleToParents: false } as PhotoSetting,
 };
 type Settings = typeof DEFAULTS;

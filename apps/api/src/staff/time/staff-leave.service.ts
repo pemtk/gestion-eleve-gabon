@@ -80,6 +80,7 @@ export class StaffLeaveService {
         schoolId: scope.schoolId,
         staffId: member.id,
         deducts: type.deducts,
+        unpaid: type.unpaid ?? false,
         days: String(days),
         createdBy: user.sub,
       });

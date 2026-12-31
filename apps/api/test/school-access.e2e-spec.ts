@@ -83,7 +83,10 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
 
   it('chaque profil a son menu et rien d’autre', async () => {
     const accountant = await join('Comptable');
-    expect(await menu(accountant.token)).toEqual(['/ecole/personnel']);
+    expect(await menu(accountant.token)).toEqual([
+      '/ecole/personnel',
+      '/ecole/paie',
+    ]);
     const censor = await join('Censeur');
     expect(await menu(censor.token)).toEqual([
       '/ecole/heures',

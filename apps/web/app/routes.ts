@@ -32,6 +32,9 @@ export default [
       route('presences', 'routes/ecole/attendance.tsx'),
       route('conges', 'routes/ecole/leaves.tsx'),
       route('heures', 'routes/ecole/teaching-hours.tsx'),
+      route('paie', 'routes/ecole/payroll.tsx'),
+      route('paie/bulletin/:slipId', 'routes/ecole/payslip.tsx'),
+      route('paie/:periodId', 'routes/ecole/payroll-period.tsx'),
       route('emplois-du-temps', 'routes/ecole/timetables.tsx'),
       route('utilisateurs/import', 'routes/ecole/import.tsx'),
       route('configuration', 'routes/ecole/config.tsx'),
@@ -45,6 +48,7 @@ export default [
       route('reseau', 'routes/ecole/network.tsx'),
       route('abonnement', 'routes/ecole/subscription.tsx'),
     ]),
+    route('bulletins.pdf', 'routes/ecole/payslips-pdf.ts'),
     route('personnel.csv', 'routes/ecole/staff-export.ts'),
   ]),
 

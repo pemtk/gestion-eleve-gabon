@@ -7,6 +7,7 @@ import {
   DEMO_USERS,
   SECOND_SCHOOL_DIRECTOR,
   SECOND_SCHOOL_ID,
+  todayIso,
 } from '@sge/shared';
 import { hashPassword } from '../src/auth/password.js';
 import { tasks, userScopes, users } from '../src/db/schema.js';
@@ -696,6 +697,54 @@ describe('Isolation entre établissements', () => {
     await post('/school/teaching-hours/validate', b, {
       teacherId: 't1',
       month: '2026-03',
+    }).expect(404);
+  });
+
+  it('la paie, ses rubriques et ses bulletins restent propres à chaque école', async () => {
+    const month = todayIso().slice(0, 7);
+    const { id } = (
+      await post('/school/payroll-periods', a, { month }).expect(201)
+    ).body as { id: string };
+    const item = (
+      await post('/school/pay-items', a, {
+        name: 'Transport',
+        kind: 'Prime ou indemnité',
+        method: 'Montant',
+        amount: '5000',
+      }).expect(201)
+    ).body as { id: string };
+    const detail = (await get(`/school/payroll-periods/${id}`, a).expect(200))
+      .body as { rows: { id: string }[] };
+    const slip = detail.rows[0]!.id;
+    expect((await get('/school/payroll-periods', b).expect(200)).body).toEqual(
+      [],
+    );
+    expect((await get('/school/pay-items', b).expect(200)).body).toEqual([]);
+    for (const path of [
+      `payroll-periods/${id}`,
+      `payroll-periods/${id}/pdf`,
+      `payslips/${slip}`,
+      `payslips/${slip}/pdf`,
+    ])
+      await get(`/school/${path}`, b).expect(404);
+    await post(`/school/payroll-periods/${id}/validate`, b).expect(404);
+    await post(`/school/payslips/${slip}/adjustments`, b, {
+      label: 'x',
+      gain: true,
+      amount: '1',
+    }).expect(404);
+    await c
+      .api()
+      .delete(`/school/pay-items/${item.id}`)
+      .set(c.as(b))
+      .expect(404);
+    await post('/school/pay-items', b, {
+      name: 'x',
+      kind: 'Retenue',
+      method: 'Montant',
+      amount: '1',
+      everyone: false,
+      people: [{ staffId: 'demo-staff-1' }],
     }).expect(404);
   });
 
