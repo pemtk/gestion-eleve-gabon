@@ -130,6 +130,9 @@ import { StaffContractsService } from './staff/staff-contracts.service.js';
 import { StaffController } from './staff/staff.controller.js';
 import { StaffImportController } from './staff/staff-import.controller.js';
 import { StaffImportService } from './staff/staff-import.service.js';
+import { StaffBankController } from './staff/staff-bank.controller.js';
+import { StaffBankService } from './staff/staff-bank.service.js';
+import { StaffPhotoController } from './staff/staff-photo.controller.js';
 import { StaffDocumentsController } from './staff/staff-documents.controller.js';
 import { StaffQueryService } from './staff/staff-query.service.js';
 import { StaffRecordsService } from './staff/staff-records.service.js';
@@ -199,6 +202,8 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     MyFileController,
     StaffReportsController,
     StaffContractsController,
+    StaffBankController,
+    StaffPhotoController,
     StaffDocumentsController,
     StaffStructureController,
     StaffAttendanceController,
@@ -296,6 +301,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffContractsService,
     StaffQueryService,
     StaffRecordsService,
+    StaffBankService,
     StaffImportService,
     StaffAttendanceService,
     HolidaysService,

@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, between, desc, eq } from 'drizzle-orm';
 import {
+  maskNumber,
   monthBounds,
   payableTeacher,
   todayIso,
@@ -17,6 +18,7 @@ import { staff, staffAttendance, staffLoans } from '../../db/schema.js';
 import { LoansQueryService } from '../../payroll/loans/loans-query.service.js';
 import { PayrollQueryService } from '../../payroll/payroll-query.service.js';
 import type { StaffRecord, StaffScope } from '../staff-access.service.js';
+import { StaffBankService } from '../staff-bank.service.js';
 import { StaffContractsService } from '../staff-contracts.service.js';
 import { StaffQueryService } from '../staff-query.service.js';
 import { TeachingHoursService } from '../time/teaching-hours.service.js';
@@ -40,6 +42,7 @@ export class MyFileService {
     private readonly loans: LoansQueryService,
     private readonly hours: TeachingHoursService,
     private readonly changes: StaffChangesService,
+    private readonly bank: StaffBankService,
   ) {}
 
   async linked(user: AuthUser): Promise<StaffRecord | null> {
@@ -73,6 +76,7 @@ export class MyFileService {
       number: member.number,
       firstName: member.firstName,
       lastName: member.lastName,
+      photoFileId: member.photoFileId,
       category: member.category,
       jobTitle: member.jobTitle,
       status: member.status,
@@ -151,10 +155,10 @@ export class MyFileService {
     };
   }
 
-  /** Bulletins des paies clôturées, et avances ou prêts. */
+  /** Bulletins des paies clôturées, avances ou prêts, et compte où le salaire est versé (numéro masqué). */
   async pay(user: AuthUser): Promise<MyPay> {
     const own = await this.find(user);
-    const [slips, loans] = await Promise.all([
+    const [slips, loans, bank] = await Promise.all([
       this.payroll.closedOf(own.schoolId, own.id),
       this.db
         .select({ id: staffLoans.id })
@@ -166,8 +170,15 @@ export class MyFileService {
           ),
         )
         .orderBy(desc(staffLoans.requestedAt)),
+      this.bank.of(ownScope(own), own.id),
     ]);
     return {
+      bank: bank && {
+        kind: bank.kind,
+        institution: bank.institution,
+        holder: bank.holder,
+        number: maskNumber(bank.number),
+      },
       payslips: slips.map(({ id, month, gross, net, paid }) => ({
         id,
         month,

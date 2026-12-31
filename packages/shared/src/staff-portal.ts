@@ -1,3 +1,4 @@
+import type { BankDetails } from './staff-bank.js';
 import { z } from 'zod';
 import type { LeaveRules, MemberLeaves } from './leave.js';
 import type { LoanDetail } from './loans.js';
@@ -54,6 +55,7 @@ export interface MyStaffFile
       | 'number'
       | 'firstName'
       | 'lastName'
+      | 'photoFileId'
       | 'category'
       | 'jobTitle'
       | 'status'
@@ -97,4 +99,6 @@ export type MyPayslipRow = Pick<PayslipRow, 'id' | 'gross' | 'net' | 'paid'> & {
 export interface MyPay {
   payslips: MyPayslipRow[];
   loans: LoanDetail[];
+  /** Où l'école verse le salaire ; le numéro est masqué, sauf ses quatre derniers caractères. */
+  bank: BankDetails | null;
 }

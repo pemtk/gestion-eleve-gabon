@@ -8,6 +8,7 @@ export const FILE_KINDS = [
   'report',
   'message',
   'staff',
+  'staff-photo',
   'branding',
 ] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
@@ -58,6 +59,13 @@ export const FILE_POLICIES: Record<FileKind, FilePolicy> = {
     label: 'Document du personnel',
     maxBytes: 10 * MB,
     types: [...IMAGE_TYPES, 'application/pdf'],
+    roles: ['etablissement'],
+  },
+  /** Photo d'un membre du personnel, sur son dossier. */
+  'staff-photo': {
+    label: 'Photo du personnel',
+    maxBytes: 2 * MB,
+    types: IMAGE_TYPES,
     roles: ['etablissement'],
   },
   /** Logo, bannière ou signature de l'école : dessinés dans les PDF, qui n'acceptent que ces deux formats. */

@@ -137,6 +137,8 @@ export const staffDocumentSchema = z.object({
   /** La personne concernée voit ce document dans « Mon dossier ». */
   visibleToStaff: z.boolean().default(false),
 });
+/** null retire la photo. */
+export const staffPhotoSchema = z.object({ fileId: z.string().min(1).nullable() });
 export const documentVisibilitySchema = z.object({ visibleToStaff: z.boolean() });
 
 export const campusInputSchema = z.object({
@@ -214,6 +216,7 @@ export interface StaffRow {
   phone: string;
   campus: string | null;
   department: string | null;
+  photoFileId: string | null;
   archived: boolean;
 }
 export interface StaffListResult {
@@ -253,6 +256,7 @@ export interface StaffDocument {
 export type StaffPortalState = 'Fermé' | 'Invitation envoyée' | 'Ouvert';
 export interface StaffMember extends StaffInput {
   id: string;
+  photoFileId: string | null;
   campus: string | null;
   department: string | null;
   manager: string | null;

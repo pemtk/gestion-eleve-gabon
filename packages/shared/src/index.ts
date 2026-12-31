@@ -15,6 +15,7 @@ export * from './timetable.js';
 export * from './notices.js';
 export * from './reach.js';
 export * from './staff.js';
+export * from './staff-bank.js';
 export * from './staff-import.js';
 export * from './staff-import-check.js';
 export * from './attendance.js';

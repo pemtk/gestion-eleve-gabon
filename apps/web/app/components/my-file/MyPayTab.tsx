@@ -7,7 +7,7 @@ const ROW =
   'tnum flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-divider py-3 text-[14px] last:border-b-0';
 
 /** Bulletins des paies clôturées, puis avances et prêts avec ce qui reste à rembourser. */
-export function MyPayTab({ pay: { payslips, loans }, home }: { pay: MyPay; home: string }) {
+export function MyPayTab({ pay: { payslips, loans, bank }, home }: { pay: MyPay; home: string }) {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Section title="Mes bulletins">
@@ -36,6 +36,18 @@ export function MyPayTab({ pay: { payslips, loans }, home }: { pay: MyPay; home:
           })}
         </ul>
       </Section>
+      {bank && (
+        <Section title="Mon compte de versement" className="xl:order-last">
+          <p className="tnum text-[14px]">
+            {bank.kind} · {bank.institution}
+            <span className="block">{bank.number}</span>
+            <span className="block text-[12.5px] text-neutral-700">Au nom de {bank.holder}</span>
+          </p>
+          <p className="mt-2 text-[12.5px] text-neutral-600">
+            Une erreur ? Signalez-la à l’administration de l’école.
+          </p>
+        </Section>
+      )}
       <Section title="Mes avances et prêts">
         {!loans.length && <EmptyState icon="hand-coins" title="Aucune avance ni aucun prêt" />}
         <ul>

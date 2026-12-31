@@ -135,6 +135,26 @@ async function canReadStaffFile(
   return !campusId || doc.campusId === campusId;
 }
 
+/** Photo d'un membre du personnel : lui-même, et ceux qui consultent son dossier (même école, même campus si l'accès y est limité). */
+async function canReadStaffPhoto(
+  db: Db,
+  user: AuthUser,
+  staffId: string | null,
+): Promise<boolean> {
+  if (!user.schoolId || !staffId) return false;
+  const [member] = await db
+    .select({ userId: staff.userId, campusId: staff.campusId })
+    .from(staff)
+    .where(and(eq(staff.id, staffId), eq(staff.schoolId, user.schoolId)));
+  if (!member) return false;
+  if (member.userId === user.sub) return true;
+  const campusId = user.access?.campusId;
+  return (
+    hasPermission(user, 'staff.read') &&
+    (!campusId || member.campusId === campusId)
+  );
+}
+
 /**
  * Qui peut lire un fichier, d'après l'objet auquel il est rattaché. Le propriétaire lit toujours le sien ; tout le reste
  * dépend de l'usage et se vérifie en base à chaque lecture (un fichier qui n'est rattaché à rien n'est lisible que de son propriétaire).
@@ -147,6 +167,8 @@ export async function canRead(
   // Document du personnel : les droits de l'instant décident, même pour la personne qui l'a déposé.
   if (f.kind === 'staff' && f.status === 'attached')
     return canReadStaffFile(db, user, f);
+  if (f.kind === 'staff-photo' && f.status === 'attached')
+    return canReadStaffPhoto(db, user, f.refId);
   // Identité de l'école : logo et bannière pour ses membres, signature pour la direction seule.
   if (f.kind === 'branding' && f.status === 'attached')
     return (
