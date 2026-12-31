@@ -35,7 +35,7 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[236px_minmax(0,1fr)]">
+    <div className="grid min-h-screen content-start lg:content-stretch lg:grid-cols-[236px_minmax(0,1fr)]">
       <div className="flex items-center justify-between border-b border-divider bg-neutral-100 px-4 py-2 lg:hidden">
         <Brand size="sm" />
         <button

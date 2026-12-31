@@ -4,7 +4,14 @@ import { NavService } from './nav.service.js';
 import { AllowAnyAccess } from '../school/access/school-access.js';
 
 /** Menu de l'espace web de l'utilisateur connecté, avec ses pastilles. */
-@Roles('enseignant', 'etablissement', 'agent', 'partenaire', 'admin')
+@Roles(
+  'enseignant',
+  'personnel',
+  'etablissement',
+  'agent',
+  'partenaire',
+  'admin',
+)
 @AllowAnyAccess()
 @Controller('nav')
 export class NavController {

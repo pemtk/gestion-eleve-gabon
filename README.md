@@ -163,6 +163,18 @@ Code dans `apps/api/src/payroll/{payments,loans}` ; règles dans `packages/share
 - Soldes et échéanciers sont recalculés à chaque lecture, jamais stockés.
 - Droits : `payments.write`, `loans.manage`, `loans.approve`.
 
+## Portail du personnel, alertes et rapports
+
+- **« Mon dossier »** (`/personnel`, `/enseignant/dossier`, `/ecole/mon-dossier`) : informations, contrats signés, bulletins clôturés et versements, congés,
+  présences, heures de cours et documents partagés. Tout part du dossier relié au compte (`staff.user_id`), jamais d'un identifiant reçu.
+- **Ouverture** : depuis la fiche d'une personne, avec le droit de consulter les salaires. Un enseignant garde son compte ; une autre personne reçoit
+  un compte `personnel` (web uniquement) et un SMS d'invitation. Un numéro ne porte qu'un compte : celui d'un parent ne peut pas servir ici.
+- **Coordonnées** : la personne demande, l'école accepte ou refuse (`staff_change_requests`). Rien ne change avant.
+- **Alertes** : notifications internes, sans aucun montant (`staff-notices.service.ts` pour les actions, `staff-alerts.scheduler.ts` chaque matin pour
+  les contrats, les heures à valider et les échéances de prêt). Pas encore de SMS ni d'e-mail pour ces alertes.
+- **Rapports** (`/ecole/rapports`) : neuf rapports, chacun avec son droit, à l'écran et en PDF, Excel ou CSV. Les filtres de campus, de département et de
+  catégorie portent sur l'affectation actuelle de la personne.
+
 ## Accès de l'établissement
 
 La direction donne à chaque collaborateur son propre accès (page « Accès », `apps/api/src/school/access`, règles dans `packages/shared/src/school-access.ts`) :

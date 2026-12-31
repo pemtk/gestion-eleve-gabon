@@ -84,6 +84,7 @@ const TABLES = [
   t.staffContracts,
   t.staffEvents,
   t.staffDocuments,
+  t.staffChangeRequests,
   t.schoolAccess,
   t.staffAttendance,
   t.staffLeaves,
@@ -195,6 +196,7 @@ export async function seedDemo(
       'eleve',
       'parent',
       'enseignant',
+      'personnel',
       'etablissement',
     ]);
     const remoteDirectorSchool = new Map(

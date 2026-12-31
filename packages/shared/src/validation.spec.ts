@@ -92,7 +92,14 @@ describe('droits', () => {
   });
   it('répartit les profils sur les supports', () => {
     expect(MOBILE_ROLES).toEqual(['eleve', 'parent', 'enseignant']);
-    expect(WEB_ROLES).toEqual(['enseignant', 'etablissement', 'agent', 'partenaire', 'admin']);
+    expect(WEB_ROLES).toEqual([
+      'enseignant',
+      'personnel',
+      'etablissement',
+      'agent',
+      'partenaire',
+      'admin',
+    ]);
   });
   it('associe chaque espace web à un seul profil, et inversement', () => {
     for (const role of WEB_ROLES) {

@@ -7,9 +7,14 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
-import { SALARY_DOCUMENT, staffDocumentSchema } from '@sge/shared';
+import {
+  documentVisibilitySchema,
+  SALARY_DOCUMENT,
+  staffDocumentSchema,
+} from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
@@ -67,6 +72,38 @@ export class StaffDocumentsController {
       ]);
       return { id };
     });
+  }
+
+  /** Partage un document avec la personne concernée, ou cesse de le partager. */
+  @Put('staff-documents/:id/visibility')
+  async share(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body({ schema: documentVisibilitySchema })
+    body: z.infer<typeof documentVisibilitySchema>,
+  ) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    const scope = staffScope(user);
+    await this.db.transaction(async (tx) => {
+      const [doc] = await tx
+        .update(staffDocuments)
+        .set(body)
+        .where(and(eq(staffDocuments.id, id), eq(staffDocuments.schoolId, sid)))
+        .returning();
+      if (!doc || (doc.category === SALARY_DOCUMENT && !scope.salary))
+        throw new NotFoundException('Document introuvable.');
+      const member = await this.access.lockActive(tx, scope, doc.staffId);
+      await this.access.log(tx, user, member, [
+        {
+          label: body.visibleToStaff
+            ? 'Document partagé avec la personne'
+            : 'Document plus partagé',
+          to: doc.label,
+        },
+      ]);
+    });
+    return { ok: true };
   }
 
   @Delete('staff-documents/:id')

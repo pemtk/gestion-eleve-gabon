@@ -1,15 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, isNotNull, ne } from 'drizzle-orm';
+import { and, count, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 import { canOpenPage, WEB_NAV, WEB_SPACE_OF, type NavItem } from '@sge/shared';
 import type { AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { alertsOf } from '../dashboard/alerts.js';
-import { incidents, orgSubscriptions, userScopes } from '../db/schema.js';
+import {
+  incidents,
+  notificationReads,
+  notifications,
+  orgSubscriptions,
+  userScopes,
+} from '../db/schema.js';
 import { IndicatorsService } from '../indicators/indicators.service.js';
 import { ConversationUnreadService } from '../messaging/conversation-unread.service.js';
 import { staffScope } from '../staff/staff-access.service.js';
 import { StaffLeaveQueryService } from '../staff/time/staff-leave-query.service.js';
 import { StaffContractsService } from '../staff/staff-contracts.service.js';
+import { MyFileService } from '../staff/portal/my-file.service.js';
 import { schoolBadges } from '../school/badges.js';
 import { hasPermission } from '../school/access/school-access.js';
 
@@ -28,19 +35,48 @@ export class NavService {
     private readonly unread: ConversationUnreadService,
     private readonly contracts: StaffContractsService,
     private readonly leaves: StaffLeaveQueryService,
+    private readonly mine: MyFileService,
   ) {}
 
   async forUser(user: AuthUser): Promise<NavItem[]> {
     const space = WEB_SPACE_OF[user.role];
     if (!space) return [];
-    const badges = await this.badges(user);
+    const [counts, unread, ownFile] = await Promise.all([
+      this.badges(user),
+      this.unreadNotices(user),
+      this.mine.linked(user),
+    ]);
+    const badges: Badges = { ...counts, [`/${space}/notifications`]: unread };
     const { access } = user;
-    const items = access
-      ? WEB_NAV[space].filter((item) => canOpenPage(access, item.to))
-      : WEB_NAV[space];
+    // « Mon dossier » n'apparaît que si l'école l'a ouvert (l'accueil du personnel l'explique sinon).
+    const items = WEB_NAV[space].filter(
+      (item) =>
+        (!access || canOpenPage(access, item.to)) &&
+        (ownFile || !item.to.endsWith('dossier')),
+    );
     return items.map(({ badge: _fixed, ...item }) =>
       badges[item.to] ? { ...item, badge: String(badges[item.to]) } : item,
     );
+  }
+
+  private async unreadNotices(user: AuthUser): Promise<number> {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(notifications)
+      .leftJoin(
+        notificationReads,
+        and(
+          eq(notificationReads.notificationId, notifications.id),
+          eq(notificationReads.userId, user.sub),
+        ),
+      )
+      .where(
+        and(
+          eq(notifications.userId, user.sub),
+          isNull(notificationReads.notificationId),
+        ),
+      );
+    return row?.n ?? 0;
   }
 
   private async badges(user: AuthUser): Promise<Badges> {

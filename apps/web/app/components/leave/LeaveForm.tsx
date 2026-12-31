@@ -7,10 +7,14 @@ import { Button, Field, Input, Section, Select, Textarea } from '~/components/ui
 export function LeaveForm({
   settings,
   people,
+  hint = 'Un justificatif s’ajoute dans l’onglet « Documents » du dossier.',
+  submitLabel = 'Enregistrer la demande',
 }: {
   settings: LeaveSettings;
   /** Personnes proposées ; absent sur la fiche d'une personne. */
   people?: { id: string; name: string }[];
+  hint?: string;
+  submitLabel?: string;
 }) {
   const busy = useNavigation().state !== 'idle';
   const [from, setFrom] = useState('');
@@ -67,14 +71,11 @@ export function LeaveForm({
             {days ? `${daysLabel(days)} décomptés` : 'Aucun jour travaillé dans cette période'}
           </p>
         )}
-        <Field
-          label="Motif (facultatif)"
-          hint="Un justificatif s’ajoute dans l’onglet « Documents » du dossier."
-        >
+        <Field label="Motif (facultatif)" hint={hint}>
           <Textarea name="reason" maxLength={500} />
         </Field>
         <Button type="submit" icon="send" disabled={busy}>
-          Enregistrer la demande
+          {submitLabel}
         </Button>
       </Form>
     </Section>

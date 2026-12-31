@@ -78,6 +78,15 @@ export const DEMO_USERS: Record<Role, SessionUser> = {
     title: 'Enseignant · Mathématiques',
     organization: SCHOOL_NAME,
   },
+  personnel: {
+    id: 'u-personnel',
+    name: 'Alain Boukandou',
+    initials: 'AB',
+    phone: '+24107000005',
+    role: 'personnel',
+    title: 'Surveillant général',
+    organization: SCHOOL_NAME,
+  },
   etablissement: {
     id: 'u-ecole',
     name: 'Pauline Essono',
@@ -680,6 +689,12 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'award', label: 'Notes', to: '/enseignant/notes' },
     { icon: 'calendar-check', label: 'Appel', to: '/enseignant/appel' },
     { icon: 'megaphone', label: 'Annonces', to: '/enseignant/annonces' },
+    { icon: 'folder-open', label: 'Mon dossier', to: '/enseignant/dossier' },
+    { icon: 'bell', label: 'Notifications', to: '/enseignant/notifications' },
+  ],
+  personnel: [
+    { icon: 'folder-open', label: 'Mon dossier', to: '/personnel' },
+    { icon: 'bell', label: 'Notifications', to: '/personnel/notifications' },
   ],
   ecole: [
     { icon: 'layout-dashboard', label: 'Tableau de bord', to: '/ecole' },
@@ -690,6 +705,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'clock', label: 'Heures de cours', to: '/ecole/heures' },
     { icon: 'wallet', label: 'Paie', to: '/ecole/paie' },
     { icon: 'hand-coins', label: 'Avances et prêts', to: '/ecole/avances' },
+    { icon: 'file-text', label: 'Rapports du personnel', to: '/ecole/rapports' },
     { icon: 'school', label: 'Classes', to: '/ecole/configuration?tab=classes' },
     { icon: 'calendar-days', label: 'Emplois du temps', to: '/ecole/emplois-du-temps' },
     { icon: 'calendar-check', label: 'Absences', to: '/ecole/absences' },
@@ -701,6 +717,8 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'key-round', label: 'Accès', to: '/ecole/acces' },
     { icon: 'network', label: 'Vue réseau', to: '/ecole/reseau' },
     { icon: 'credit-card', label: 'Mon abonnement', to: '/ecole/abonnement' },
+    { icon: 'folder-open', label: 'Mon dossier', to: '/ecole/mon-dossier' },
+    { icon: 'bell', label: 'Notifications', to: '/ecole/notifications' },
   ],
   agent: [
     { icon: 'building-2', label: 'Mes écoles', to: '/agent' },
@@ -727,7 +745,7 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
 const bar = (label: string, pct: number, display?: string): BarRow => ({ label, pct, display });
 
 /** Tableaux de bord statiques des espaces institutionnels (l'enseignant a le sien, calculé par `/me/teacher/home`). */
-export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant'>, DashboardData> = {
+export const DASHBOARDS: Record<Exclude<WebSpace, 'enseignant' | 'personnel'>, DashboardData> = {
   ecole: {
     head: {
       kicker: 'Lycée Léon Mba · Libreville · année 2026–2027',

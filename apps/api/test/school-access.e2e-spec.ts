@@ -87,20 +87,25 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
       '/ecole/personnel',
       '/ecole/paie',
       '/ecole/avances',
+      '/ecole/rapports',
+      '/ecole/notifications',
     ]);
     const censor = await join('Censeur');
     expect(await menu(censor.token)).toEqual([
       '/ecole/heures',
+      '/ecole/rapports',
       '/ecole/configuration?tab=classes',
       '/ecole/emplois-du-temps',
       '/ecole/absences',
       '/ecole/resultats',
       '/ecole/configuration',
+      '/ecole/notifications',
     ]);
     expect(await menu((await join('Secrétariat')).token)).toEqual([
       '/ecole/utilisateurs',
       '/ecole/annonces',
       '/ecole/messages',
+      '/ecole/notifications',
     ]);
     const everything = await menu(director);
     expect(everything).toContain('/ecole/acces');

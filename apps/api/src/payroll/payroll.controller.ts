@@ -18,6 +18,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
 import { Allow } from '../school/access/school-access.js';
 import { SchoolPolicy } from '../school/school.policy.js';
+import { StaffNoticesService } from '../staff/portal/staff-notices.service.js';
 import { PayrollQueryService } from './payroll-query.service.js';
 import { PayrollService } from './payroll.service.js';
 import { payslipsPdf } from './pdf/payslips-pdf.js';
@@ -32,6 +33,7 @@ export class PayrollController {
     private readonly query: PayrollQueryService,
     private readonly payroll: PayrollService,
     private readonly audit: AuditService,
+    private readonly notices: StaffNoticesService,
   ) {}
 
   private read<T>(
@@ -75,13 +77,13 @@ export class PayrollController {
   }
 
   @Post('payroll-periods')
-  create(
+  async create(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Body({ schema: payrollPeriodSchema })
     { month }: z.infer<typeof payrollPeriodSchema>,
   ) {
-    return this.write(
+    const created = await this.write(
       user,
       ip,
       'create',
@@ -89,6 +91,8 @@ export class PayrollController {
       (s) => this.payroll.create(user, s, month),
       { month },
     );
+    await this.notices.payrollReady(schoolOf(user), created.id, user.sub);
+    return created;
   }
 
   @Post('payroll-periods/:id/calculate')
@@ -139,6 +143,7 @@ export class PayrollController {
     await this.write(user, ip, 'close', id, (s) =>
       this.payroll.close(user, s, id),
     );
+    await this.notices.payslipsReady(schoolOf(user), id);
     return { ok: true };
   }
 

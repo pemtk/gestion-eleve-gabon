@@ -95,8 +95,22 @@ async function canReadStaffFile(
       user.schoolId === f.schoolId &&
       hasPermission(user, 'payroll.prepare')
     );
-  if (!hasPermission(user, 'staff.read') || !user.schoolId || !f.refId)
-    return false;
+  if (!user.schoolId || !f.refId) return false;
+  const [shared] = await db
+    .select({ id: staffDocuments.id })
+    .from(staffDocuments)
+    .innerJoin(staff, eq(staff.id, staffDocuments.staffId))
+    .where(
+      and(
+        eq(staffDocuments.id, f.refId),
+        eq(staffDocuments.schoolId, user.schoolId),
+        eq(staffDocuments.visibleToStaff, true),
+        eq(staff.userId, user.sub),
+      ),
+    );
+  // Son propre document, partagé par l'école.
+  if (shared) return true;
+  if (!hasPermission(user, 'staff.read')) return false;
   const [doc] = await db
     .select({ category: staffDocuments.category, campusId: staff.campusId })
     .from(staffDocuments)

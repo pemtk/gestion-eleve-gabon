@@ -40,6 +40,7 @@ export class DashboardController {
   ) {
     if (
       space === 'enseignant' ||
+      space === 'personnel' ||
       !(space in DASHBOARDS) ||
       ROLE_OF_SPACE[space] !== user.role
     )

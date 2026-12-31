@@ -39,8 +39,19 @@ export function DocumentsTab({
                 </a>
                 <span className="tnum block text-[12px] text-neutral-600">
                   {doc.category} · {formatBytes(doc.size)} · ajouté le {dayLabel(doc.createdAt)}
+                  {doc.visibleToStaff && ' · visible par la personne'}
                 </span>
               </div>
+              {editable && (
+                <Form method="post">
+                  <input type="hidden" name="intent" value="shareDocument" />
+                  <input type="hidden" name="id" value={doc.id} />
+                  <input type="hidden" name="visible" value={doc.visibleToStaff ? '' : 'on'} />
+                  <Button type="submit" variant="ghost">
+                    {doc.visibleToStaff ? 'Ne plus partager' : 'Partager'}
+                  </Button>
+                </Form>
+              )}
               {editable && (
                 <Form method="post">
                   <input type="hidden" name="intent" value="removeDocument" />
@@ -74,6 +85,10 @@ export function DocumentsTab({
               <Input name="label" placeholder="Ex. Licence de mathématiques" maxLength={120} />
             </Field>
             <FilePicker name="file" kind="staff" label="Fichier" />
+            <label className="flex items-center gap-2 text-[14px]">
+              <input type="checkbox" name="visible" className="accent-accent" />
+              Visible par la personne dans « Mon dossier »
+            </label>
             <Button type="submit" icon="upload" disabled={busy}>
               Ajouter
             </Button>

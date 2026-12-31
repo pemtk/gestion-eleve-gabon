@@ -162,6 +162,13 @@
       "when": 1798676771329,
       "tag": "0022_panoramic_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798705966555,
+      "tag": "0023_tan_maestro",
+      "breakpoints": true
     }
   ]
 }

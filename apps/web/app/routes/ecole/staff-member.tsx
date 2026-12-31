@@ -14,6 +14,7 @@ import { MemberLeavesTab } from '~/components/leave/MemberLeavesTab';
 import { DepartureSection } from '~/components/staff/DepartureSection';
 import { DocumentsTab } from '~/components/staff/DocumentsTab';
 import { HistoryTab } from '~/components/staff/HistoryTab';
+import { PortalSection } from '~/components/staff/PortalSection';
 import { StaffForm } from '~/components/staff/StaffForm';
 import { contractBody, staffBody } from '~/components/staff/form-data';
 import { ActionNotice, LinkButton, Tabs } from '~/components/ui';
@@ -102,8 +103,29 @@ export async function action({ request, params }: Route.ActionArgs) {
           category: str(fd, 'category'),
           label: str(fd, 'label'),
           fileId,
+          visibleToStaff: str(fd, 'visible') === 'on',
         });
       }, 'Document ajouté.');
+    case 'shareDocument':
+      return run(
+        () =>
+          api.put(`/school/staff-documents/${id}/visibility`, {
+            visibleToStaff: str(fd, 'visible') === 'on',
+          }),
+        'Partage du document modifié.',
+      );
+    case 'portalOpen':
+      return run(
+        () => api.post<{ invited: boolean }>(`${member}/portal/open`),
+        (r) =>
+          r.invited
+            ? '« Mon dossier » est ouvert : un SMS d’invitation est envoyé.'
+            : '« Mon dossier » est ouvert dans l’espace habituel de cette personne.',
+      );
+    case 'portalClose':
+      return run(() => api.post(`${member}/portal/close`), 'Accès à « Mon dossier » fermé.');
+    case 'portalResend':
+      return run(() => api.post(`${member}/portal/resend`), 'Invitation envoyée de nouveau.');
     case 'removeDocument':
       return run(() => api.del(`/school/staff-documents/${id}`), 'Document retiré.');
   }
@@ -148,6 +170,7 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
       )}
       {d.tab === 'dossier' && d.structure && (
         <>
+          {editable && can('salary.read') && <PortalSection member={member} />}
           <fieldset disabled={!editable} className="contents">
             <StaffForm
               key={member.events[0]?.id}

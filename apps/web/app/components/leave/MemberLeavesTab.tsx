@@ -1,12 +1,11 @@
 import { daysLabel, type LeaveSettings, type MemberLeaves } from '@sge/shared';
-import { EmptyState, KpiGrid } from '~/components/blocks';
+import { EmptyState } from '~/components/blocks';
 import { Section } from '~/components/ui';
 import { dayLabel } from '~/lib/date';
 import { CreditForm } from './CreditForm';
+import { LeaveBalanceKpis } from './LeaveBalanceKpis';
 import { LeaveCard } from './LeaveCard';
 import { LeaveForm } from './LeaveForm';
-
-const number = (days: number) => String(days).replace('.', ',');
 
 /** Congés d'une personne : solde, demandes et mouvements. */
 export function MemberLeavesTab({
@@ -22,40 +21,7 @@ export function MemberLeavesTab({
 }) {
   return (
     <>
-      <KpiGrid
-        kpis={[
-          {
-            icon: 'calendar-check',
-            label: 'Solde restant',
-            value: number(balance.remaining),
-            unit: '',
-            sub: 'jours',
-          },
-          {
-            icon: 'calendar',
-            label: 'Solde initial',
-            value: number(balance.initial),
-            unit: '',
-            sub: 'jours repris',
-          },
-          {
-            icon: 'plus',
-            label: 'Droits acquis',
-            value: number(balance.acquired),
-            unit: '',
-            sub: balance.adjusted
-              ? `régularisations : ${daysLabel(balance.adjusted)}`
-              : 'jours ajoutés par l’école',
-          },
-          {
-            icon: 'calendar-off',
-            label: 'Jours pris',
-            value: number(balance.taken),
-            unit: '',
-            sub: 'retirés du solde',
-          },
-        ]}
-      />
+      <LeaveBalanceKpis balance={balance} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           {!leaves.length && <EmptyState icon="calendar" title="Aucun congé enregistré" />}

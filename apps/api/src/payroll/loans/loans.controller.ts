@@ -25,6 +25,7 @@ import {
 } from '../../common/auth.js';
 import { Allow } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
+import { StaffNoticesService } from '../../staff/portal/staff-notices.service.js';
 import { LoansQueryService } from './loans-query.service.js';
 import { LoansService } from './loans.service.js';
 
@@ -38,6 +39,7 @@ export class LoansController {
     private readonly query: LoansQueryService,
     private readonly loans: LoansService,
     private readonly audit: AuditService,
+    private readonly notices: StaffNoticesService,
   ) {}
 
   private traced<T>(
@@ -99,14 +101,14 @@ export class LoansController {
   @Allow('loans.approve')
   @HttpCode(204)
   @Post('loans/:id/approve')
-  approve(
+  async approve(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: loanApprovalSchema })
     body: z.infer<typeof loanApprovalSchema>,
   ) {
-    return this.write(
+    await this.write(
       user,
       ip,
       'approve',
@@ -114,19 +116,20 @@ export class LoansController {
       (s) => this.loans.approve(user, s, id, body),
       { terms: body },
     );
+    await this.notices.loanChanged(id);
   }
 
   @Allow('loans.approve')
   @HttpCode(204)
   @Post('loans/:id/refuse')
-  refuse(
+  async refuse(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: cancelReasonSchema })
     { reason }: z.infer<typeof cancelReasonSchema>,
   ) {
-    return this.write(
+    await this.write(
       user,
       ip,
       'refuse',
@@ -134,19 +137,20 @@ export class LoansController {
       (s) => this.loans.refuse(user, s, id, reason),
       { reason },
     );
+    await this.notices.loanChanged(id);
   }
 
   @Allow('loans.approve')
   @HttpCode(204)
   @Post('loans/:id/cancel')
-  cancel(
+  async cancel(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: cancelReasonSchema })
     { reason }: z.infer<typeof cancelReasonSchema>,
   ) {
-    return this.write(
+    await this.write(
       user,
       ip,
       'cancel',
@@ -154,6 +158,7 @@ export class LoansController {
       (s) => this.loans.cancel(user, s, id, reason),
       { reason },
     );
+    await this.notices.loanChanged(id);
   }
 
   @Allow('loans.approve')
@@ -178,14 +183,14 @@ export class LoansController {
   @Allow('payments.write')
   @HttpCode(204)
   @Post('loans/:id/disburse')
-  disburse(
+  async disburse(
     @CurrentUser() user: AuthUser,
     @Ip() ip: string,
     @Param('id') id: string,
     @Body({ schema: paymentDetailsSchema })
     body: z.infer<typeof paymentDetailsSchema>,
   ) {
-    return this.write(
+    await this.write(
       user,
       ip,
       'disburse',
@@ -193,6 +198,7 @@ export class LoansController {
       (s) => this.loans.disburse(user, s, id, body),
       { payment: body },
     );
+    await this.notices.loanChanged(id);
   }
 
   @Allow('payments.write')
