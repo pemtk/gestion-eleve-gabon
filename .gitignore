@@ -13,3 +13,4 @@ data/
 expo-env.d.ts
 ios/
 android/
+license-public-key.txt

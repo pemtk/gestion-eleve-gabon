@@ -176,6 +176,13 @@
       "when": 1798711303014,
       "tag": "0024_smooth_marvel_apes",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798721687668,
+      "tag": "0025_careful_riptide",
+      "breakpoints": true
     }
   ]
 }

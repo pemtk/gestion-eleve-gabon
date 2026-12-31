@@ -1,0 +1,2 @@
+# Les commandes de deploy/local sont lues par ./scovia, qui fournit leurs variables et fonctions.
+external-sources=true

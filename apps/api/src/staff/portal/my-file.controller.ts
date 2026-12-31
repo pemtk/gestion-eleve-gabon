@@ -25,6 +25,7 @@ import { getSetting } from '../../db/settings.js';
 import { PayrollQueryService } from '../../payroll/payroll-query.service.js';
 import { BrandingService } from '../../branding/branding.service.js';
 import { payslipsPdf } from '../../payroll/pdf/payslips-pdf.js';
+import { LicensedModule } from '../../licensing/license.guard.js';
 import { AllowAnyAccess } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
 import type { StaffRecord } from '../staff-access.service.js';
@@ -38,6 +39,7 @@ import { StaffNoticesService } from './staff-notices.service.js';
 /** « Mon dossier » : chaque route ne porte que sur le dossier relié au compte connecté. */
 @Roles('personnel', 'enseignant', 'etablissement')
 @AllowAnyAccess()
+@LicensedModule('personnel')
 @Controller('me/staff')
 export class MyFileController {
   constructor(

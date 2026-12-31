@@ -5,6 +5,7 @@ import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Chips, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { invited } from '~/lib/manual-codes.server';
 import type { Route } from './+types/users';
 
 type U = { name: string; role: string; scope: string; status: string };
@@ -37,7 +38,7 @@ export async function action({ request }: Route.ActionArgs) {
         scopes: fd.getAll('scope').map(String),
         networks: fd.getAll('network').map(String),
       }),
-    'Compte créé. Invitation envoyée par SMS.',
+    invited('Compte créé.', 'Invitation envoyée par SMS.'),
   );
 }
 

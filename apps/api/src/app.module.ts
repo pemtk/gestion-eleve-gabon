@@ -101,6 +101,14 @@ import { StaffChangesService } from './staff/portal/staff-changes.service.js';
 import { StaffNoticesService } from './staff/portal/staff-notices.service.js';
 import { StaffPortalAccessService } from './staff/portal/staff-portal-access.service.js';
 import { StaffPortalController } from './staff/portal/staff-portal.controller.js';
+import { ActivationCodesController } from './activation/activation-codes.controller.js';
+import { ActivationCodesService } from './activation/activation-codes.service.js';
+import { AdminLicensesController } from './licensing/admin-licenses.controller.js';
+import { InstallationController } from './licensing/installation.controller.js';
+import { LicenseGuard } from './licensing/license.guard.js';
+import { LicenseIssuerService } from './licensing/license-issuer.service.js';
+import { LicenseSeatsService } from './licensing/license-seats.service.js';
+import { LicenseService } from './licensing/license.service.js';
 import { BrandingController } from './branding/branding.controller.js';
 import { BrandingService } from './branding/branding.service.js';
 import { PublicBrandingController } from './branding/public-branding.controller.js';
@@ -195,6 +203,9 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     ApplicationFileController,
     BrandingController,
     PublicBrandingController,
+    AdminLicensesController,
+    InstallationController,
+    ActivationCodesController,
     PayItemsController,
     PayrollController,
     SalaryPaymentsController,
@@ -284,6 +295,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffLeaveQueryService,
     TeachingHoursService,
     BrandingService,
+    LicenseService,
+    LicenseSeatsService,
+    LicenseIssuerService,
+    ActivationCodesService,
     RecruitmentQueryService,
     JobOpeningsService,
     JobApplicationsService,
@@ -302,6 +317,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: SchoolAccessGuard },
+    { provide: APP_GUARD, useClass: LicenseGuard },
     { provide: APP_PIPE, useValue: new StandardSchemaValidationPipe() },
   ],
 })

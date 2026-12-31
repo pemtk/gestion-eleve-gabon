@@ -19,6 +19,7 @@ import {
 import { DB, type Db } from '../../db/db.module.js';
 import { AccountsService } from '../../accounts/accounts.service.js';
 import { classes, studentParents, students, users } from '../../db/schema.js';
+import { manualCodes } from '../../activation/manual-codes.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { code, codeExpiry } from './school-users.shared.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
@@ -76,7 +77,7 @@ export class SchoolStudentsController {
       .from(classes)
       .where(and(eq(classes.id, body.classId), eq(classes.schoolId, sid)));
     if (!cls) throw new NotFoundException('Classe introuvable.');
-    const sms = (await this.policy.features(sid)).sms;
+    const sms = (await this.policy.features(sid)).sms && !manualCodes();
     const student = await this.enrollment.insertStudent(sid, body, sms);
     return { student, smsSent: sms };
   }

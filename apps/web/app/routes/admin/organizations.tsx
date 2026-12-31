@@ -11,6 +11,8 @@ import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Chips, Field, Input, Section, Select } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { useManualCodes } from '~/lib/manual-codes';
+import { invited } from '~/lib/manual-codes.server';
 import type { Route } from './+types/organizations';
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -29,7 +31,7 @@ export async function action({ request }: Route.ActionArgs) {
       : undefined;
   return run(
     () =>
-      api.post('/admin/organizations', {
+      api.post<{ status: string }>('/admin/organizations', {
         type,
         name: str(fd, 'name'),
         address: str(fd, 'address'),
@@ -41,13 +43,17 @@ export async function action({ request }: Route.ActionArgs) {
         level: type === 'École' ? str(fd, 'level') || undefined : undefined,
         director,
       }),
-    director
-      ? 'Organisation créée avec 30 jours d’essai. La direction reçoit un SMS pour activer son compte.'
-      : 'Organisation créée avec 30 jours d’essai.',
+    ({ status }) => {
+      const done = status.startsWith('Essai')
+        ? 'Organisation créée avec 30 jours d’essai.'
+        : 'Organisation créée.';
+      return director ? invited(done, 'La direction reçoit un SMS pour activer son compte.') : done;
+    },
   );
 }
 
 export default function Organizations({ loaderData: d, actionData }: Route.ComponentProps) {
+  const manualCodes = useManualCodes();
   const [type, setType] = useState('École');
   const [country, setCountry] = useState<CountryCode>('GA');
   const parents = d.orgs.filter((o) => o.type !== 'École');
@@ -133,7 +139,12 @@ export default function Organizations({ loaderData: d, actionData }: Route.Compo
             )}
             {type === 'École' && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Direction — nom" hint="Reçoit un SMS d’invitation">
+                <Field
+                  label="Direction — nom"
+                  hint={
+                    manualCodes ? 'Son code se remet en main propre' : 'Reçoit un SMS d’invitation'
+                  }
+                >
                   <Input name="directorName" />
                 </Field>
                 <Field label="Direction — téléphone">

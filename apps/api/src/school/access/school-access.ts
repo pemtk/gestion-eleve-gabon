@@ -28,6 +28,17 @@ export const Allow = (...permissions: SchoolPermission[]) =>
 /** Ouvre une route à tout compte de l'établissement (menu, session, nom de l'école…). */
 export const AllowAnyAccess = () => SetMetadata(REQUIRED, ANY);
 
+/** Droits qui ouvrent une route ; vide si elle est ouverte à tous ou réservée à la direction. */
+export function requiredPermissions(
+  reflector: Reflector,
+  targets: Parameters<Reflector['getAllAndOverride']>[1],
+): SchoolPermission[] {
+  const required = reflector.getAllAndOverride<
+    SchoolPermission[] | typeof ANY | undefined
+  >(REQUIRED, targets);
+  return Array.isArray(required) ? required : [];
+}
+
 /** Accès enregistré d'un compte de l'établissement ; null si l'accès a été retiré. */
 export async function loadSchoolAccess(
   db: Db,

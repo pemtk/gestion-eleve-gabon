@@ -16,6 +16,7 @@ import {
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { classes } from '../../db/schema.js';
+import { manualCodes } from '../../activation/manual-codes.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
 import { Allow } from '../access/school-access.js';
@@ -69,7 +70,7 @@ export class SchoolStudentImportController {
       all.map((c) => c.name),
     );
     const valid = rows.filter((r) => !r.error);
-    const sms = (await this.policy.features(sid)).sms;
+    const sms = (await this.policy.features(sid)).sms && !manualCodes();
     const skipped = rows
       .filter((r) => r.error)
       .map((r) => ({ line: r.line, reason: r.error! }));

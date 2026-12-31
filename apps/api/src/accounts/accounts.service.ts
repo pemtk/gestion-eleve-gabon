@@ -14,10 +14,12 @@ import {
   type Role,
 } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
+import { manualCodes } from '../activation/manual-codes.js';
 import { SmsGateway } from '../auth/sms.gateway.js';
 import { DB, type Db } from '../db/db.module.js';
 import { isUniqueViolation } from '../db/errors.js';
 import * as schema from '../db/schema.js';
+import { LicenseSeatsService } from '../licensing/license-seats.service.js';
 import { organizations, users } from '../db/schema.js';
 
 /** Base de données ou transaction : permet de créer un compte dans la même transaction que la fiche qu'il accompagne. */
@@ -53,6 +55,7 @@ export class AccountsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly sms: SmsGateway,
+    private readonly seats: LicenseSeatsService,
   ) {}
 
   async phoneTaken(phone: string, ex: Executor = this.db): Promise<boolean> {
@@ -93,6 +96,7 @@ export class AccountsService {
       throw new BadRequestException('Numéro de téléphone invalide.');
     if (await this.phoneTaken(phone, ex))
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
+    await this.seats.assertFree(a.role, ex);
     try {
       const [row] = await ex
         .insert(users)
@@ -120,8 +124,10 @@ export class AccountsService {
   /**
    * SMS d'invitation : rien à retenir, la personne ouvre l'application et choisit « Code SMS » avec son numéro.
    * (Le code lui-même est envoyé à ce moment-là, à sa demande : il reste valable quelques minutes seulement.)
+   * Sans SMS, rien ne part : la direction remet un code en main propre.
    */
   invite(user: { phone: string; name: string; role: string }, where?: string) {
+    if (manualCodes()) return;
     const first = user.name.split(' ')[0];
     const place = where ? ` (${where})` : '';
     const how = WEB_ROLES.has(user.role as Role)

@@ -1,6 +1,7 @@
 import { Form } from 'react-router';
 import type { StaffMember } from '@sge/shared';
 import { Button, Section, Tag, toneOf } from '~/components/ui';
+import { useManualCodes } from '~/lib/manual-codes';
 
 const HELP: Record<StaffMember['portal'], string> = {
   Fermé:
@@ -12,6 +13,11 @@ const HELP: Record<StaffMember['portal'], string> = {
 
 /** Accès de la personne à « Mon dossier » : ouvrir, relancer l'invitation ou fermer. */
 export function PortalSection({ member }: { member: StaffMember }) {
+  const manualCodes = useManualCodes();
+  const help =
+    manualCodes && member.portal === 'Invitation envoyée'
+      ? 'Remettez un code à cette personne depuis la page « Codes d’activation » : il ouvre son premier accès.'
+      : HELP[member.portal];
   const step = (intent: string, label: string, primary = false) => (
     <Form method="post">
       <input type="hidden" name="intent" value={intent} />
@@ -30,11 +36,13 @@ export function PortalSection({ member }: { member: StaffMember }) {
               {member.portal}
             </Tag>
           </h2>
-          <p className="mt-1 text-[13.5px] text-neutral-700">{HELP[member.portal]}</p>
+          <p className="mt-1 text-[13.5px] text-neutral-700">{help}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {member.portal === 'Fermé' && step('portalOpen', 'Ouvrir l’accès', true)}
-          {member.portal === 'Invitation envoyée' && step('portalResend', 'Renvoyer le SMS')}
+          {member.portal === 'Invitation envoyée' &&
+            !manualCodes &&
+            step('portalResend', 'Renvoyer le SMS')}
           {member.portal !== 'Fermé' && step('portalClose', 'Fermer l’accès')}
         </div>
       </div>

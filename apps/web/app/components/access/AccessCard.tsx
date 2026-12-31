@@ -8,6 +8,7 @@ import {
   type SchoolAccessRow,
 } from '@sge/shared';
 import { Button, Dialog, Section, Tag, toneOf } from '~/components/ui';
+import { useManualCodes } from '~/lib/manual-codes';
 import { AccessFields } from './AccessFields';
 
 function ActionButton({ id, intent, label }: { id: string; intent: string; label: string }) {
@@ -24,6 +25,7 @@ function ActionButton({ id, intent, label }: { id: string; intent: string; label
 
 /** Une personne ayant accès à l'espace établissement : son profil, ses droits et les actions possibles. */
 export function AccessCard({ row, campuses }: { row: SchoolAccessRow; campuses: Campus[] }) {
+  const manualCodes = useManualCodes();
   const [editing, setEditing] = useState(false);
   const everything = row.permissions.length === SCHOOL_PERMISSION_KEYS.length;
   return (
@@ -51,7 +53,7 @@ export function AccessCard({ row, campuses }: { row: SchoolAccessRow; campuses: 
               <Button variant="secondary" onClick={() => setEditing(true)}>
                 Modifier les droits
               </Button>
-              {row.status === 'Invitation envoyée' && (
+              {row.status === 'Invitation envoyée' && !manualCodes && (
                 <ActionButton id={row.id} intent="resend" label="Renvoyer l’invitation" />
               )}
               <ActionButton id={row.id} intent="revoke" label="Retirer l’accès" />

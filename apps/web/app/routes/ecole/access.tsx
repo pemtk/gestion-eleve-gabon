@@ -6,6 +6,7 @@ import { AccessFields } from '~/components/access/AccessFields';
 import { ActionNotice, Button, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { invited } from '~/lib/manual-codes.server';
 import { useSchoolName } from '~/lib/school';
 import type { Route } from './+types/access';
 
@@ -37,7 +38,7 @@ export async function action({ request }: Route.ActionArgs) {
             name: str(fd, 'name'),
             phone: str(fd, 'phone'),
           }),
-        'Accès créé. La personne l’active avec un code reçu par SMS.',
+        invited('Accès créé.', 'La personne l’active avec un code reçu par SMS.'),
       );
     case 'update':
       return run(() => api.put(path, rights), 'Droits enregistrés : ils s’appliquent déjà.');

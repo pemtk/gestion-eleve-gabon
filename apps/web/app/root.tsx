@@ -8,6 +8,14 @@ import {
 } from 'react-router';
 import type { Route } from './+types/root';
 import { renewSession } from '~/lib/renew.server';
+import { manualCodes } from '~/lib/manual-codes.server';
+// Polices servies par le site lui-même : une installation locale n'a pas toujours Internet.
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/lora/400.css';
+import '@fontsource/lora/400-italic.css';
+import '@fontsource/lora/600.css';
 import './app.css';
 
 export const middleware: Route.MiddlewareFunction[] = [renewSession];
@@ -16,13 +24,10 @@ export const links: Route.LinksFunction = () => [
   { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
   { rel: 'icon', type: 'image/png', sizes: '64x64', href: '/favicon.png' },
   { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-  { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-  { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-  {
-    rel: 'stylesheet',
-    href: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=swap',
-  },
 ];
+
+/** Réglage du serveur utile à plusieurs pages, lu par `useManualCodes`. */
+export const loader = () => ({ manualCodes: manualCodes() });
 
 export const meta: Route.MetaFunction = () => [{ title: 'Scovia' }];
 

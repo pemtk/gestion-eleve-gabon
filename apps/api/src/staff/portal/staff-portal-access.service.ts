@@ -13,6 +13,7 @@ import {
 import { RefreshTokens } from '../../auth/refresh-tokens.service.js';
 import type { AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
+import { LicenseSeatsService } from '../../licensing/license-seats.service.js';
 import { staff, teachers, users } from '../../db/schema.js';
 import {
   inScope,
@@ -35,6 +36,7 @@ export class StaffPortalAccessService {
     private readonly access: StaffAccessService,
     private readonly accounts: AccountsService,
     private readonly refresh: RefreshTokens,
+    private readonly seats: LicenseSeatsService,
   ) {}
 
   /** Relie le dossier à son compte (créé et invité par SMS s'il n'existe pas) ; `invited` dit si un SMS est parti. */
@@ -60,6 +62,9 @@ export class StaffPortalAccessService {
         throw new ConflictException(
           'Ce compte ouvre déjà le dossier d’une autre personne.',
         );
+      // Un compte dont le dossier était fermé reprend une place de la licence.
+      if (found?.role === 'personnel')
+        await this.seats.assertFree('personnel', tx);
       await tx
         .update(staff)
         .set({ userId: linked.id })

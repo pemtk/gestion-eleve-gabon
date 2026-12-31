@@ -1,0 +1,31 @@
+# Entrée du serveur : HTTPS avec un certificat créé sur place, donc sans Internet.
+{
+	auto_https disable_redirects
+	skip_install_trust
+	# Un navigateur n'annonce pas de nom quand l'adresse est un numéro (192.168.1.10).
+	default_sni {$SCOVIA_ADRESSE}
+}
+
+http://{$SCOVIA_ADRESSE} {
+	# Certificat à installer une fois sur chaque ordinateur (GUIDE.md).
+	handle /certificat.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=certificat-scovia.crt"
+		file_server
+	}
+	handle {
+		redir https://{$SCOVIA_ADRESSE}{uri}
+	}
+}
+
+https://{$SCOVIA_ADRESSE} {
+	tls internal
+	encode gzip
+	reverse_proxy web:3000 {
+		# Le site reçoit les pages en HTTP : sans cela, il croirait qu'un formulaire envoyé en HTTPS vient d'un autre site.
+		# Une autre origine n'est pas modifiée, donc reste refusée.
+		header_up Origin "^https://{$SCOVIA_ADRESSE}$" "http://{$SCOVIA_ADRESSE}"
+	}
+}

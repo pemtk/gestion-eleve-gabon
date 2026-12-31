@@ -26,3 +26,5 @@ export * from './staff-portal.js';
 export * from './staff-reports.js';
 export * from './recruitment.js';
 export * from './branding.js';
+export * from './licensing.js';
+export * from './license-views.js';
