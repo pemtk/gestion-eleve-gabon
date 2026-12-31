@@ -148,7 +148,7 @@ Code dans `apps/api/src/payroll` et `apps/web/app/components/payroll` ; calcul p
   Chaque ligne calculée est arrondie au franc.
 - **Repris automatiquement** : contrat signé du mois (le plus récent), heures de cours validées, congés sans solde approuvés et absences non
   justifiées. Le salaire d'un mois incomplet n'est pas réduit : le bulletin le signale et l'école l'ajuste.
-- **Étapes** : Brouillon (recalculable), Validée (montants figés), Clôturée (bulletins PDF). Rouvrir exige un motif et garde une copie des
+- **Étapes** : Brouillon (recalculable), Validée (montants figés), Clôturée (bulletins PDF, dessinés dans `payroll/pdf`). Rouvrir exige un motif et garde une copie des
   bulletins dans `payroll_revisions`. Droits : `payroll.prepare` pour préparer, `payroll.validate` pour valider, clôturer et rouvrir.
 - Pas encore fait : paiements, avances et prêts, déclarations, envoi du bulletin à l'employé.
 

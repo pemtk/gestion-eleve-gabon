@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { formatMoney } from './staff.js';
 import { monthSchema } from './attendance.js';
 import {
   PAY_ITEM_KINDS,
   PAY_ITEM_METHODS,
+  fromCents,
   toCents,
   type PayAdjustmentInput,
   type PayLine,
@@ -147,6 +149,30 @@ export interface Payslip extends PayslipRow {
   employer: string;
   lines: PayLine[];
   adjustments: PayAdjustment[];
+}
+
+/** Calcul d'une ligne en clair : « 3,5 % de 267 500 FCFA », « 4 h × 3 500 FCFA ». */
+export function payLineDetail({ base, rate }: Pick<PayLine, 'base' | 'rate'>): string {
+  if (!base || !rate) return base ? formatMoney(base) : (rate ?? '');
+  if (rate === 'barème') return `Barème appliqué à ${formatMoney(base)}`;
+  return rate.endsWith('%') ? `${rate} de ${formatMoney(base)}` : `${rate} × ${formatMoney(base)}`;
+}
+
+/** Du brut au net : chaque retrait et sa part du brut (en %), puis le net. Les retraits nuls sont omis. */
+export function payBreakdown(slip: Pick<Payslip, 'lines' | 'gross' | 'net'>) {
+  const gross = toCents(slip.gross);
+  const share = (cents: bigint) =>
+    gross > 0n && cents > 0n ? Number((cents * 10_000n) / gross) / 100 : 0;
+  const withheld = (['Cotisations', 'Impôts', 'Retenues'] as const).map((label) => {
+    const total = slip.lines
+      .filter((line) => line.group === label)
+      .reduce((sum, line) => sum - toCents(line.amount), 0n);
+    return { label, amount: fromCents(total), share: share(total) };
+  });
+  return {
+    withheld: withheld.filter((part) => /[1-9]/.test(part.amount)),
+    net: { amount: slip.net, share: share(toCents(slip.net)) },
+  };
 }
 
 /** « 2026-12 » → « décembre 2026 ». */
