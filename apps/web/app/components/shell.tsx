@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Form, Link, NavLink, Outlet, useLocation } from 'react-router';
-import type { NavItem, SessionUser } from '@sge/shared';
+import type { AppBranding, NavItem, SessionUser } from '@sge/shared';
+import { brandStyle } from '~/lib/brand';
+import { BrandLogo } from './branding/BrandLogo';
 import { Icon } from './icon';
 import { Avatar, cx } from './ui';
 
@@ -17,13 +19,16 @@ export interface ShellProps {
     showPlan?: boolean;
   };
   space: string;
+  /** Identité de l'école de la personne ; absente, l'espace garde celle de Scovia. */
+  brand?: AppBranding;
   /** Bandeau affiché au-dessus du contenu (ex. abonnement suspendu). */
   banner?: React.ReactNode;
 }
 
-export function Shell({ user, nav, school, space, banner }: ShellProps) {
+export function Shell({ user, nav, school, space, brand, banner }: ShellProps) {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
+  const logo = brand?.logo ? { name: brand.name, src: `/fichiers/${brand.logo}` } : null;
 
   const isActive = (to: string) => {
     const [path, query] = to.split('?');
@@ -35,9 +40,12 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
   };
 
   return (
-    <div className="grid min-h-screen content-start lg:content-stretch lg:grid-cols-[236px_minmax(0,1fr)]">
+    <div
+      className="grid min-h-screen content-start lg:content-stretch lg:grid-cols-[236px_minmax(0,1fr)]"
+      style={brand && brandStyle(brand.palette)}
+    >
       <div className="flex items-center justify-between border-b border-divider bg-neutral-100 px-4 py-2 lg:hidden">
-        <Brand size="sm" />
+        <BrandLogo school={logo} className="h-8" />
         <button
           type="button"
           aria-expanded={open}
@@ -58,7 +66,7 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
         )}
       >
         <div className="hidden px-1.5 lg:block">
-          <Brand />
+          <BrandLogo school={logo} className={logo ? 'h-14' : 'h-11'} />
         </div>
 
         {school && (
@@ -139,6 +147,7 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
             </button>
           </Form>
         </div>
+        {logo && <p className="px-1.5 text-[11px] text-neutral-600">Propulsé par Scovia</p>}
       </aside>
 
       <main className="flex min-w-0 flex-col gap-6 px-5 py-6 sm:px-9 sm:pb-9 sm:pt-7">
@@ -146,11 +155,5 @@ export function Shell({ user, nav, school, space, banner }: ShellProps) {
         <Outlet />
       </main>
     </div>
-  );
-}
-
-function Brand({ size = 'md' }: { size?: 'sm' | 'md' }) {
-  return (
-    <img src="/logo.svg" alt="Scovia" className={size === 'sm' ? 'h-8 w-auto' : 'h-11 w-auto'} />
   );
 }

@@ -13,7 +13,6 @@ import type {
 } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import {
-  organizations,
   payAdjustments,
   payrollPeriods,
   payrollRevisions,
@@ -148,7 +147,7 @@ export class PayrollQueryService {
   async printable(
     schoolId: string,
     target: { slipId: string } | { periodId: string },
-  ): Promise<{ school: string; closedAt: Date; slips: Payslip[] }> {
+  ): Promise<{ closedAt: Date; slips: Payslip[] }> {
     const byPeriod = 'periodId' in target;
     const slips = await this.payslips(
       schoolId,
@@ -159,18 +158,14 @@ export class PayrollQueryService {
     const [first] = slips;
     if (!first) throw new NotFoundException('Bulletin introuvable.');
     const [period] = await this.db
-      .select({
-        closedAt: payrollPeriods.closedAt,
-        school: organizations.name,
-      })
+      .select({ closedAt: payrollPeriods.closedAt })
       .from(payrollPeriods)
-      .innerJoin(organizations, eq(organizations.id, payrollPeriods.schoolId))
       .where(eq(payrollPeriods.id, first.periodId));
     if (first.status !== 'Clôturée' || !period?.closedAt)
       throw new ConflictException(
         'Les bulletins s’impriment une fois la paie clôturée.',
       );
-    return { school: period.school, closedAt: period.closedAt, slips };
+    return { closedAt: period.closedAt, slips };
   }
 
   private async payslips(

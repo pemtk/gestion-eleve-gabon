@@ -6,25 +6,39 @@ import {
   WEB_HOME,
   WEB_ROLES,
   WEB_SPACE_OF,
+  type PublicBranding,
   type Role,
   type SessionUser,
 } from '@sge/shared';
+import { BrandLogo } from '~/components/branding/BrandLogo';
+import { LoginAside, publicLogo } from '~/components/branding/LoginAside';
 import { Icon } from '~/components/icon';
 import { Button, Chips, Field, Input, Notice, Kicker, cx } from '~/components/ui';
 import { ApiError, publicApi } from '~/lib/api.server';
+import { brandStyle } from '~/lib/brand';
 import { str } from '~/lib/form';
 import { createUserSession, getSession } from '~/lib/session.server';
 import type { Route } from './+types/login';
 
 type Session = { accessToken: string; refreshToken: string; user: SessionUser };
+async function brandOf(slug: string) {
+  try {
+    return await publicApi.get<PublicBranding>(`/public/branding/${encodeURIComponent(slug)}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404)
+      throw new Response('École introuvable.', { status: 404 });
+    throw e;
+  }
+}
 const demoEnabled = () =>
   process.env.NODE_ENV !== 'production' || process.env.DEMO_LOGIN === 'true';
 
-export async function loader({ request }: Route.LoaderArgs) {
+/** Connexion ; à l'adresse d'une école (« /connexion/… »), la page porte son nom, son logo et sa couleur. */
+export async function loader({ request, params }: Route.LoaderArgs) {
   const user = (await getSession(request)).get('user');
   const space = user && WEB_SPACE_OF[user.role];
   if (space) throw redirect(WEB_HOME[space]);
-  return { demo: demoEnabled() };
+  return { demo: demoEnabled(), brand: params.slug ? await brandOf(params.slug) : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -81,31 +95,19 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
   const [dial, setDial] = useState<string>(COUNTRIES[0].dialCode);
   const country = COUNTRIES.find((c) => c.dialCode === dial) ?? COUNTRIES[0];
   const otp = actionData?.step === 'otp';
+  const { brand } = loaderData;
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <div className="hidden flex-col justify-between border-r border-divider bg-neutral-100 p-12 lg:flex">
-        <img src="/logo.svg" alt="Scovia" className="h-[72px] w-auto self-start" />
-        <div>
-          <Kicker>Plateforme multiprofil · Afrique centrale</Kicker>
-          <h1 className="mt-3 text-[64px] leading-[1.02] font-normal">
-            Piloter l’école,
-            <br />
-            <span className="italic">sans papier.</span>
-          </h1>
-          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-neutral-700">
-            Enseignants, établissements, agents, partenaires et équipe plateforme suivent
-            l’engagement des élèves, les absences et les résultats au même endroit.
-          </p>
-        </div>
-        <p className="text-[12px] text-neutral-600">
-          Les élèves et les parents utilisent l’application mobile.
-        </p>
-      </div>
+    <div
+      className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]"
+      style={brand ? brandStyle(brand.palette) : undefined}
+    >
+      <LoginAside brand={brand} />
 
       <main className="flex items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-md flex-col gap-6">
-          <img src="/logo.svg" alt="Scovia" className="h-14 w-auto self-start lg:hidden" />
+          <BrandLogo school={publicLogo(brand)} className="h-14 self-start lg:hidden" />
+          {brand && <p className="-mt-3 font-heading text-[21px] lg:hidden">{brand.name}</p>}
           <div>
             <h2 className="text-[40px] leading-none font-normal">
               {otp ? 'Code de vérification' : 'Bonjour !'}

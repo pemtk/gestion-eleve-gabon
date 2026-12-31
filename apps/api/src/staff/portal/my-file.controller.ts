@@ -23,6 +23,7 @@ import { CurrentUser, Roles, type AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { getSetting } from '../../db/settings.js';
 import { PayrollQueryService } from '../../payroll/payroll-query.service.js';
+import { BrandingService } from '../../branding/branding.service.js';
 import { payslipsPdf } from '../../payroll/pdf/payslips-pdf.js';
 import { AllowAnyAccess } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
@@ -49,6 +50,7 @@ export class MyFileController {
     private readonly notices: StaffNoticesService,
     private readonly policy: SchoolPolicy,
     private readonly audit: AuditService,
+    private readonly branding: BrandingService,
   ) {}
 
   @Get()
@@ -145,11 +147,11 @@ export class MyFileController {
   ): Promise<StreamableFile> {
     const slip = await this.mine.payslip(user, id);
     const member = await this.mine.find(user);
-    const { school, closedAt, slips } = await this.payroll.printable(
-      member.schoolId,
-      { slipId: slip.id },
-    );
-    return new StreamableFile(await payslipsPdf(school, closedAt, slips), {
+    const { closedAt, slips } = await this.payroll.printable(member.schoolId, {
+      slipId: slip.id,
+    });
+    const brand = await this.branding.forDocuments(member.schoolId);
+    return new StreamableFile(await payslipsPdf(brand, closedAt, slips), {
       type: 'application/pdf',
     });
   }

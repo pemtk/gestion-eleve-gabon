@@ -39,7 +39,9 @@ export type NoticeKind =
   | 'staff_contract_action'
   | 'staff_hours_to_validate'
   | 'staff_change_requested'
-  | 'staff_change_decided';
+  | 'staff_change_decided'
+  | 'staff_application'
+  | 'staff_interview';
 
 /** Icône (Lucide) de chaque notification : listée ici pour être incluse dans l'application. */
 export const NOTICE_ICONS: Record<NoticeKind, string> = {
@@ -69,6 +71,8 @@ export const NOTICE_ICONS: Record<NoticeKind, string> = {
   staff_hours_to_validate: 'clock',
   staff_change_requested: 'pencil',
   staff_change_decided: 'pencil',
+  staff_application: 'user-search',
+  staff_interview: 'user-search',
 };
 
 export interface NoticeParams {
@@ -121,6 +125,8 @@ const fr: Record<NoticeKind, Template> = {
   staff_hours_to_validate: (p) => `Des heures de cours de ${p.month} attendent votre validation.`,
   staff_change_requested: (p) => `${p.person} demande une modification de ses coordonnées.`,
   staff_change_decided: (p) => `L’école a ${p.status} votre demande de modification.`,
+  staff_application: (p) => `Nouvelle candidature : ${p.person} (${p.title}).`,
+  staff_interview: (p) => `Entretien avec ${p.person} le ${p.date}.`,
 };
 
 // BROUILLONS sango — à faire valider par un locuteur natif avant mise en production.

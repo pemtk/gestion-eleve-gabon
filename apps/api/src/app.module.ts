@@ -101,6 +101,17 @@ import { StaffChangesService } from './staff/portal/staff-changes.service.js';
 import { StaffNoticesService } from './staff/portal/staff-notices.service.js';
 import { StaffPortalAccessService } from './staff/portal/staff-portal-access.service.js';
 import { StaffPortalController } from './staff/portal/staff-portal.controller.js';
+import { BrandingController } from './branding/branding.controller.js';
+import { BrandingService } from './branding/branding.service.js';
+import { PublicBrandingController } from './branding/public-branding.controller.js';
+import { ApplicationFileController } from './recruitment/application-file.controller.js';
+import { ApplicationFileService } from './recruitment/application-file.service.js';
+import { HiringService } from './recruitment/hiring.service.js';
+import { JobApplicationsService } from './recruitment/job-applications.service.js';
+import { JobOpeningsService } from './recruitment/job-openings.service.js';
+import { RecruitmentController } from './recruitment/recruitment.controller.js';
+import { RecruitmentNoticesService } from './recruitment/recruitment-notices.service.js';
+import { RecruitmentQueryService } from './recruitment/recruitment-query.service.js';
 import { StaffReportsController } from './staff/reports/staff-reports.controller.js';
 import { StaffReportsService } from './staff/reports/staff-reports.service.js';
 import { PayReportsService } from './staff/reports/pay-reports.service.js';
@@ -180,6 +191,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffAttendanceController,
     StaffLeaveController,
     TeachingHoursController,
+    RecruitmentController,
+    ApplicationFileController,
+    BrandingController,
+    PublicBrandingController,
     PayItemsController,
     PayrollController,
     SalaryPaymentsController,
@@ -268,6 +283,13 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffLeaveService,
     StaffLeaveQueryService,
     TeachingHoursService,
+    BrandingService,
+    RecruitmentQueryService,
+    JobOpeningsService,
+    JobApplicationsService,
+    ApplicationFileService,
+    HiringService,
+    RecruitmentNoticesService,
     PayItemsService,
     PayrollCalculatorService,
     SalaryPaymentsService,

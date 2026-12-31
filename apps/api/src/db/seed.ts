@@ -35,6 +35,7 @@ import {
 import { dueToDate, initials, normalizePhone } from '@sge/shared';
 import { hashPassword } from '../auth/password.js';
 import type { Db } from './db.module.js';
+import { seedRecruitment } from './seed-recruitment.js';
 import { seedStaff } from './seed-staff.js';
 import * as t from './schema.js';
 
@@ -99,6 +100,11 @@ const TABLES = [
   t.staffLoans,
   t.salaryPayments,
   t.payrollRevisions,
+  t.jobOpenings,
+  t.jobApplications,
+  t.jobInterviews,
+  t.jobApplicationDocuments,
+  t.schoolBranding,
 ];
 
 /** Vide toutes les tables (tests, démonstration). */
@@ -888,6 +894,7 @@ export async function seedDemo(
       return now - 7_200_000;
     };
     await seedStaff(tx, S);
+    await seedRecruitment(tx, S);
     const demoUsers = {
       eleve: STUDENT_ID,
       parent: PARENT_ID,

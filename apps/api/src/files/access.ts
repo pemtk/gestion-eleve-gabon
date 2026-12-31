@@ -95,6 +95,13 @@ async function canReadStaffFile(
       user.schoolId === f.schoolId &&
       hasPermission(user, 'payroll.prepare')
     );
+  // Pièce d'une candidature : réservée à ceux qui recrutent.
+  if (f.refType === 'job-application')
+    return (
+      !!user.schoolId &&
+      user.schoolId === f.schoolId &&
+      hasPermission(user, 'recruitment.manage')
+    );
   if (!user.schoolId || !f.refId) return false;
   const [shared] = await db
     .select({ id: staffDocuments.id })
@@ -140,6 +147,13 @@ export async function canRead(
   // Document du personnel : les droits de l'instant décident, même pour la personne qui l'a déposé.
   if (f.kind === 'staff' && f.status === 'attached')
     return canReadStaffFile(db, user, f);
+  // Identité de l'école : logo et bannière pour ses membres, signature pour la direction seule.
+  if (f.kind === 'branding' && f.status === 'attached')
+    return (
+      !!user.schoolId &&
+      user.schoolId === f.schoolId &&
+      (f.refType !== 'branding-signature' || !!user.access?.full)
+    );
   if (f.ownerId === user.sub) return true;
   if (f.status !== 'attached' || !f.refId) return false;
   switch (f.kind) {

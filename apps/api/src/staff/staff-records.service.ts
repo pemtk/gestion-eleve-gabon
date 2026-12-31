@@ -61,12 +61,18 @@ export class StaffRecordsService {
     private readonly access: StaffAccessService,
   ) {}
 
-  async create(user: AuthUser, scope: StaffScope, input: StaffInput) {
+  /** `ex` : une transaction en cours, pour créer le dossier avec ce qui l'accompagne (embauche). */
+  async create(
+    user: AuthUser,
+    scope: StaffScope,
+    input: StaffInput,
+    ex: Executor = this.db,
+  ) {
     await this.assertInCampus(scope, input);
     const { schoolId } = scope;
     const values = await this.normalized(schoolId, input);
     return this.guarded(() =>
-      this.db.transaction(async (tx) => {
+      ex.transaction(async (tx) => {
         const number = values.number || (await this.nextNumber(tx, schoolId));
         const [row] = await tx
           .insert(staff)
