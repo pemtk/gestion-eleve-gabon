@@ -94,6 +94,9 @@ const TABLES = [
   t.payrollPeriods,
   t.payslips,
   t.payAdjustments,
+  t.loanRepayments,
+  t.staffLoans,
+  t.salaryPayments,
   t.payrollRevisions,
 ];
 

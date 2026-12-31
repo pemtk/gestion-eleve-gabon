@@ -19,4 +19,6 @@ export * from './teaching-hours.js';
 export * from './leave.js';
 export * from './payroll-calc.js';
 export * from './payroll.js';
+export * from './salary-payments.js';
+export * from './loans.js';
 export * from './school-access.js';

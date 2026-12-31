@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import {
   sumMoney,
   todayIso,
@@ -21,6 +21,7 @@ import {
   payrollPeriods,
   payrollRevisions,
   payslips,
+  salaryPayments,
 } from '../db/schema.js';
 import {
   PayrollCalculatorService,
@@ -98,7 +99,7 @@ export class PayrollService {
     );
   }
 
-  /** Rouvre une paie clôturée : ses bulletins sont d'abord copiés, avec le motif et l'auteur. */
+  /** Rouvre une paie clôturée dont aucun salaire n'est payé : ses bulletins sont d'abord copiés, avec le motif et l'auteur. */
   reopen(
     user: AuthUser,
     schoolId: string,
@@ -106,6 +107,20 @@ export class PayrollService {
     reason: string,
   ): Promise<void> {
     return this.step(schoolId, id, ['Clôturée'], async (tx) => {
+      const [paid] = await tx
+        .select({ id: salaryPayments.id })
+        .from(salaryPayments)
+        .where(
+          and(
+            eq(salaryPayments.periodId, id),
+            isNull(salaryPayments.cancelledAt),
+          ),
+        )
+        .limit(1);
+      if (paid)
+        throw new ConflictException(
+          'Des salaires de ce mois sont déjà payés. Corrigez l’écart sur la paie suivante, ou annulez d’abord ces paiements.',
+        );
       const slips = await this.slips(tx, id);
       await tx.insert(payrollRevisions).values({
         schoolId,

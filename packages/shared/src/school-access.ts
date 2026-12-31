@@ -11,6 +11,9 @@ export const SCHOOL_PERMISSIONS = {
   'contracts.write': 'Ajouter, signer ou rompre un contrat',
   'payroll.prepare': 'Préparer la paie, ses rubriques et lire les bulletins',
   'payroll.validate': 'Valider, clôturer ou rouvrir une paie',
+  'payments.write': 'Enregistrer les paiements, versements et remboursements',
+  'loans.manage': 'Enregistrer et consulter les avances et prêts',
+  'loans.approve': 'Accorder, refuser ou reporter une avance ou un prêt',
   'attendance.write': 'Pointer les présences du personnel',
   'leave.request': 'Enregistrer et vérifier les demandes de congé',
   'leave.approve': 'Approuver les congés et ajuster les soldes',
@@ -26,17 +29,20 @@ export const SCHOOL_PERMISSION_KEYS = Object.keys(SCHOOL_PERMISSIONS) as [
 ];
 
 /** Un droit peut en supposer un autre (modifier un dossier suppose de pouvoir le consulter). */
-const REQUIRES: Partial<Record<SchoolPermission, SchoolPermission>> = {
-  'staff.write': 'staff.read',
-  'staff.archive': 'staff.read',
-  'staff.settings': 'staff.read',
-  'salary.read': 'staff.read',
-  'contracts.write': 'salary.read',
-  'payroll.prepare': 'salary.read',
-  'payroll.validate': 'payroll.prepare',
-  'attendance.write': 'staff.read',
-  'leave.request': 'staff.read',
-  'leave.approve': 'leave.request',
+const REQUIRES: Partial<Record<SchoolPermission, SchoolPermission[]>> = {
+  'staff.write': ['staff.read'],
+  'staff.archive': ['staff.read'],
+  'staff.settings': ['staff.read'],
+  'salary.read': ['staff.read'],
+  'contracts.write': ['salary.read'],
+  'payroll.prepare': ['salary.read'],
+  'payroll.validate': ['payroll.prepare'],
+  'payments.write': ['payroll.prepare', 'loans.manage'],
+  'loans.manage': ['salary.read'],
+  'loans.approve': ['loans.manage'],
+  'attendance.write': ['staff.read'],
+  'leave.request': ['staff.read'],
+  'leave.approve': ['leave.request'],
 };
 /** Droits qui peuvent se limiter à un campus : seuls les dossiers du personnel y sont rattachés. */
 const CAMPUS_PERMISSIONS: SchoolPermission[] = [
@@ -65,7 +71,7 @@ export const SCHOOL_PROFILES = {
     'leave.request',
     'leave.approve',
   ],
-  Comptable: ['staff.read', 'salary.read', 'payroll.prepare'],
+  Comptable: ['staff.read', 'salary.read', 'payroll.prepare', 'payments.write', 'loans.manage'],
   Censeur: ['hours.validate', 'studies'],
   'Responsable de campus': ['staff.read', 'staff.write', 'attendance.write', 'leave.request'],
   Secrétariat: ['users.manage', 'communication'],
@@ -79,8 +85,8 @@ export const SCHOOL_PROFILE_NAMES = Object.keys(SCHOOL_PROFILES) as [
 /** Ajoute les droits que supposent ceux qui sont cochés, dans l'ordre d'affichage. */
 export function withRequired(permissions: readonly SchoolPermission[]): SchoolPermission[] {
   const all = new Set(permissions);
-  for (const permission of permissions)
-    for (let next = REQUIRES[permission]; next; next = REQUIRES[next]) all.add(next);
+  // Un ensemble se parcourt aussi sur les éléments ajoutés en cours de route : les droits indirects suivent.
+  for (const permission of all) for (const needed of REQUIRES[permission] ?? []) all.add(needed);
   return SCHOOL_PERMISSION_KEYS.filter((permission) => all.has(permission));
 }
 
@@ -137,6 +143,7 @@ export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission> = {
   '/ecole/utilisateurs': 'users.manage',
   '/ecole/personnel': 'staff.read',
   '/ecole/paie': 'payroll.prepare',
+  '/ecole/avances': 'loans.manage',
   '/ecole/presences': 'attendance.write',
   '/ecole/conges': 'leave.request',
   '/ecole/heures': 'hours.validate',

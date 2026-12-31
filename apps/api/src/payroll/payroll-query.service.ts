@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, sql, sum } from 'drizzle-orm';
 import type {
   Payslip,
   PayrollPeriod,
@@ -20,11 +20,18 @@ import {
   payslips,
   users,
 } from '../db/schema.js';
+import { SalaryPaymentsService } from './payments/salary-payments.service.js';
+
+/** Versements non annulés d'un bulletin. */
+const paidOf = sql<string>`(select coalesce(sum(p.amount), 0) from salary_payments p where p.payslip_id = payslips.id and p.cancelled_at is null)`;
 
 /** Lecture de la paie. Toutes ces réponses contiennent des salaires : à n'appeler que d'une route qui trace la lecture. */
 @Injectable()
 export class PayrollQueryService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly payments: SalaryPaymentsService,
+  ) {}
 
   async periods(schoolId: string, id?: string): Promise<PayrollPeriod[]> {
     const rows = await this.db
@@ -37,6 +44,7 @@ export class PayrollQueryService {
         gross: sum(payslips.gross),
         net: sum(payslips.net),
         employer: sum(payslips.employer),
+        paid: sql<string>`(select coalesce(sum(p.amount), 0) from salary_payments p where p.period_id = payroll_periods.id and p.cancelled_at is null)`,
       })
       .from(payrollPeriods)
       .leftJoin(payslips, eq(payslips.periodId, payrollPeriods.id))
@@ -76,6 +84,7 @@ export class PayrollQueryService {
           gross: payslips.gross,
           deductions: payslips.deductions,
           net: payslips.net,
+          paid: paidOf,
           warnings: payslips.warnings,
         })
         .from(payslips)
@@ -120,7 +129,11 @@ export class PayrollQueryService {
         ),
       )
       .orderBy(asc(payAdjustments.position));
-    return { ...slip, adjustments };
+    return {
+      ...slip,
+      adjustments,
+      payments: await this.payments.ofPayslip(schoolId, id),
+    };
   }
 
   /** Bulletins définitifs à imprimer : un seul ou toute la période. Une paie non clôturée n'en a pas. */
@@ -159,6 +172,7 @@ export class PayrollQueryService {
     const rows = await this.db
       .select({
         slip: payslips,
+        paid: paidOf,
         month: payrollPeriods.month,
         status: payrollPeriods.status,
       })
@@ -166,11 +180,15 @@ export class PayrollQueryService {
       .innerJoin(payrollPeriods, eq(payrollPeriods.id, payslips.periodId))
       .where(and(eq(payslips.schoolId, schoolId), where))
       .orderBy(asc(payslips.name), asc(payslips.number));
-    return rows.map(({ slip: { schoolId: _s, ...slip }, month, status }) => ({
-      ...slip,
-      month,
-      status: status as PayrollStatus,
-      adjustments: [],
-    }));
+    return rows.map(
+      ({ slip: { schoolId: _s, ...slip }, paid, month, status }) => ({
+        ...slip,
+        paid,
+        month,
+        status: status as PayrollStatus,
+        adjustments: [],
+        payments: [],
+      }),
+    );
   }
 }

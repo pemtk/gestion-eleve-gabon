@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { Form } from 'react-router';
-import { PAY_ITEM_KINDS, plural, type PayItem, type PayrollSettings } from '@sge/shared';
+import {
+  PAY_ITEM_KINDS,
+  plural,
+  type PayItem,
+  type PaymentSettings,
+  type PayrollSettings,
+} from '@sge/shared';
 import { EmptyState } from '~/components/blocks';
 import { Button, Dialog, Field, Input, Notice, Section } from '~/components/ui';
+import { PaymentSettingsForm } from '../payments/PaymentSettingsForm';
 import { itemRule } from './item-rule';
 import { PayItemForm } from './PayItemForm';
 
@@ -11,10 +18,13 @@ export function PayItemsTab({
   items,
   settings,
   people,
+  payments,
 }: {
   items: PayItem[];
   settings: PayrollSettings;
   people: { id: string; name: string }[];
+  /** Modes de paiement ; absent sans le droit de payer. */
+  payments: PaymentSettings | null;
 }) {
   const [editing, setEditing] = useState<PayItem | 'new' | null>(null);
   const [removing, setRemoving] = useState<PayItem | null>(null);
@@ -77,26 +87,29 @@ export function PayItemsTab({
             Ajouter une rubrique
           </Button>
         </div>
-        <Section title="Absences non rémunérées">
-          <Form method="post" className="flex flex-col gap-3">
-            <input type="hidden" name="intent" value="settings" />
-            <Field
-              label="Jours dans un mois payé"
-              hint="Sert à calculer la valeur d’un jour d’absence. Vide : les absences sont signalées, sans retenue."
-            >
-              <Input
-                type="number"
-                name="dayDivisor"
-                min={1}
-                max={31}
-                defaultValue={settings.dayDivisor ?? ''}
-              />
-            </Field>
-            <Button type="submit" variant="secondary">
-              Enregistrer
-            </Button>
-          </Form>
-        </Section>
+        <div className="flex flex-col gap-5">
+          <Section title="Absences non rémunérées">
+            <Form method="post" className="flex flex-col gap-3">
+              <input type="hidden" name="intent" value="settings" />
+              <Field
+                label="Jours dans un mois payé"
+                hint="Sert à calculer la valeur d’un jour d’absence. Vide : les absences sont signalées, sans retenue."
+              >
+                <Input
+                  type="number"
+                  name="dayDivisor"
+                  min={1}
+                  max={31}
+                  defaultValue={settings.dayDivisor ?? ''}
+                />
+              </Field>
+              <Button type="submit" variant="secondary">
+                Enregistrer
+              </Button>
+            </Form>
+          </Section>
+          {payments && <PaymentSettingsForm settings={payments} />}
+        </div>
       </div>
       <Dialog
         open={!!editing}

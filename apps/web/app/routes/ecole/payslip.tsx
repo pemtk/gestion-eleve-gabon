@@ -1,5 +1,14 @@
-import { monthLabel, type Payslip } from '@sge/shared';
+import {
+  monthLabel,
+  todayIso,
+  type PaymentSettings,
+  type Payslip,
+  type SchoolAccess,
+} from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
+import { PaymentsPanel } from '~/components/payments/PaymentsPanel';
+import { paymentBody } from '~/components/payments/payment-text';
+import { amount } from '~/components/staff/form-data';
 import { AdjustmentsPanel } from '~/components/payroll/AdjustmentsPanel';
 import { adjustmentBody } from '~/components/payroll/form-data';
 import { PayslipView } from '~/components/payroll/PayslipView';
@@ -12,9 +21,13 @@ import type { Route } from './+types/payslip';
 export async function loader({ request, params }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   try {
-    return {
-      slip: await api.get<Payslip>(`/school/payslips/${encodeURIComponent(params.slipId)}`),
-    };
+    const [slip, access] = await Promise.all([
+      api.get<Payslip>(`/school/payslips/${encodeURIComponent(params.slipId)}`),
+      api.get<SchoolAccess>('/school/access'),
+    ]);
+    const payable = slip.status === 'Clôturée' && access.permissions.includes('payments.write');
+    const settings = payable ? await api.get<PaymentSettings>('/school/payment-settings') : null;
+    return { slip, settings, today: todayIso() };
   } catch (e) {
     if (e instanceof ApiError && e.status === 404)
       throw new Response('Bulletin introuvable.', { status: 404 });
@@ -35,6 +48,23 @@ export async function action({ request, params }: Route.ActionArgs) {
           ),
         'Élément ajouté, paie recalculée.',
       );
+    case 'pay':
+      return run(async () => {
+        const fileId = await api.uploadIfAny(fd, 'file', 'staff');
+        await api.post(`/school/payslips/${encodeURIComponent(params.slipId)}/payments`, {
+          ...paymentBody(fd),
+          amount: amount(fd, 'amount') ?? '',
+          fileId: fileId ?? null,
+        });
+      }, 'Paiement enregistré.');
+    case 'cancelPayment':
+      return run(
+        () =>
+          api.post(`/school/salary-payments/${encodeURIComponent(str(fd, 'id'))}/cancel`, {
+            reason: str(fd, 'reason'),
+          }),
+        'Paiement annulé.',
+      );
     case 'removeAdjustment':
       return run(
         () => api.del(`/school/pay-adjustments/${encodeURIComponent(str(fd, 'id'))}`),
@@ -44,7 +74,10 @@ export async function action({ request, params }: Route.ActionArgs) {
   return null;
 }
 
-export default function PayslipPage({ loaderData: { slip }, actionData }: Route.ComponentProps) {
+export default function PayslipPage({
+  loaderData: { slip, settings, today },
+  actionData,
+}: Route.ComponentProps) {
   const draft = slip.status === 'Brouillon';
   return (
     <>
@@ -94,6 +127,9 @@ export default function PayslipPage({ loaderData: { slip }, actionData }: Route.
               ))}
             </dl>
           </Section>
+          {(slip.status === 'Clôturée' || slip.payments.length > 0) && (
+            <PaymentsPanel slip={slip} settings={settings} today={today} />
+          )}
           {draft && <AdjustmentsPanel adjustments={slip.adjustments} />}
         </div>
       </div>
