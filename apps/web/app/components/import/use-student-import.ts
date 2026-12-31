@@ -3,6 +3,7 @@ import { useFetcher } from 'react-router';
 import {
   IMPORT_PREVIEW,
   buildStudentCsv,
+  decodeCsv,
   parseStudentCsv,
   validateStudentRow,
   type CsvStudentRow,
@@ -49,7 +50,7 @@ export function useStudentImport(classNames: string[]) {
   };
 
   const loadFile = async (file?: File) => {
-    if (file) load(file.name, await file.text());
+    if (file) load(file.name, decodeCsv(await file.arrayBuffer()));
   };
 
   /** Fichier d'exemple : la classe fictive est remplacée par une classe réelle de l'école. */

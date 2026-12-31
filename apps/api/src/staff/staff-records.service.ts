@@ -61,12 +61,13 @@ export class StaffRecordsService {
     private readonly access: StaffAccessService,
   ) {}
 
-  /** `ex` : une transaction en cours, pour créer le dossier avec ce qui l'accompagne (embauche). */
+  /** `ex` : une transaction en cours, pour créer le dossier avec ce qui l'accompagne (embauche, import) ; `label` : l'origine, notée dans l'historique. */
   async create(
     user: AuthUser,
     scope: StaffScope,
     input: StaffInput,
     ex: Executor = this.db,
+    label = 'Dossier créé',
   ) {
     await this.assertInCampus(scope, input);
     const { schoolId } = scope;
@@ -78,9 +79,7 @@ export class StaffRecordsService {
           .insert(staff)
           .values({ ...values, number, id: randomUUID(), schoolId })
           .returning();
-        await this.access.log(tx, user, row!, [
-          { label: 'Dossier créé', to: row!.jobTitle },
-        ]);
+        await this.access.log(tx, user, row!, [{ label, to: row!.jobTitle }]);
         return { id: row!.id, number };
       }),
     );
@@ -243,7 +242,8 @@ export class StaffRecordsService {
     };
   }
 
-  private lockNumbers(ex: Executor, schoolId: string) {
+  /** Réserve l'attribution des matricules de l'école jusqu'à la fin de la transaction. */
+  lockNumbers(ex: Executor, schoolId: string) {
     return ex.execute(
       sql`select pg_advisory_xact_lock(hashtext(${`staff:${schoolId}`}))`,
     );

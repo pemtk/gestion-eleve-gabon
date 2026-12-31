@@ -649,6 +649,32 @@ describe('Isolation entre établissements', () => {
     }).expect(404);
     const csv = (await get('/school/staff-export.csv', b).expect(200)).text;
     expect(csv).not.toContain('Moussavou');
+    // L'import ne reconnaît ni les campus ni les personnes d'une autre école.
+    const row = {
+      line: 2,
+      firstName: 'Claire',
+      lastName: 'Moussavou',
+      category: 'Administratif',
+      jobTitle: 'Comptable',
+      number: 'P-0001',
+    };
+    const site = {
+      ...row,
+      line: 3,
+      firstName: 'Ida',
+      number: '',
+      campus: 'Annexe',
+    };
+    const checked = (
+      await post('/school/staff-import/check', b, { rows: [row, site] })
+    ).body;
+    expect(checked.errors).toEqual([
+      { line: 3, message: 'Campus inconnu : Annexe' },
+    ]);
+    expect(
+      (await post('/school/staff-import', b, { rows: [row] })).body.created,
+    ).toBe(1);
+    expect((await get('/school/staff', a).expect(200)).body.total).toBe(4);
   });
 
   it('les présences, congés et heures de cours restent propres à chaque école', async () => {
