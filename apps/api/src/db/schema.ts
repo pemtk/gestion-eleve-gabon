@@ -14,3 +14,4 @@ export * from './schema/staff.js';
 export * from './schema/school-access.js';
 export * from './schema/staff-time.js';
 export * from './schema/payroll.js';
+export * from './schema/salary-payments.js';

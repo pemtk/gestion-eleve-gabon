@@ -1,7 +1,19 @@
 import { Link } from 'react-router';
-import { formatMoney, monthLabel, plural, type PayrollPeriodDetail } from '@sge/shared';
+import {
+  formatMoney,
+  fromCents,
+  monthLabel,
+  plural,
+  toCents,
+  todayIso,
+  type PaymentSettings,
+  type PayrollPeriodDetail,
+  type SchoolAccess,
+} from '@sge/shared';
 import { KpiGrid, PageHeader } from '~/components/blocks';
-import { PayslipsTable } from '~/components/payroll/PayslipsTable';
+import { GroupPayment } from '~/components/payments/GroupPayment';
+import { paymentBody } from '~/components/payments/payment-text';
+import { PayslipsTable, SalariesTable } from '~/components/payroll/PayslipsTable';
 import { PeriodActions } from '~/components/payroll/PeriodActions';
 import { ActionNotice, LinkButton, Notice, Section } from '~/components/ui';
 import { ApiError, run, spaceApi } from '~/lib/api.server';
@@ -15,7 +27,13 @@ const pathOf = (id: string) => `/school/payroll-periods/${encodeURIComponent(id)
 export async function loader({ request, params }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   try {
-    return { period: await api.get<PayrollPeriodDetail>(pathOf(params.periodId)) };
+    const [period, access] = await Promise.all([
+      api.get<PayrollPeriodDetail>(pathOf(params.periodId)),
+      api.get<SchoolAccess>('/school/access'),
+    ]);
+    const payable = period.status === 'Clôturée' && access.permissions.includes('payments.write');
+    const settings = payable ? await api.get<PaymentSettings>('/school/payment-settings') : null;
+    return { period, settings, today: todayIso() };
   } catch (e) {
     if (e instanceof ApiError && e.status === 404)
       throw new Response('Paie introuvable.', { status: 404 });
@@ -35,6 +53,16 @@ export async function action({ request, params }: Route.ActionArgs) {
   const api = await spaceApi(request, 'ecole');
   const fd = await request.formData();
   const intent = str(fd, 'intent');
+  if (intent === 'payGroup')
+    return run(
+      () =>
+        api.post<{ count: number; amount: string }>(`${pathOf(params.periodId)}/payments`, {
+          ...paymentBody(fd),
+          slipIds: fd.getAll('slipIds').map(String),
+        }),
+      ({ count, amount }) =>
+        `${plural(count, 'salaire payé', 'salaires payés')} : ${formatMoney(amount)}.`,
+    );
   const message = STEPS[intent];
   if (!message) return null;
   const body = intent === 'reopen' ? { reason: str(fd, 'reason') } : undefined;
@@ -42,9 +70,10 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function PayrollPeriodPage({
-  loaderData: { period },
+  loaderData: { period, settings, today },
   actionData,
 }: Route.ComponentProps) {
+  const closed = period.status === 'Clôturée';
   const toCheck = period.rows.filter((row) => row.warnings.length).length;
   return (
     <>
@@ -81,16 +110,29 @@ export default function PayrollPeriodPage({
             unit: '',
             sub: 'FCFA de cotisations',
           },
-          {
-            icon: 'circle-alert',
-            label: 'À vérifier',
-            value: String(toCheck),
-            unit: '',
-            sub: toCheck > 1 ? 'bulletins signalés' : 'bulletin signalé',
-          },
+          closed
+            ? {
+                icon: 'hand-coins',
+                label: 'Reste à payer',
+                value: formatMoney(
+                  fromCents(toCents(period.net) - toCents(period.paid)),
+                  '',
+                ).trim(),
+                unit: '',
+                sub: `déjà versé : ${formatMoney(period.paid)}`,
+              }
+            : {
+                icon: 'circle-alert',
+                label: 'À vérifier',
+                value: String(toCheck),
+                unit: '',
+                sub: toCheck > 1 ? 'bulletins signalés' : 'bulletin signalé',
+              },
         ]}
       />
-      <PeriodActions period={period} />
+      <PeriodActions period={period}>
+        {settings && <GroupPayment rows={period.rows} settings={settings} today={today} />}
+      </PeriodActions>
       {period.withoutContract.length > 0 && (
         <Notice tone="info">
           Sans contrat signé sur ce mois, donc sans bulletin :{' '}
@@ -102,7 +144,7 @@ export default function PayrollPeriodPage({
           ))}
         </Notice>
       )}
-      <PayslipsTable rows={period.rows} />
+      {closed ? <SalariesTable rows={period.rows} /> : <PayslipsTable rows={period.rows} />}
       {period.revisions.length > 0 && (
         <Section title="Réouvertures">
           <ul>

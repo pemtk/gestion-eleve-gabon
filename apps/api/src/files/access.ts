@@ -88,6 +88,13 @@ async function canReadStaffFile(
   user: AuthUser,
   f: FileRow,
 ): Promise<boolean> {
+  // Justificatif d'un salaire versé : réservé à ceux qui lisent la paie.
+  if (f.refType === 'salary-payment')
+    return (
+      !!user.schoolId &&
+      user.schoolId === f.schoolId &&
+      hasPermission(user, 'payroll.prepare')
+    );
   if (!hasPermission(user, 'staff.read') || !user.schoolId || !f.refId)
     return false;
   const [doc] = await db

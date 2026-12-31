@@ -21,6 +21,7 @@ import {
   monthContracts,
   monthHours,
 } from './payroll-sources.js';
+import { LoanDeductionsService } from './loans/loan-deductions.service.js';
 import { PayItemsService } from './pay-items.service.js';
 
 export type PeriodRecord = typeof payrollPeriods.$inferSelect;
@@ -30,7 +31,10 @@ const nameOf = (person: { firstName: string; lastName: string }) =>
 /** Rassemble contrats, heures validées, absences et rubriques d'un mois, puis écrit les bulletins du brouillon. */
 @Injectable()
 export class PayrollCalculatorService {
-  constructor(private readonly items: PayItemsService) {}
+  constructor(
+    private readonly items: PayItemsService,
+    private readonly loans: LoanDeductionsService,
+  ) {}
 
   /** Recalcule toute la période. À appeler dans une transaction qui a verrouillé un brouillon. */
   async calculate(tx: Executor, period: PeriodRecord): Promise<void> {
@@ -47,6 +51,8 @@ export class PayrollCalculatorService {
     const hours = await monthHours(tx, schoolId, from, to);
     const absences = await monthAbsences(tx, schoolId, from, to);
 
+    const loans = await this.loans.renew(tx, period, [...contracts.keys()]);
+
     const values = [...contracts.values()].map(([current, ...others]) => {
       const { member, contract } = current!;
       const taught = (member.teacherId && hours.get(member.teacherId)) || {
@@ -62,7 +68,10 @@ export class PayrollCalculatorService {
         unpaidDays,
         dayDivisor,
         rules: rulesFor(items, member.id),
-        adjustments: adjustments.filter((line) => line.staffId === member.id),
+        adjustments: [
+          ...adjustments.filter((line) => line.staffId === member.id),
+          ...(loans.get(member.id) ?? []),
+        ],
       });
       const warnings = [
         others.length > 0 &&
@@ -81,7 +90,8 @@ export class PayrollCalculatorService {
           contract.baseSalary &&
           !dayDivisor &&
           `${String(unpaidDays).replace('.', ',')} jour(s) d’absence non rémunérée : aucune retenue calculée, le nombre de jours payés par mois n’est pas réglé.`,
-        result.net.startsWith('-') && 'Le net à payer est négatif.',
+        result.net.startsWith('-') &&
+          'Le net à payer est négatif : reportez une retenue d’avance ou corrigez un élément.',
       ].filter((warning) => typeof warning === 'string' && !!warning);
       return {
         id: randomUUID(),

@@ -748,6 +748,73 @@ describe('Isolation entre établissements', () => {
     }).expect(404);
   });
 
+  it('les paiements, avances et prêts restent propres à chaque école', async () => {
+    const month = todayIso().slice(0, 7);
+    const cash = { paidOn: todayIso(), method: 'Espèces' };
+    const terms = { amount: '1000', months: 1, startMonth: month };
+    const request = {
+      ...terms,
+      staffId: 'demo-staff-1',
+      kind: 'Avance',
+      reason: 'x',
+    };
+    const { id: loanId } = (await post('/school/loans', a, request).expect(201))
+      .body as { id: string };
+    const { id } = (
+      await post('/school/payroll-periods', a, { month }).expect(201)
+    ).body as { id: string };
+    for (const step of ['validate', 'close'])
+      await post(`/school/payroll-periods/${id}/${step}`, a).expect(201);
+    const slip = (
+      (await get(`/school/payroll-periods/${id}`, a).expect(200)).body as {
+        rows: { id: string }[];
+      }
+    ).rows[0]!.id;
+    const payment = (
+      await post(`/school/payslips/${slip}/payments`, a, {
+        ...cash,
+        amount: '1',
+      }).expect(201)
+    ).body as { id: string };
+
+    expect((await get('/school/loans', b).expect(200)).body).toEqual([]);
+    expect(
+      (await get(`/school/salary-payments?month=${month}`, b).expect(200)).body,
+    ).toEqual([]);
+    await get(`/school/loans/${loanId}`, b).expect(404);
+    await post('/school/loans', b, request).expect(404);
+    await post(`/school/loans/${loanId}/approve`, b, terms).expect(404);
+    await post(`/school/loans/${loanId}/refuse`, b, { reason: 'x' }).expect(
+      404,
+    );
+    await post(`/school/payslips/${slip}/payments`, b, {
+      ...cash,
+      amount: '1',
+    }).expect(404);
+    await post(`/school/payroll-periods/${id}/payments`, b, {
+      ...cash,
+      slipIds: [slip],
+    }).expect(404);
+    await post(`/school/salary-payments/${payment.id}/cancel`, b, {
+      reason: 'x',
+    }).expect(404);
+    await post(`/school/loans/${loanId}/approve`, a, terms).expect(204);
+    await post(`/school/loans/${loanId}/disburse`, a, cash).expect(204);
+    const repayment = (
+      await post(`/school/loans/${loanId}/repayments`, a, {
+        ...cash,
+        amount: '1',
+      }).expect(201)
+    ).body as { id: string };
+    await post(`/school/loans/${loanId}/repayments`, b, {
+      ...cash,
+      amount: '1',
+    }).expect(404);
+    await post(`/school/loan-repayments/${repayment.id}/cancel`, b, {
+      reason: 'x',
+    }).expect(404);
+  });
+
   it('les accès d’une école ne se voient ni ne se modifient depuis une autre', async () => {
     const { id } = (
       await post('/school/accesses', a, {

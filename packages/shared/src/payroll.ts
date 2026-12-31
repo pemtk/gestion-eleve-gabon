@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { formatMoney } from './staff.js';
+import type { SalaryPayment } from './salary-payments.js';
 import { monthSchema } from './attendance.js';
 import {
   PAY_ITEM_KINDS,
@@ -108,6 +109,8 @@ export interface PayrollPeriod {
   gross: string;
   net: string;
   employer: string;
+  /** Déjà versé au personnel. */
+  paid: string;
   closedAt: string | null;
 }
 export interface PayslipRow {
@@ -119,6 +122,7 @@ export interface PayslipRow {
   gross: string;
   deductions: string;
   net: string;
+  paid: string;
   /** Points à vérifier avant la validation. */
   warnings: string[];
 }
@@ -149,6 +153,8 @@ export interface Payslip extends PayslipRow {
   employer: string;
   lines: PayLine[];
   adjustments: PayAdjustment[];
+  /** Versements, du plus récent au plus ancien, annulés compris. */
+  payments: SalaryPayment[];
 }
 
 /** Calcul d'une ligne en clair : « 3,5 % de 267 500 FCFA », « 4 h × 3 500 FCFA ». */

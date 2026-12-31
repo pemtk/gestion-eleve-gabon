@@ -35,6 +35,8 @@ export default [
       route('paie', 'routes/ecole/payroll.tsx'),
       route('paie/bulletin/:slipId', 'routes/ecole/payslip.tsx'),
       route('paie/:periodId', 'routes/ecole/payroll-period.tsx'),
+      route('avances', 'routes/ecole/loans.tsx'),
+      route('avances/:loanId', 'routes/ecole/loan.tsx'),
       route('emplois-du-temps', 'routes/ecole/timetables.tsx'),
       route('utilisateurs/import', 'routes/ecole/import.tsx'),
       route('configuration', 'routes/ecole/config.tsx'),

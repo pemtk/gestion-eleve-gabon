@@ -5,7 +5,14 @@ import { Button, Dialog, Field, Input, LinkButton } from '~/components/ui';
 import { useSchoolAccess } from '~/lib/school-access';
 
 /** Étapes d'une paie selon son état : recalculer, valider, clôturer, imprimer ou rouvrir. */
-export function PeriodActions({ period }: { period: PayrollPeriodDetail }) {
+export function PeriodActions({
+  period,
+  children,
+}: {
+  period: PayrollPeriodDetail;
+  /** Action principale d'une paie clôturée (payer). */
+  children?: React.ReactNode;
+}) {
   const busy = useNavigation().state !== 'idle';
   const { can } = useSchoolAccess();
   const [asking, setAsking] = useState<'close' | 'reopen' | null>(null);
@@ -34,10 +41,16 @@ export function PeriodActions({ period }: { period: PayrollPeriodDetail }) {
       )}
       {period.status === 'Clôturée' && (
         <>
-          <LinkButton to={`/ecole/bulletins.pdf?paie=${period.id}`} reloadDocument icon="download">
+          {children}
+          <LinkButton
+            to={`/ecole/bulletins.pdf?paie=${period.id}`}
+            reloadDocument
+            icon="download"
+            variant="secondary"
+          >
             Tous les bulletins (PDF)
           </LinkButton>
-          {validator && (
+          {validator && !/[1-9]/.test(period.paid) && (
             <Button variant="secondary" onClick={() => setAsking('reopen')}>
               Rouvrir la paie
             </Button>

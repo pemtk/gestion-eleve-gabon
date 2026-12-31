@@ -3,16 +3,20 @@ import {
   type PayItem,
   type PayrollPeriod,
   type PayrollSettings,
+  type PaymentSettings,
+  type SalaryPayment,
+  type SchoolAccess,
   type StaffStructure,
 } from '@sge/shared';
 import { Form, useNavigation } from 'react-router';
 import { PageHeader } from '~/components/blocks';
 import { payItemBody } from '~/components/payroll/form-data';
+import { PaymentsJournal } from '~/components/payments/PaymentsJournal';
 import { PayItemsTab } from '~/components/payroll/PayItemsTab';
 import { PeriodsTable } from '~/components/payroll/PeriodsTable';
 import { ActionNotice, Button, Field, Input, Section, Tabs } from '~/components/ui';
 import { redirect, run, spaceApi } from '~/lib/api.server';
-import { str } from '~/lib/form';
+import { monthParam, str } from '~/lib/form';
 import { useSchoolName } from '~/lib/school';
 import type { Route } from './+types/payroll';
 
@@ -20,19 +24,34 @@ import type { Route } from './+types/payroll';
 export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   const month = todayIso().slice(0, 7);
-  if (new URL(request.url).searchParams.get('tab') !== 'rubriques')
+  const params = new URL(request.url).searchParams;
+  const none = { month, periods: null, rules: null, journal: null };
+  if (params.get('tab') === 'versements') {
+    const shown = monthParam(params.get('mois'), todayIso());
+    const payments = await api.get<SalaryPayment[]>(`/school/salary-payments?month=${shown}`);
+    return { ...none, journal: { month: shown, payments } };
+  }
+  if (params.get('tab') !== 'rubriques')
     return {
-      month,
+      ...none,
       periods: await api.get<PayrollPeriod[]>('/school/payroll-periods'),
-      rules: null,
     };
-  const [items, settings, structure] = await Promise.all([
+  const access = await api.get<SchoolAccess>('/school/access');
+  const cashier = access.permissions.includes('payments.write');
+  const [items, settings, structure, payments] = await Promise.all([
     api.get<PayItem[]>('/school/pay-items'),
     api.get<PayrollSettings>('/school/payroll-settings'),
     api.get<StaffStructure>('/school/staff-structure'),
+    cashier ? api.get<PaymentSettings>('/school/payment-settings') : null,
   ]);
-  return { month, periods: null, rules: { items, settings, people: structure.managers } };
+  return { ...none, rules: { items, settings, payments, people: structure.managers } };
 }
+
+const lines = (fd: FormData, key: string) =>
+  str(fd, key)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 
 export async function action({ request }: Route.ActionArgs) {
   const api = await spaceApi(request, 'ecole');
@@ -55,6 +74,15 @@ export async function action({ request }: Route.ActionArgs) {
       );
     case 'removeItem':
       return run(() => api.del(item), 'Rubrique supprimée.');
+    case 'paymentSettings':
+      return run(
+        () =>
+          api.put('/school/payment-settings', {
+            methods: lines(fd, 'methods'),
+            accounts: lines(fd, 'accounts'),
+          }),
+        'Modes de paiement enregistrés.',
+      );
     case 'settings':
       return run(
         () =>
@@ -76,7 +104,8 @@ export default function Payroll({ loaderData: d, actionData }: Route.ComponentPr
       <Tabs
         items={[
           { to: '/ecole/paie', label: 'Mois', active: !!d.periods },
-          { to: '/ecole/paie?tab=rubriques', label: 'Rubriques', active: !!d.rules },
+          { to: '/ecole/paie?tab=versements', label: 'Versements', active: !!d.journal },
+          { to: '/ecole/paie?tab=rubriques', label: 'Réglages', active: !!d.rules },
         ]}
       />
       <ActionNotice result={actionData ?? undefined} />
@@ -99,6 +128,7 @@ export default function Payroll({ loaderData: d, actionData }: Route.ComponentPr
           </Section>
         </div>
       )}
+      {d.journal && <PaymentsJournal {...d.journal} max={d.month} />}
       {d.rules && <PayItemsTab {...d.rules} />}
     </>
   );

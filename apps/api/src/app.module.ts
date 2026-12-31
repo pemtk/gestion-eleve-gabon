@@ -113,6 +113,12 @@ import { TeachingHoursService } from './staff/time/teaching-hours.service.js';
 
 import { PayItemsController } from './payroll/pay-items.controller.js';
 import { PayItemsService } from './payroll/pay-items.service.js';
+import { LoanDeductionsService } from './payroll/loans/loan-deductions.service.js';
+import { LoansController } from './payroll/loans/loans.controller.js';
+import { LoansQueryService } from './payroll/loans/loans-query.service.js';
+import { LoansService } from './payroll/loans/loans.service.js';
+import { SalaryPaymentsController } from './payroll/payments/salary-payments.controller.js';
+import { SalaryPaymentsService } from './payroll/payments/salary-payments.service.js';
 import { PayrollCalculatorService } from './payroll/payroll-calculator.service.js';
 import { PayrollController } from './payroll/payroll.controller.js';
 import { PayrollQueryService } from './payroll/payroll-query.service.js';
@@ -162,6 +168,8 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     TeachingHoursController,
     PayItemsController,
     PayrollController,
+    SalaryPaymentsController,
+    LoansController,
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
@@ -240,6 +248,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     TeachingHoursService,
     PayItemsService,
     PayrollCalculatorService,
+    SalaryPaymentsService,
+    LoanDeductionsService,
+    LoansQueryService,
+    LoansService,
     PayrollQueryService,
     PayrollService,
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },

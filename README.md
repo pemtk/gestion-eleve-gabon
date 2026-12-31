@@ -150,7 +150,18 @@ Code dans `apps/api/src/payroll` et `apps/web/app/components/payroll` ; calcul p
   justifiées. Le salaire d'un mois incomplet n'est pas réduit : le bulletin le signale et l'école l'ajuste.
 - **Étapes** : Brouillon (recalculable), Validée (montants figés), Clôturée (bulletins PDF, dessinés dans `payroll/pdf`). Rouvrir exige un motif et garde une copie des
   bulletins dans `payroll_revisions`. Droits : `payroll.prepare` pour préparer, `payroll.validate` pour valider, clôturer et rouvrir.
-- Pas encore fait : paiements, avances et prêts, déclarations, envoi du bulletin à l'employé.
+- Pas encore fait : déclarations, envoi du bulletin à l'employé.
+
+### Paiements, avances et prêts
+
+Code dans `apps/api/src/payroll/{payments,loans}` ; règles dans `packages/shared/src/{salary-payments,loans}.ts`.
+
+- **Paiements** : total, partiel ou groupé, sur une paie clôturée, sans jamais dépasser le net. Un versement ne s'efface pas, il s'annule avec un
+  motif. Une paie dont des salaires sont versés ne se rouvre plus : l'écart se corrige sur la paie suivante.
+- **Avances et prêts** (`/ecole/avances`) : demande, accord, versement, puis retenue automatique sur la paie ou remboursement direct. Une retenue
+  compte dans le solde quand sa paie est clôturée. Reporter un mois allonge la durée. L'intérêt (0 par défaut) est un pourcentage du montant total.
+- Soldes et échéanciers sont recalculés à chaque lecture, jamais stockés.
+- Droits : `payments.write`, `loans.manage`, `loans.approve`.
 
 ## Accès de l'établissement
 

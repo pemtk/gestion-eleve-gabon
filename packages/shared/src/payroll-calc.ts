@@ -84,7 +84,7 @@ export const sumMoney = (amounts: string[]) =>
   fromCents(amounts.reduce((total, amount) => total + toCents(amount), 0n));
 
 /** Division arrondie au franc le plus proche (le franc CFA n'a pas de centimes). Valeurs positives uniquement. */
-const toFranc = (numerator: bigint, denominator: bigint) => {
+export const toFranc = (numerator: bigint, denominator: bigint) => {
   const unit = denominator * 100n;
   return ((numerator + unit / 2n) / unit) * 100n;
 };

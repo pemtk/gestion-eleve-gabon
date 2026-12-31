@@ -2,7 +2,9 @@ import { and, eq } from 'drizzle-orm';
 import {
   DEFAULT_CONTRACT_ALERT_DAYS,
   DEFAULT_LEAVE_SETTINGS,
+  DEFAULT_PAYMENT_SETTINGS,
   type LeaveSettings,
+  type PaymentSettings,
   type PayrollSettings,
 } from '@sge/shared';
 import type { Db } from './db.module.js';
@@ -28,6 +30,7 @@ const DEFAULTS = {
   staff: { contractAlertDays: DEFAULT_CONTRACT_ALERT_DAYS } as StaffSetting,
   leave: DEFAULT_LEAVE_SETTINGS as LeaveSettings,
   payroll: { dayDivisor: null } as PayrollSettings,
+  payments: DEFAULT_PAYMENT_SETTINGS as PaymentSettings,
   photos: { proofVisibleToParents: false } as PhotoSetting,
 };
 type Settings = typeof DEFAULTS;
