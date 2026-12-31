@@ -3,7 +3,7 @@ import { str } from '~/lib/form';
 /** Champ facultatif : vide = non renseigné. */
 export const optional = (fd: FormData, key: string) => str(fd, key) || null;
 /** Montant saisi à la française (« 185 000,50 ») → texte exact attendu par l'API. */
-const amount = (fd: FormData, key: string) =>
+export const amount = (fd: FormData, key: string) =>
   str(fd, key).replace(/\s/g, '').replace(',', '.') || null;
 
 /** Corps de la requête de création ou de modification d'un dossier. */

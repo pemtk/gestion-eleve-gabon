@@ -148,6 +148,13 @@
       "when": 1798674601271,
       "tag": "0020_left_sue_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798675496654,
+      "tag": "0021_odd_redwing",
+      "breakpoints": true
     }
   ]
 }

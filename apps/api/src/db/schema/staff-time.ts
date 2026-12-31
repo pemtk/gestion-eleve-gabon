@@ -51,7 +51,7 @@ export const staffAttendance = pgTable(
   ],
 );
 
-/** Demande de congé ou de permission. Le nombre de jours et le retrait du solde sont fixés à la demande. */
+/** Demande de congé ou de permission. Le nombre de jours, le retrait du solde et la retenue de salaire sont fixés à la demande. */
 export const staffLeaves = pgTable(
   'staff_leaves',
   {
@@ -60,6 +60,7 @@ export const staffLeaves = pgTable(
     staffId: text('staff_id').notNull(),
     type: text('type').notNull(),
     deducts: boolean('deducts').notNull(),
+    unpaid: boolean('unpaid').notNull().default(false),
     startDate: date('start_date', { mode: 'string' }).notNull(),
     endDate: date('end_date', { mode: 'string' }).notNull(),
     days: numeric('days', { precision: 6, scale: 2 }).notNull(),

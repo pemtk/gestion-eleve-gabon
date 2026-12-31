@@ -111,6 +111,13 @@ import { StaffLeaveQueryService } from './staff/time/staff-leave-query.service.j
 import { TeachingHoursController } from './staff/time/teaching-hours.controller.js';
 import { TeachingHoursService } from './staff/time/teaching-hours.service.js';
 
+import { PayItemsController } from './payroll/pay-items.controller.js';
+import { PayItemsService } from './payroll/pay-items.service.js';
+import { PayrollCalculatorService } from './payroll/payroll-calculator.service.js';
+import { PayrollController } from './payroll/payroll.controller.js';
+import { PayrollQueryService } from './payroll/payroll-query.service.js';
+import { PayrollService } from './payroll/payroll.service.js';
+
 import { SchoolAccessController } from './school/access/school-access.controller.js';
 import { SchoolAccessGuard } from './school/access/school-access.js';
 import { SchoolAccessService } from './school/access/school-access.service.js';
@@ -153,6 +160,8 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffAttendanceController,
     StaffLeaveController,
     TeachingHoursController,
+    PayItemsController,
+    PayrollController,
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
@@ -229,6 +238,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffLeaveService,
     StaffLeaveQueryService,
     TeachingHoursService,
+    PayItemsService,
+    PayrollCalculatorService,
+    PayrollQueryService,
+    PayrollService,
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

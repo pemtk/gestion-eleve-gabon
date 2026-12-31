@@ -135,8 +135,22 @@ Code dans `apps/api/src/staff/time` ; règles dans `packages/shared/src/{attenda
   fournie** : les droits sont saisis par l'école. Le type de congé n'apparaît pas sur la feuille de présence.
 - **Heures de cours** (`/ecole/heures`) : les cours prévus viennent des emplois du temps ; `teaching_sessions` garde ce qui s'est passé (dispensé,
   annulé, reporté, remplacé) avec une copie de l'horaire. Les heures d'un remplacement reviennent au remplaçant. Des heures validées ne changent
-  plus sans réouverture motivée, inscrite au journal d'audit ; elles serviront de base à la paie.
+  plus sans réouverture motivée, inscrite au journal d'audit ; elles servent de base à la paie.
 - Pas encore fait : import ou pointeuse, jours fériés, demande de congé par l'employé lui-même (portail du personnel).
+
+## Paie
+
+Code dans `apps/api/src/payroll` et `apps/web/app/components/payroll` ; calcul pur et exact (centimes entiers) dans `packages/shared/src/payroll-calc.ts`.
+
+- **Aucun taux fourni** : cotisations (taux, plafond, part employeur) et impôts (montant, taux ou barème par tranches) sont saisis par l'école
+  (`/ecole/paie?tab=rubriques`) et doivent être validés par un comptable. Sans rubrique, le bulletin ne contient que le salaire du contrat.
+- **Ordre du calcul** : gains, cotisations sur le salaire soumis, impôts sur le salaire soumis moins les cotisations, puis retenues.
+  Chaque ligne calculée est arrondie au franc.
+- **Repris automatiquement** : contrat signé du mois (le plus récent), heures de cours validées, congés sans solde approuvés et absences non
+  justifiées. Le salaire d'un mois incomplet n'est pas réduit : le bulletin le signale et l'école l'ajuste.
+- **Étapes** : Brouillon (recalculable), Validée (montants figés), Clôturée (bulletins PDF). Rouvrir exige un motif et garde une copie des
+  bulletins dans `payroll_revisions`. Droits : `payroll.prepare` pour préparer, `payroll.validate` pour valider, clôturer et rouvrir.
+- Pas encore fait : paiements, avances et prêts, déclarations, envoi du bulletin à l'employé.
 
 ## Accès de l'établissement
 

@@ -33,7 +33,7 @@ export function Tag({
 
 /** Même lecture que le design : Actif/À jour = doré clair, Suspendu/Faible/En retard = doré marqué, le reste neutre. */
 export function toneOf(label: string): Tone {
-  if (/^(Actif|Activé|À jour|Validé|Approuvé|Résolu|Clos)/.test(label)) return 'hi';
+  if (/^(Actif|Activé|À jour|Validé|Clôturée|Approuvé|Résolu|Clos)/.test(label)) return 'hi';
   if (
     /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non reçu|Refusé|Expir|En attente de signature|Retiré|Demandé)/.test(
       label,

@@ -14,6 +14,8 @@ const leaveTypeSchema = z.object({
   name: z.string().trim().min(1, 'Nommez chaque type de congé.').max(60),
   /** Les jours pris se retirent du solde. */
   deducts: z.boolean(),
+  /** Les jours pris ne sont pas payés (retenue calculée dans la paie). */
+  unpaid: z.boolean().default(false),
 });
 export const leaveSettingsSchema = z.object({
   types: z
@@ -36,12 +38,12 @@ export type LeaveSettings = z.infer<typeof leaveSettingsSchema>;
 
 export const DEFAULT_LEAVE_SETTINGS: LeaveSettings = {
   types: [
-    { name: 'Congé annuel', deducts: true },
-    { name: 'Maladie', deducts: false },
-    { name: 'Événement familial', deducts: false },
-    { name: 'Permission exceptionnelle', deducts: false },
-    { name: 'Maternité ou paternité', deducts: false },
-    { name: 'Sans solde', deducts: false },
+    { name: 'Congé annuel', deducts: true, unpaid: false },
+    { name: 'Maladie', deducts: false, unpaid: false },
+    { name: 'Événement familial', deducts: false, unpaid: false },
+    { name: 'Permission exceptionnelle', deducts: false, unpaid: false },
+    { name: 'Maternité ou paternité', deducts: false, unpaid: false },
+    { name: 'Sans solde', deducts: false, unpaid: true },
   ],
   workingDays: [1, 2, 3, 4, 5, 6],
   reviewRequired: false,
