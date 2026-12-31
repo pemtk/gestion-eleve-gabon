@@ -1,6 +1,7 @@
 import type { CsvStudentRow } from '@sge/shared';
 import { Icon } from '~/components/icon';
 import { Button, Input, Section, Tag, cx } from '~/components/ui';
+import { ReviewFilter } from './ReviewFilter';
 
 const COLUMNS = 'grid-cols-[.45fr_1fr_1fr_1.5fr_.9fr_2.2fr]';
 const EDITABLE = ['nom', 'prenom', 'phone', 'classe'] as const;
@@ -28,17 +29,7 @@ export function ReviewTable({
 }: Props) {
   return (
     <Section className="overflow-x-auto !p-0">
-      <div className="flex items-center justify-between px-5 pt-4 pb-3">
-        <h2 className="text-[21px]">Vérification des lignes</h2>
-        <div className="flex gap-1.5">
-          <FilterButton active={onlyErrors} onClick={() => onOnlyErrorsChange(true)}>
-            À corriger ({errors})
-          </FilterButton>
-          <FilterButton active={!onlyErrors} onClick={() => onOnlyErrorsChange(false)}>
-            Toutes
-          </FilterButton>
-        </div>
-      </div>
+      <ReviewFilter errors={errors} onlyErrors={onlyErrors} onChange={onOnlyErrorsChange} />
       <div className="min-w-[760px]">
         <div
           className={cx(
@@ -81,30 +72,6 @@ export function ReviewTable({
         )}
       </div>
     </Section>
-  );
-}
-
-function FilterButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cx(
-        'min-h-8 rounded-md border px-3 text-[12.5px]',
-        active ? 'border-accent bg-accent-100 text-accent-800' : 'border-divider',
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

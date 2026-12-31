@@ -1,17 +1,26 @@
+import { plural } from '@sge/shared';
 import { Icon } from '~/components/icon';
 import { Button, Section } from '~/components/ui';
-import { useManualCodes } from '~/lib/manual-codes';
 
 interface Props {
   valid: number;
   errors: number;
-  submitting: boolean;
+  /** Ce qui va se passer à la validation, en quelques phrases. */
+  consequences: { icon: string; text: string }[];
+  confirmLabel: string;
+  disabled: boolean;
   onConfirm: () => void;
 }
 
 /** Récapitulatif avant validation : combien de lignes partent, et ce qui va se passer pour elles. */
-export function ImportSummary({ valid, errors, submitting, onConfirm }: Props) {
-  const manualCodes = useManualCodes();
+export function ImportSummary({
+  valid,
+  errors,
+  consequences,
+  confirmLabel,
+  disabled,
+  onConfirm,
+}: Props) {
   return (
     <Section className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
@@ -22,22 +31,19 @@ export function ImportSummary({ valid, errors, submitting, onConfirm }: Props) {
         Ce qui va se passer
       </div>
       <ul className="flex flex-col gap-2.5 text-[13.5px]">
-        <Consequence icon="user-plus">
-          {valid} comptes élèves créés et rattachés à leur classe.
-        </Consequence>
-        <Consequence icon="message-square">
-          {manualCodes
-            ? 'Aucun SMS : les codes d’activation se remettent en main propre.'
-            : 'Un SMS d’activation est envoyé à chaque numéro.'}
-        </Consequence>
+        {consequences.map(({ icon, text }) => (
+          <Consequence key={text} icon={icon}>
+            {text}
+          </Consequence>
+        ))}
         <Consequence icon="circle-alert">
           {errors
-            ? `${errors} lignes en erreur ne seront pas importées tant qu’elles ne sont pas corrigées.`
+            ? `${plural(errors, 'ligne')} en erreur : rien n’est importé pour ${errors > 1 ? 'elles' : 'elle'} sans correction.`
             : 'Aucune ligne en erreur.'}
         </Consequence>
       </ul>
-      <Button icon="check" disabled={!valid || submitting} onClick={onConfirm}>
-        Importer {valid} élèves
+      <Button icon="check" disabled={!valid || disabled} onClick={onConfirm}>
+        {confirmLabel}
       </Button>
     </Section>
   );

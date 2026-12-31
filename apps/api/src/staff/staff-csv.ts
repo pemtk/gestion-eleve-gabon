@@ -1,3 +1,4 @@
+import { csvCell } from '@sge/shared';
 import type { StaffRecord } from './staff-access.service.js';
 
 const HEAD =
@@ -32,12 +33,4 @@ export function staffCsv(
         .join(';'),
     ),
   ].join('\r\n');
-}
-
-/** Cellule CSV : guillemets si besoin, et jamais interprétée comme une formule par un tableur. */
-export function csvCell(value: string | null): string {
-  const raw = value ?? '';
-  const isPhone = /^\+\d+$/.test(raw);
-  const safe = /^[=+\-@\t\r]/.test(raw) && !isPhone ? `'${raw}` : raw;
-  return /[";\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }

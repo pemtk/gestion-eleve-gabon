@@ -290,6 +290,18 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
       ...PERSON,
       campusId: CAMPUS,
     }).expect(201);
+    // l'import place d'office les personnes sur son campus, et nulle part ailleurs
+    const row = { line: 2, ...PERSON, lastName: 'Importée' };
+    const refused = await call('post', '/school/staff-import', token, {
+      rows: [{ ...row, campus: 'Campus principal' }],
+    }).expect(200);
+    expect(refused.body.created).toBe(0);
+    await call('post', '/school/staff-import', token, { rows: [row] }).expect(
+      200,
+    );
+    expect(
+      (await call('get', '/school/staff?q=Importée', token)).body.rows,
+    ).toMatchObject([{ campus: 'Annexe' }]);
     // il ne peut pas non plus faire sortir quelqu'un de son campus
     await call('put', '/school/staff/demo-staff-4', token, {
       ...PERSON,

@@ -130,9 +130,14 @@ export default function Staff({ loaderData: d, actionData }: Route.ComponentProp
         title="Ressources humaines"
         action={
           can('staff.write') && (
-            <LinkButton to="/ecole/personnel/nouveau" icon="user-plus">
-              Nouveau dossier
-            </LinkButton>
+            <div className="flex flex-wrap gap-2">
+              <LinkButton variant="secondary" to="/ecole/personnel/import" icon="upload">
+                Importer un fichier
+              </LinkButton>
+              <LinkButton to="/ecole/personnel/nouveau" icon="user-plus">
+                Nouveau dossier
+              </LinkButton>
+            </div>
           )
         }
       />

@@ -1,4 +1,4 @@
-import { STUDENT_CSV_HEADER } from '@sge/shared';
+import { plural, STUDENT_CSV_HEADER } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { FileBanner } from '~/components/import/FileBanner';
 import { downloadCsv } from '~/components/import/csv-download';
@@ -11,6 +11,7 @@ import { useStudentImport } from '~/components/import/use-student-import';
 import { Button, Notice } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { useManualCodes } from '~/lib/manual-codes';
 import { invited } from '~/lib/manual-codes.server';
 import type { ClassRow } from '~/lib/types';
 import type { Route } from './+types/import';
@@ -37,10 +38,12 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 const STEPS = ['Modèle', 'Fichier', 'Vérification', 'Validation'];
+const COLUMNS = ['nom', 'prénom', 'téléphone', 'classe'].map((name) => ({ name, required: true }));
 
 /** Import d'élèves en quatre étapes : modèle, fichier, vérification ligne par ligne, validation. */
 export default function ImportStudents({ loaderData: { classNames } }: Route.ComponentProps) {
   const upload = useStudentImport(classNames);
+  const manualCodes = useManualCodes();
   const template = `${STUDENT_CSV_HEADER}\nMboumba,Ruth,+237 6 55 12 90 12,${classNames[0] ?? '3ème B'}`;
   const currentStep = upload.step === 'upload' ? 2 : 3;
 
@@ -65,9 +68,22 @@ export default function ImportStudents({ loaderData: { classNames } }: Route.Com
       {upload.submitError && <Notice tone="error">{upload.submitError}</Notice>}
 
       {upload.done ? (
-        <ImportDone count={upload.valid} onRestart={upload.restart} />
+        <ImportDone
+          title={`${plural(upload.valid, 'élève')} ${upload.valid > 1 ? 'importés' : 'importé'}`}
+          back={{ to: '/ecole', label: 'Retour au tableau de bord' }}
+          onRestart={upload.restart}
+        >
+          {manualCodes
+            ? 'Les comptes sont créés. Chaque code se crée dans la page « Codes d’activation ».'
+            : 'Les comptes sont créés. Les SMS d’activation partent par lots ; vous pouvez fermer cette page.'}
+        </ImportDone>
       ) : upload.step === 'upload' ? (
-        <UploadStep onFile={upload.loadFile} onSample={upload.loadSample} />
+        <UploadStep
+          columns={COLUMNS}
+          maxRows="2 000"
+          onFile={upload.loadFile}
+          onSample={upload.loadSample}
+        />
       ) : (
         <>
           <FileBanner
@@ -88,7 +104,20 @@ export default function ImportStudents({ loaderData: { classNames } }: Route.Com
             <ImportSummary
               valid={upload.valid}
               errors={upload.errors}
-              submitting={upload.submitting}
+              disabled={upload.submitting}
+              confirmLabel={`Importer ${plural(upload.valid, 'élève')}`}
+              consequences={[
+                {
+                  icon: 'user-plus',
+                  text: `${plural(upload.valid, 'compte élève créé et rattaché à sa classe', 'comptes élèves créés et rattachés à leur classe')}.`,
+                },
+                {
+                  icon: 'message-square',
+                  text: manualCodes
+                    ? 'Aucun SMS : les codes d’activation se remettent en main propre.'
+                    : 'Un SMS d’activation est envoyé à chaque numéro.',
+                },
+              ]}
               onConfirm={upload.confirm}
             />
           </div>

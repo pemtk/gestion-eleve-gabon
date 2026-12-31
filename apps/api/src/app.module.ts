@@ -128,6 +128,8 @@ import { StaffAccessService } from './staff/staff-access.service.js';
 import { StaffContractsController } from './staff/staff-contracts.controller.js';
 import { StaffContractsService } from './staff/staff-contracts.service.js';
 import { StaffController } from './staff/staff.controller.js';
+import { StaffImportController } from './staff/staff-import.controller.js';
+import { StaffImportService } from './staff/staff-import.service.js';
 import { StaffDocumentsController } from './staff/staff-documents.controller.js';
 import { StaffQueryService } from './staff/staff-query.service.js';
 import { StaffRecordsService } from './staff/staff-records.service.js';
@@ -190,6 +192,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     MeTimetableController,
     SchoolAccessController,
     StaffController,
+    StaffImportController,
     StaffPortalController,
     MyFileController,
     StaffReportsController,
@@ -290,6 +293,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StaffContractsService,
     StaffQueryService,
     StaffRecordsService,
+    StaffImportService,
     StaffAttendanceService,
     StaffLeaveService,
     StaffLeaveQueryService,

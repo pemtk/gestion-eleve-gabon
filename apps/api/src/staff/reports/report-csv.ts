@@ -1,5 +1,4 @@
-import type { StaffReport } from '@sge/shared';
-import { csvCell } from '../staff-csv.js';
+import { csvCell, type StaffReport } from '@sge/shared';
 
 /** Rapport au format CSV (séparateur « ; », virgule décimale), lu directement par Excel en français. */
 export function reportCsv(report: StaffReport): string {

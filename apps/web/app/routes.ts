@@ -46,6 +46,7 @@ export default [
       route('utilisateurs', 'routes/ecole/users.tsx'),
       route('personnel', 'routes/ecole/staff.tsx'),
       route('personnel/nouveau', 'routes/ecole/staff-new.tsx'),
+      route('personnel/import', 'routes/ecole/staff-import.tsx'),
       route('personnel/:staffId', 'routes/ecole/staff-member.tsx'),
       route('recrutement', 'routes/ecole/recruitment.tsx'),
       route('recrutement/:applicationId', 'routes/ecole/application.tsx'),
