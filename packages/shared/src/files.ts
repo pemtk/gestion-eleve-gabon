@@ -1,7 +1,15 @@
 import type { Role } from './roles.js';
 
 /** Usages d'un fichier : chacun a ses types, sa taille maximale et les profils qui peuvent le téléverser. */
-export const FILE_KINDS = ['proof', 'avatar', 'attachment', 'report', 'message', 'staff'] as const;
+export const FILE_KINDS = [
+  'proof',
+  'avatar',
+  'attachment',
+  'report',
+  'message',
+  'staff',
+  'branding',
+] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -50,6 +58,13 @@ export const FILE_POLICIES: Record<FileKind, FilePolicy> = {
     label: 'Document du personnel',
     maxBytes: 10 * MB,
     types: [...IMAGE_TYPES, 'application/pdf'],
+    roles: ['etablissement'],
+  },
+  /** Logo, bannière ou signature de l'école : dessinés dans les PDF, qui n'acceptent que ces deux formats. */
+  branding: {
+    label: 'Image de l’école',
+    maxBytes: 3 * MB,
+    types: ['image/jpeg', 'image/png'],
     roles: ['etablissement'],
   },
 };

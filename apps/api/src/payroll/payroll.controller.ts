@@ -21,6 +21,7 @@ import { SchoolPolicy } from '../school/school.policy.js';
 import { StaffNoticesService } from '../staff/portal/staff-notices.service.js';
 import { PayrollQueryService } from './payroll-query.service.js';
 import { PayrollService } from './payroll.service.js';
+import { BrandingService } from '../branding/branding.service.js';
 import { payslipsPdf } from './pdf/payslips-pdf.js';
 
 /** Paie mensuelle et bulletins. Chaque lecture et chaque étape sont inscrites au journal d'audit. */
@@ -34,6 +35,7 @@ export class PayrollController {
     private readonly payroll: PayrollService,
     private readonly audit: AuditService,
     private readonly notices: StaffNoticesService,
+    private readonly branding: BrandingService,
   ) {}
 
   private read<T>(
@@ -234,11 +236,9 @@ export class PayrollController {
     schoolId: string,
     target: { slipId: string } | { periodId: string },
   ): Promise<StreamableFile> {
-    const { school, closedAt, slips } = await this.query.printable(
-      schoolId,
-      target,
-    );
-    return new StreamableFile(await payslipsPdf(school, closedAt, slips), {
+    const { closedAt, slips } = await this.query.printable(schoolId, target);
+    const brand = await this.branding.forDocuments(schoolId);
+    return new StreamableFile(await payslipsPdf(brand, closedAt, slips), {
       type: 'application/pdf',
     });
   }

@@ -24,3 +24,5 @@ export * from './loans.js';
 export * from './school-access.js';
 export * from './staff-portal.js';
 export * from './staff-reports.js';
+export * from './recruitment.js';
+export * from './branding.js';

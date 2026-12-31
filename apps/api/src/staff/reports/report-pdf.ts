@@ -6,6 +6,7 @@ import {
   type ReportValue,
   type StaffReport,
 } from '@sge/shared';
+import type { DocumentBrand } from '../../branding/document-brand.js';
 import {
   createPdf,
   heightOf,
@@ -21,7 +22,9 @@ import {
 const PAGE = { width: 841.89, height: 595.28, left: 40, bottom: 545 };
 const WIDTH = PAGE.width - PAGE.left * 2;
 const GAP = 8;
-const { accentRamp: gold, neutral } = colors;
+/** Largeur du bloc de l'établissement, à droite de l'en-tête. */
+const SCHOOL = 290;
+const { neutral } = colors;
 const HEAD: TextStyle = { font: 'strong', size: 8.5, color: neutral[700] };
 const CELL: TextStyle = { size: 9 };
 const TOTAL: TextStyle = { font: 'strong', size: 9 };
@@ -51,6 +54,7 @@ class ReportTable {
   constructor(
     private readonly pdf: Pdf,
     private readonly report: StaffReport,
+    private readonly brand: DocumentBrand,
   ) {
     const weights = report.columns.map(({ type }) => WEIGHT[type]);
     const all = weights.reduce((sum, weight) => sum + weight, 0);
@@ -74,27 +78,42 @@ class ReportTable {
   }
 
   private page(first: boolean) {
-    const { pdf, report } = this;
+    const { pdf, report, brand } = this;
+    const { ramp } = brand.palette;
     pdf.addPage({ size: 'A4', layout: 'landscape', margin: 0 });
-    pdf.rect(0, 0, PAGE.width, 7).fill(gold[500]);
+    pdf.rect(0, 0, PAGE.width, 7).fill(ramp[500]);
     this.y = 30;
     if (first) {
-      write(pdf, report.title, PAGE.left, 28, 460, { font: 'title', size: 26 });
-      write(pdf, report.school, PAGE.left + 460, 34, WIDTH - 460, {
+      let left = PAGE.left;
+      if (brand.logo) {
+        pdf.image(brand.logo, left, 24, { fit: [70, 50], valign: 'center' });
+        left += 84;
+      }
+      const right = PAGE.left + WIDTH - SCHOOL;
+      const width = right - left - 10;
+      write(pdf, report.title, left, 28, width, { font: 'title', size: 26 });
+      const name = write(pdf, brand.name, right, 34, SCHOOL, {
         font: 'strong',
         size: 11,
         align: 'right',
       });
-      this.y =
-        write(pdf, report.scope, PAGE.left, 62, WIDTH, {
-          size: 9.5,
-          color: neutral[700],
-        }) + 14;
+      const small = { size: 8.5, color: neutral[700] };
+      const contact = brand.lines.length
+        ? write(pdf, brand.lines.join('\n'), right, name + 2, SCHOOL, {
+            ...small,
+            align: 'right',
+          })
+        : name;
+      const scope = write(pdf, report.scope, left, 62, width, {
+        ...small,
+        size: 9.5,
+      });
+      this.y = Math.max(scope, contact, brand.logo ? 74 : 0) + 14;
     }
     this.cells(
       report.columns.map((column) => column.label),
       HEAD,
-      gold[500],
+      ramp[500],
     );
   }
 
@@ -131,21 +150,26 @@ class ReportTable {
   }
 }
 
-export function reportPdf(report: StaffReport): Promise<Buffer> {
+export function reportPdf(
+  report: StaffReport,
+  brand: DocumentBrand,
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const pdf = createPdf(report.title, report.school);
+    const pdf = createPdf(report.title, brand.name);
     const chunks: Buffer[] = [];
     pdf.on('data', (chunk: Buffer) => chunks.push(chunk));
     pdf.on('end', () => resolve(Buffer.concat(chunks)));
     pdf.on('error', reject);
-    new ReportTable(pdf, report).draw();
+    new ReportTable(pdf, report, brand).draw();
     const { count } = pdf.bufferedPageRange();
     const day = longDate(new Date(`${todayIso()}T12:00:00`));
     for (let index = 0; index < count; index += 1) {
       pdf.switchToPage(index);
       write(
         pdf,
-        `Édité le ${day} · page ${index + 1} sur ${count}`,
+        [`Édité le ${day} · page ${index + 1} sur ${count}`, brand.footer]
+          .filter(Boolean)
+          .join(' · '),
         PAGE.left,
         PAGE.height - 32,
         WIDTH,

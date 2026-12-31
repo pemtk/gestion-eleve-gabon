@@ -15,3 +15,5 @@ export * from './schema/school-access.js';
 export * from './schema/staff-time.js';
 export * from './schema/payroll.js';
 export * from './schema/salary-payments.js';
+export * from './schema/recruitment.js';
+export * from './schema/branding.js';

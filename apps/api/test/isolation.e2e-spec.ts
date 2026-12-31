@@ -844,6 +844,69 @@ describe('Isolation entre établissements', () => {
     }
   });
 
+  it('le recrutement et l’identité restent propres à chaque école', async () => {
+    const id = async (path: string, body: object) =>
+      ((await post(path, a, body).expect(201)).body as { id: string }).id;
+    const opening = await id('/school/job-openings', {
+      title: 'Comptable',
+      category: 'Administratif',
+    });
+    const candidate = {
+      openingId: opening,
+      firstName: 'Awa',
+      lastName: 'Zouma',
+      email: 'awa@example.com',
+      receivedOn: todayIso(),
+    };
+    const application = await id('/school/job-applications', candidate);
+    const plan = { date: todayIso(), time: '09:00' };
+    const interview = await id(
+      `/school/job-applications/${application}/interviews`,
+      plan,
+    );
+    expect((await get('/school/recruitment', b).expect(200)).body).toEqual({
+      openings: [],
+      applications: [],
+    });
+    await get(`/school/job-applications/${application}`, b).expect(404);
+    await post('/school/job-applications', b, candidate).expect(404);
+    await post(
+      `/school/job-applications/${application}/interviews`,
+      b,
+      plan,
+    ).expect(404);
+    await post(`/school/job-applications/${application}/decide`, b, {
+      status: 'Retenue',
+    }).expect(404);
+    await post(`/school/job-applications/${application}/hire`, b, {
+      jobTitle: 'x',
+      category: 'Administratif',
+      hiredOn: todayIso(),
+    }).expect(404);
+    const as = (method: 'put' | 'delete', path: string, body: object = {}) =>
+      c.api()[method](path).set(c.as(b)).send(body);
+    await as('put', `/school/job-openings/${opening}/state`, {
+      closed: true,
+    }).expect(404);
+    await as('put', `/school/job-interviews/${interview}/result`, {
+      rating: 1,
+      summary: 'x',
+    }).expect(404);
+    for (const path of [
+      `job-openings/${opening}`,
+      `job-applications/${application}`,
+      `job-interviews/${interview}`,
+    ])
+      await as('delete', `/school/${path}`).expect(404);
+
+    await as('put', '/school/branding', { officialName: 'École B' }).expect(
+      200,
+    );
+    expect((await get('/me/branding', a).expect(200)).body).toMatchObject({
+      name: 'Lycée Léon Mba',
+    });
+  });
+
   it('les accès d’une école ne se voient ni ne se modifient depuis une autre', async () => {
     const { id } = (
       await post('/school/accesses', a, {

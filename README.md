@@ -175,6 +175,22 @@ Code dans `apps/api/src/payroll/{payments,loans}` ; règles dans `packages/share
 - **Rapports** (`/ecole/rapports`) : neuf rapports, chacun avec son droit, à l'écran et en PDF, Excel ou CSV. Les filtres de campus, de département et de
   catégorie portent sur l'affectation actuelle de la personne.
 
+## Recrutement
+
+`/ecole/recrutement` (droit `recruitment.manage`) : postes à pourvoir, candidatures, entretiens évalués et décision.
+Une candidature **retenue** s'embauche : elle devient un dossier du personnel avec ses pièces (il faut aussi `staff.write`), puis
+le contrat s'ajoute dans ce dossier. Une candidature non retenue peut être effacée, fichiers compris. Les accès « Responsable RH »
+créés avant cette version n'ont pas ce droit : la direction le coche dans « Accès ».
+
+## Identité de l'école
+
+`/ecole/identite` (direction seule) : nom officiel, logo, couleur, coordonnées, signature et mention de bas de page. Elle s'applique
+au menu des espaces établissement, enseignant et personnel, aux bulletins et aux rapports PDF. Les couleurs proposées sont dans
+`accentPalettes` (`packages/design-tokens`), à la même clarté que le doré pour garder les contrastes.
+
+Une école qui choisit une adresse obtient `/connexion/<adresse>`, à son nom. Cette page publique montre son nom, sa couleur, son
+logo et sa bannière, jamais ses coordonnées ni sa signature. `WEB_URL` donne l'adresse affichée dans la page de réglage.
+
 ## Accès de l'établissement
 
 La direction donne à chaque collaborateur son propre accès (page « Accès », `apps/api/src/school/access`, règles dans `packages/shared/src/school-access.ts`) :
