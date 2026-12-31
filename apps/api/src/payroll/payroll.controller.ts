@@ -20,7 +20,7 @@ import { Allow } from '../school/access/school-access.js';
 import { SchoolPolicy } from '../school/school.policy.js';
 import { PayrollQueryService } from './payroll-query.service.js';
 import { PayrollService } from './payroll.service.js';
-import { payslipsPdf } from './payslip-pdf.js';
+import { payslipsPdf } from './pdf/payslips-pdf.js';
 
 /** Paie mensuelle et bulletins. Chaque lecture et chaque étape sont inscrites au journal d'audit. */
 @Roles('etablissement')

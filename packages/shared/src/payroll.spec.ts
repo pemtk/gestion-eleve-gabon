@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   calculatePay,
   fromCents,
+  payBreakdown,
   payItemSchema,
+  payLineDetail,
   toCents,
   type PayInput,
   type PayRule,
@@ -120,5 +122,38 @@ describe('calcul de la paie', () => {
       true,
     );
     expect(ok({ method: 'Montant', amount: '1', everyone: false })).toBe(false);
+  });
+});
+
+describe('lecture du bulletin', () => {
+  const line = (group: 'Gains' | 'Cotisations' | 'Impôts', amount: string) => ({
+    group,
+    label: 'x',
+    base: null,
+    rate: null,
+    amount,
+  });
+  it('explique le calcul d’une ligne en clair', () => {
+    const plain = (base: string | null, rate: string | null) =>
+      payLineDetail({ base, rate }).replace(/\s/g, ' ');
+    expect(plain('267500.00', '3,5 %')).toBe('3,5 % de 267 500 FCFA');
+    expect(plain('3500.00', '4 h 30')).toBe('4 h 30 × 3 500 FCFA');
+    expect(plain('258137.00', 'barème')).toBe('Barème appliqué à 258 137 FCFA');
+    expect(plain(null, null)).toBe('');
+  });
+  it('répartit le brut entre le net et les retraits, sans division par zéro', () => {
+    const lines = [
+      line('Gains', '1000.00'),
+      line('Cotisations', '-50.00'),
+      line('Impôts', '-50.00'),
+    ];
+    expect(payBreakdown({ lines, gross: '1000.00', net: '900.00' })).toEqual({
+      withheld: [
+        { label: 'Cotisations', amount: '50.00', share: 5 },
+        { label: 'Impôts', amount: '50.00', share: 5 },
+      ],
+      net: { amount: '900.00', share: 90 },
+    });
+    expect(payBreakdown({ lines: [], gross: '0.00', net: '0.00' }).net.share).toBe(0);
   });
 });
