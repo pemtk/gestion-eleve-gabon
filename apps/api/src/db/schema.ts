@@ -12,3 +12,4 @@ export * from './schema/school-life.js';
 export * from './schema/timetable.js';
 export * from './schema/staff.js';
 export * from './schema/school-access.js';
+export * from './schema/staff-time.js';

@@ -125,6 +125,19 @@ Espace web « Personnel » de l'école (`apps/api/src/staff`, `apps/web/app/comp
   correspondant (voir « Accès de l'établissement »).
 - **Historique** : chaque changement garde l'ancienne et la nouvelle valeur, l'auteur et le motif.
 
+## Présences, congés et heures de cours
+
+Code dans `apps/api/src/staff/time` ; règles dans `packages/shared/src/{attendance,leave,teaching-hours}.ts`.
+
+- **Présences** (`/ecole/presences`) : feuille par jour et bilan du mois. Une personne sans ligne est « non pointée », jamais présumée présente.
+- **Congés** (`/ecole/conges`) : demande, vérification, approbation ou refus. Le solde est toujours recalculé (droits ajoutés moins congés approuvés) ;
+  annuler un congé approuvé rend ses jours. Types, jours décomptés et vérification obligatoire se règlent par école. **Aucune durée légale n'est
+  fournie** : les droits sont saisis par l'école. Le type de congé n'apparaît pas sur la feuille de présence.
+- **Heures de cours** (`/ecole/heures`) : les cours prévus viennent des emplois du temps ; `teaching_sessions` garde ce qui s'est passé (dispensé,
+  annulé, reporté, remplacé) avec une copie de l'horaire. Les heures d'un remplacement reviennent au remplaçant. Des heures validées ne changent
+  plus sans réouverture motivée, inscrite au journal d'audit ; elles serviront de base à la paie.
+- Pas encore fait : import ou pointeuse, jours fériés, demande de congé par l'employé lui-même (portail du personnel).
+
 ## Accès de l'établissement
 
 La direction donne à chaque collaborateur son propre accès (page « Accès », `apps/api/src/school/access`, règles dans `packages/shared/src/school-access.ts`) :

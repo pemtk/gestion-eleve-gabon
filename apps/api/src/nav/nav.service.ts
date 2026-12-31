@@ -8,6 +8,7 @@ import { incidents, orgSubscriptions, userScopes } from '../db/schema.js';
 import { IndicatorsService } from '../indicators/indicators.service.js';
 import { ConversationUnreadService } from '../messaging/conversation-unread.service.js';
 import { staffScope } from '../staff/staff-access.service.js';
+import { StaffLeaveQueryService } from '../staff/time/staff-leave-query.service.js';
 import { StaffContractsService } from '../staff/staff-contracts.service.js';
 import { schoolBadges } from '../school/badges.js';
 import { hasPermission } from '../school/access/school-access.js';
@@ -17,7 +18,7 @@ type Badges = Record<string, number>;
 
 /**
  * Menu de chaque espace web avec ses pastilles réelles (jamais de valeur figée) :
- * école — rattachements, contrats à traiter, absences, signalements, messages ; agent — écoles et alertes ; administrateur — demandes de formule et incidents.
+ * école — rattachements, contrats à traiter, congés demandés, absences, signalements, messages ; agent — écoles et alertes ; administrateur — demandes de formule et incidents.
  */
 @Injectable()
 export class NavService {
@@ -26,6 +27,7 @@ export class NavService {
     private readonly indicators: IndicatorsService,
     private readonly unread: ConversationUnreadService,
     private readonly contracts: StaffContractsService,
+    private readonly leaves: StaffLeaveQueryService,
   ) {}
 
   async forUser(user: AuthUser): Promise<NavItem[]> {
@@ -43,16 +45,20 @@ export class NavService {
 
   private async badges(user: AuthUser): Promise<Badges> {
     if (user.role === 'etablissement' && user.schoolId) {
-      const [b, messages, contracts] = await Promise.all([
+      const [b, messages, contracts, leaves] = await Promise.all([
         schoolBadges(this.db, user.schoolId),
         this.unread.unreadTotal(user),
         hasPermission(user, 'staff.read')
           ? this.contracts.alertCount(staffScope(user))
           : 0,
+        hasPermission(user, 'leave.request')
+          ? this.leaves.pendingCount(staffScope(user))
+          : 0,
       ]);
       return {
         '/ecole/utilisateurs': b.users,
         '/ecole/personnel': contracts,
+        '/ecole/conges': leaves,
         '/ecole/absences': b.absences,
         '/ecole/vie-scolaire': b.cases,
         '/ecole/messages': messages,

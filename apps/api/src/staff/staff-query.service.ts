@@ -5,6 +5,7 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   ilike,
   isNotNull,
   isNull,
@@ -16,6 +17,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import {
   SALARY_DOCUMENT,
   STAFF_PAGE_SIZE,
+  todayIso,
   type StaffCategory,
   type StaffDocumentCategory,
   type StaffListResult,
@@ -51,6 +53,13 @@ export interface StaffFilter {
   archived?: boolean;
 }
 
+/** Statut du jour : une personne active dont un congé approuvé couvre aujourd'hui est « En congé ». */
+const currentStatus = () =>
+  sql<string>`case when ${staff.status} = 'Actif' and exists (
+    select 1 from staff_leaves l where l.staff_id = staff.id and l.status = 'Approuvé'
+      and ${todayIso()}::date between l.start_date and l.end_date
+  ) then 'En congé' else ${staff.status} end`;
+
 const total = async (query: Promise<{ n: number }[]>) =>
   (await query)[0]?.n ?? 0;
 
@@ -69,7 +78,7 @@ export class StaffQueryService {
       inScope(scope),
       filter.archived ? isNotNull(staff.archivedAt) : isNull(staff.archivedAt),
       filter.category ? eq(staff.category, filter.category) : undefined,
-      filter.status ? eq(staff.status, filter.status) : undefined,
+      filter.status ? eq(currentStatus(), filter.status) : undefined,
       filter.campusId ? eq(staff.campusId, filter.campusId) : undefined,
       // Chaque mot doit se trouver dans le nom, le prénom ou le matricule (% et _ sont pris à la lettre).
       ...words.map((word) => {
@@ -86,7 +95,7 @@ export class StaffQueryService {
   private select(scope: StaffScope, filter: StaffFilter) {
     return this.db
       .select({
-        member: staff,
+        member: { ...getTableColumns(staff), status: currentStatus() },
         campus: campuses.name,
         department: departments.name,
       })
@@ -149,7 +158,7 @@ export class StaffQueryService {
           this.db
             .select(n)
             .from(staff)
-            .where(and(current, ne(staff.status, 'Actif'))),
+            .where(and(current, ne(currentStatus(), 'Actif'))),
         ),
         this.contracts.alertCount(scope),
         // Un accès de campus ne reprend pas les comptes enseignants de toute l'école.

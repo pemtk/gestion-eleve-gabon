@@ -1,5 +1,8 @@
 import {
   todayIso,
+  type LeaveSettings,
+  type MemberLeaves,
+  type SchoolPermission,
   type SchoolAccess,
   type StaffContract,
   type StaffMember,
@@ -7,6 +10,7 @@ import {
 } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { ContractsTab } from '~/components/staff/ContractsTab';
+import { MemberLeavesTab } from '~/components/leave/MemberLeavesTab';
 import { DepartureSection } from '~/components/staff/DepartureSection';
 import { DocumentsTab } from '~/components/staff/DocumentsTab';
 import { HistoryTab } from '~/components/staff/HistoryTab';
@@ -15,28 +19,37 @@ import { contractBody, staffBody } from '~/components/staff/form-data';
 import { ActionNotice, LinkButton, Tabs } from '~/components/ui';
 import { ApiError, run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { leaveAction } from '~/lib/leave-actions.server';
 import { useSchoolAccess } from '~/lib/school-access';
 import type { Route } from './+types/staff-member';
 
-const TABS = ['dossier', 'contrats', 'documents', 'historique'] as const;
+const TABS = ['dossier', 'contrats', 'conges', 'documents', 'historique'] as const;
+/** Onglets réservés à un droit particulier. */
+const TAB_PERMISSIONS: Partial<Record<(typeof TABS)[number], SchoolPermission>> = {
+  contrats: 'salary.read',
+  conges: 'leave.request',
+};
 
 /** Fiche d'un membre du personnel. Les contrats (et leurs montants) ne sont lus que si leur onglet est ouvert. */
 export async function loader({ request, params }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   const wanted = new URL(request.url).searchParams.get('tab');
   const access = await api.get<SchoolAccess>('/school/access');
-  const allowed = TABS.filter(
-    (name) => name !== 'contrats' || access.permissions.includes('salary.read'),
-  );
+  const allowed = TABS.filter((name) => {
+    const permission = TAB_PERMISSIONS[name];
+    return !permission || access.permissions.includes(permission);
+  });
   const tab = allowed.find((name) => name === wanted) ?? 'dossier';
   const path = `/school/staff/${encodeURIComponent(params.staffId)}`;
   try {
-    const [member, structure, contracts] = await Promise.all([
+    const [member, structure, contracts, leaves, leaveSettings] = await Promise.all([
       api.get<StaffMember>(path),
       tab === 'dossier' ? api.get<StaffStructure>('/school/staff-structure') : null,
       tab === 'contrats' ? api.get<StaffContract[]>(`${path}/contracts`) : null,
+      tab === 'conges' ? api.get<MemberLeaves>(`${path}/leaves`) : null,
+      tab === 'conges' ? api.get<LeaveSettings>('/school/leave-settings') : null,
     ]);
-    return { tab, member, structure, contracts, today: todayIso() };
+    return { tab, member, structure, contracts, leaves, leaveSettings, today: todayIso() };
   } catch (e) {
     if (e instanceof ApiError && e.status === 404)
       throw new Response('Dossier introuvable.', { status: 404 });
@@ -94,7 +107,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     case 'removeDocument':
       return run(() => api.del(`/school/staff-documents/${id}`), 'Document retiré.');
   }
-  return null;
+  return leaveAction(api, fd, params.staffId);
 }
 
 export default function StaffMemberPage({ loaderData: d, actionData }: Route.ComponentProps) {
@@ -106,6 +119,7 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
   const tabs = [
     ['dossier', 'Dossier'],
     ['contrats', 'Contrats'],
+    ['conges', 'Congés'],
     ['documents', 'Documents'],
     ['historique', 'Historique'],
   ] as const;
@@ -122,7 +136,10 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
       />
       <Tabs
         items={tabs
-          .filter(([tab]) => tab !== 'contrats' || can('salary.read'))
+          .filter(([tab]) => {
+            const permission = TAB_PERMISSIONS[tab];
+            return !permission || can(permission);
+          })
           .map(([tab, label]) => ({ to: link(tab), label, active: d.tab === tab }))}
       />
       <ActionNotice result={actionData ?? undefined} />
@@ -149,6 +166,14 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
           contracts={d.contracts}
           editable={active && can('contracts.write')}
           today={d.today}
+        />
+      )}
+      {d.leaves && d.leaveSettings && (
+        <MemberLeavesTab
+          data={d.leaves}
+          settings={d.leaveSettings}
+          editable={active}
+          canCredit={can('leave.approve')}
         />
       )}
       {d.tab === 'documents' && <DocumentsTab documents={member.documents} editable={editable} />}
