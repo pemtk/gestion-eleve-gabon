@@ -1,13 +1,19 @@
-import { Form, useFetcher } from 'react-router';
+import { Form, Link, useFetcher } from 'react-router';
 import { PLANS, type Organization, type Plan } from '@sge/shared';
 import { Icon } from '~/components/icon';
 import { Cell, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Notice, Section, Select } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
+import { dateLabel } from '~/lib/date';
 import { str } from '~/lib/form';
 import type { Route } from './+types/subscriptions';
 
-type Row = Organization & { period: 'mensuelle' | 'annuelle'; active: boolean };
+type Row = Organization & {
+  period: 'mensuelle' | 'annuelle';
+  active: boolean;
+  /** Dernier jour couvert par l'essai ou le dernier paiement. */
+  endsOn: string | null;
+};
 type Data = {
   rows: Row[];
   requests: { organizationId: string; organization: string; from: Plan; to: Plan }[];
@@ -40,6 +46,7 @@ export async function action({ request }: Route.ActionArgs) {
   );
 }
 
+/** Formules, échéances et suspensions ; les paiements se saisissent sur la page de chaque organisation. */
 export default function Subscriptions({ loaderData: d, actionData }: Route.ComponentProps) {
   return (
     <>
@@ -65,13 +72,15 @@ export default function Subscriptions({ loaderData: d, actionData }: Route.Compo
         </Notice>
       ))}
       <Section className="overflow-x-auto !p-0">
-        <div className="sm:min-w-[720px]">
-          <div className="data-head [--cols:1.8fr_.8fr_1.1fr_.9fr_.9fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
-            {['Organisation', 'Type', 'Formule', 'Période', 'Statut', ''].map((h, i) => (
-              <div key={i} className="px-2 py-2.5">
-                {h}
-              </div>
-            ))}
+        <div className="sm:min-w-[900px]">
+          <div className="data-head [--cols:1.7fr_.7fr_1.1fr_.9fr_1fr_1.1fr_1fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+            {['Organisation', 'Type', 'Formule', 'Période', 'Échéance', 'Statut', '', ' '].map(
+              (h, i) => (
+                <div key={i} className="px-2 py-2.5">
+                  {h}
+                </div>
+              ),
+            )}
           </div>
           {d.rows.map((r) => (
             <SubRow key={r.id} r={r} />
@@ -87,7 +96,7 @@ function SubRow({ r }: { r: Row }) {
   return (
     <f.Form
       method="post"
-      className="data-row [--cols:1.8fr_.8fr_1.1fr_.9fr_.9fr_1fr] items-center border-b border-divider px-2 py-2 text-[13.5px]"
+      className="data-row [--cols:1.7fr_.7fr_1.1fr_.9fr_1fr_1.1fr_1fr_1fr] items-center border-b border-divider px-2 py-2 text-[13.5px]"
     >
       <input type="hidden" name="id" value={r.id} />
       <input type="hidden" name="period" value={r.period} />
@@ -112,8 +121,16 @@ function SubRow({ r }: { r: Row }) {
       <div data-label="Période" className="px-2 capitalize">
         {r.period}
       </div>
+      <div data-label="Échéance" className="tnum px-2">
+        {dateLabel(r.endsOn)}
+      </div>
       <div data-label="Statut" className="px-2">
-        <Cell>{r.active ? 'Actif' : 'Suspendu'}</Cell>
+        <Cell>{r.status}</Cell>
+      </div>
+      <div className="px-2">
+        <Link to={`/admin/abonnements/${r.id}`} className="text-[13px] font-semibold">
+          Paiements
+        </Link>
       </div>
       <div className="px-1">
         <Button

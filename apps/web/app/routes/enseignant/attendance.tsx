@@ -1,28 +1,34 @@
 import { useActionData, useSearchParams } from 'react-router';
-import { ATTENDANCE_STATUSES } from '@sge/shared';
+import { ATTENDANCE_STATUSES, todayIso, type RollLesson } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { AttendanceSheet } from '~/components/teacher/AttendanceSheet';
 import { ClassPicker } from '~/components/teacher/ClassPicker';
 import { NoClass } from '~/components/teacher/NoClass';
-import { todayIso } from '~/components/teacher/today';
 import type { AttendanceLine } from '~/components/teacher/types';
+import { LessonPicker } from '~/components/teacher/LessonPicker';
 import { Input, Notice } from '~/components/ui';
 import { run } from '~/lib/api.server';
-import { str } from '~/lib/form';
+import { dayParam, str } from '~/lib/form';
 import { classContext } from '~/lib/teacher.server';
 import type { Route } from './+types/attendance';
 
-const dateOf = (request: Request) => new URL(request.url).searchParams.get('date') ?? todayIso();
-
 export async function loader({ request }: Route.LoaderArgs) {
   const { api, classes, selected } = await classContext(request);
-  const date = dateOf(request);
-  const lines = selected
-    ? await api.get<AttendanceLine[]>(
-        `/me/teacher/attendance?classId=${encodeURIComponent(selected.id)}&date=${date}`,
-      )
-    : [];
-  return { classes, selected, date, lines };
+  const params = new URL(request.url).searchParams;
+  const today = todayIso();
+  const date = dayParam(params.get('date'), today);
+  if (!selected)
+    return { classes, selected, date, today, lessons: [], lesson: undefined, lines: [] };
+  const query = `classId=${encodeURIComponent(selected.id)}&date=${date}`;
+  const lessons = await api.get<RollLesson[]>(`/me/teacher/attendance/lessons?${query}`);
+  const lesson =
+    lessons.find((row) => row.lesson === params.get('cours')) ??
+    lessons.find((row) => !row.done) ??
+    lessons[0];
+  const lines = await api.get<AttendanceLine[]>(
+    `/me/teacher/attendance?${query}&lesson=${encodeURIComponent(lesson?.lesson ?? '')}`,
+  );
+  return { classes, selected, date, today, lessons, lesson, lines };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -47,6 +53,7 @@ export async function action({ request }: Route.ActionArgs) {
       api.post<{ saved: number; parentsNotified: number }>('/me/teacher/attendance', {
         classId: selected.id,
         date: str(fd, 'date'),
+        lesson: str(fd, 'lesson'),
         entries,
       }),
     (r) =>
@@ -57,9 +64,9 @@ export async function action({ request }: Route.ActionArgs) {
   );
 }
 
-/** Appel d'une classe pour un jour donné (aujourd'hui par défaut). */
+/** Appel d'une classe, cours par cours, pour un jour donné (aujourd'hui par défaut, jamais un jour à venir). */
 export default function Attendance({
-  loaderData: { classes, selected, date, lines },
+  loaderData: { classes, selected, date, today, lessons, lesson, lines },
 }: Route.ComponentProps) {
   const result = useActionData<typeof action>();
   const [params, setParams] = useSearchParams();
@@ -77,15 +84,17 @@ export default function Attendance({
               <Input
                 type="date"
                 value={date}
-                max={todayIso()}
+                max={today}
                 onChange={(event) => {
                   const next = new URLSearchParams(params);
                   next.set('date', event.target.value);
+                  next.delete('cours');
                   setParams(next);
                 }}
                 className="!w-auto"
               />
             </label>
+            {lesson && <LessonPicker lessons={lessons} selected={lesson} />}
           </div>
           {result &&
             (result.ok ? (
@@ -93,7 +102,12 @@ export default function Attendance({
             ) : (
               <Notice tone="error">{result.error}</Notice>
             ))}
-          <AttendanceSheet key={`${selected.id}-${date}`} lines={lines} date={date} />
+          <AttendanceSheet
+            key={`${selected.id}-${date}-${lesson?.lesson}`}
+            lines={lines}
+            date={date}
+            lesson={lesson}
+          />
         </>
       )}
     </>

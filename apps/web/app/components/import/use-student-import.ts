@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 import {
-  IMPORT_PREVIEW,
   buildStudentCsv,
   decodeCsv,
   parseStudentCsv,
@@ -53,20 +52,6 @@ export function useStudentImport(classNames: string[]) {
     if (file) load(file.name, decodeCsv(await file.arrayBuffer()));
   };
 
-  /** Fichier d'exemple : la classe fictive est remplacée par une classe réelle de l'école. */
-  const loadSample = () =>
-    load(
-      'exemple_eleves.csv',
-      buildStudentCsv(
-        IMPORT_PREVIEW.map((row) => ({
-          nom: row.nom,
-          prenom: row.prenom,
-          phone: row.phone,
-          classe: row.classe === 'Seconde A' ? (classNames[0] ?? row.classe) : row.classe,
-        })),
-      ),
-    );
-
   /** Corrige une ligne et la revalide aussitôt. */
   const fix = (line: number, patch: Partial<CsvStudentRow>) =>
     setRows((current) =>
@@ -108,7 +93,6 @@ export function useStudentImport(classNames: string[]) {
     submitting: submitter.state !== 'idle',
     submitError: submitter.data && !submitter.data.ok ? submitter.data.error : undefined,
     loadFile,
-    loadSample,
     fix,
     setFixing,
     setOnlyErrors,

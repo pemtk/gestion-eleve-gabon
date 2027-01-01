@@ -23,6 +23,7 @@ export async function action({ request }: Route.ActionArgs) {
   );
 }
 
+/** Pannes détectées par la plateforme, avec leur nombre et leur durée. */
 export default function Incidents({ loaderData: d, actionData }: Route.ComponentProps) {
   const [sel, setSel] = useState(0);
   const f = useFetcher();
@@ -75,24 +76,26 @@ export default function Incidents({ loaderData: d, actionData }: Route.Component
           </div>
           <p className="mt-1 text-[12.5px] text-neutral-600">{inc.meta}</p>
           <p className="mt-3 text-[14px] leading-relaxed text-neutral-800">{inc.description}</p>
-          <div className="mt-4 overflow-x-auto">
-            {inc.table.map((row, ri) => (
-              <div
-                key={ri}
-                className={cx(
-                  'grid gap-2 border-b border-divider py-2 text-[13px]',
-                  ri === 0 && 'text-[11px] tracking-[.08em] text-neutral-600 uppercase',
-                )}
-                style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
-              >
-                {row.map((c, ci) => (
-                  <div key={ci} className="tnum">
-                    {c}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+          {!!inc.table.length && (
+            <div className="mt-4 overflow-x-auto">
+              {inc.table.map((row, ri) => (
+                <div
+                  key={ri}
+                  className={cx(
+                    'grid gap-2 border-b border-divider py-2 text-[13px]',
+                    ri === 0 && 'text-[11px] tracking-[.08em] text-neutral-600 uppercase',
+                  )}
+                  style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
+                >
+                  {row.map((c, ci) => (
+                    <div key={ci} className="tnum">
+                      {c}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             {inc.status !== 'Résolu' && (
               <f.Form method="post">

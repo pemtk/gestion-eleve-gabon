@@ -1,126 +1,60 @@
-import { useState } from 'react';
-import { Form, Link, useNavigation } from 'react-router';
-import {
-  Button,
-  Field,
-  Input,
-  LinkButton,
-  Section,
-  Select,
-  Tag,
-  cx,
-  toneOf,
-} from '~/components/ui';
+import { Pagination } from '~/components/blocks';
+import { DialogForm, LinkButton, Section } from '~/components/ui';
+import { dateLabel } from '~/lib/date';
 import { useManualCodes } from '~/lib/manual-codes';
-import type { UsersData } from './types';
 import { StudentDetail } from './StudentDetail';
+import { StudentFields } from './StudentFields';
+import { StudentFilters } from './StudentFilters';
+import { StudentReturn } from './StudentMoves';
+import { StudentTable } from './StudentTable';
+import type { UsersData } from './types';
 
+/** Onglet « Élèves » : créer, chercher, corriger, transférer, enregistrer un départ ou un retour. */
 export function StudentsTab({ d }: { d: UsersData }) {
   const manualCodes = useManualCodes();
-  const [creating, setCreating] = useState(false);
-  const nav = useNavigation();
+  const selected = d.selected;
   return (
     <>
-      {!creating ? (
-        <div className="flex flex-wrap gap-2">
-          <Button icon="user-plus" onClick={() => setCreating(true)}>
-            Nouvel élève
-          </Button>
-          <LinkButton variant="secondary" to="/ecole/utilisateurs/import" icon="upload">
-            Importer un fichier CSV
-          </LinkButton>
-        </div>
-      ) : (
-        <Section
+      <div className="flex flex-wrap gap-2">
+        <DialogForm
+          label="Nouvel élève"
+          icon="user-plus"
+          variant="primary"
           title="Nouvel élève"
-          note={manualCodes ? undefined : 'Un SMS d’activation lui sera envoyé.'}
+          submit={manualCodes || !d.sms ? 'Créer l’élève' : 'Créer et envoyer le SMS'}
+          fields={{ intent: 'student' }}
         >
-          <Form
-            method="post"
-            onSubmit={() => setTimeout(() => setCreating(false), 0)}
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            <input type="hidden" name="intent" value="student" />
-            <Field label="Nom">
-              <Input name="lastName" placeholder="Ex. Mboumba" required />
-            </Field>
-            <Field label="Prénom">
-              <Input name="firstName" placeholder="Ex. Ruth" required />
-            </Field>
-            <Field label="Téléphone">
-              <Input name="phone" inputMode="tel" placeholder="Ex. +236 70 12 34 56" required />
-            </Field>
-            <Field label="Classe">
-              <Select name="classId" required>
-                {d.classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-4">
-              <Button variant="secondary" onClick={() => setCreating(false)}>
-                Annuler
-              </Button>
-              <Button type="submit" disabled={nav.state !== 'idle'}>
-                {manualCodes ? 'Créer l’élève' : 'Créer et envoyer le SMS'}
-              </Button>
-            </div>
-          </Form>
-        </Section>
-      )}
+          <StudentFields classes={d.classes} />
+        </DialogForm>
+        <LinkButton variant="secondary" to="/ecole/utilisateurs/import" icon="upload">
+          Importer un fichier CSV
+        </LinkButton>
+      </div>
+      <StudentFilters key={`${d.search}-${d.classId}-${d.left}`} d={d} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Section className="overflow-x-auto !p-0">
-          <div className="sm:min-w-[560px]">
-            <div className="data-head [--cols:1.6fr_1fr_1fr_.8fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
-              {['Élève', 'Classe', 'Compte', 'Parents'].map((h) => (
-                <div key={h} className="px-2 py-2.5">
-                  {h}
-                </div>
-              ))}
+        <div className="flex flex-col gap-4">
+          <StudentTable students={d.students} selectedId={selected?.id} left={d.left} />
+          <Pagination page={d.page} pages={d.pages} />
+        </div>
+        {selected && !d.left && (
+          <StudentDetail key={selected.id} s={selected} sms={d.sms} classes={d.classes} />
+        )}
+        {selected && d.left && (
+          <Section
+            key={selected.id}
+            title={`${selected.firstName} ${selected.lastName}`}
+            className="flex flex-col gap-3"
+          >
+            <p className="text-[14px] text-neutral-700">
+              Parti le {dateLabel(selected.leftOn)}
+              {selected.className && `, dernière classe : ${selected.className}`}. Son compte est
+              fermé, ses notes et ses absences sont conservées.
+            </p>
+            <div>
+              <StudentReturn student={selected} classes={d.classes} />
             </div>
-            {d.students.map((s) => {
-              const on = s.id === d.selected?.id;
-              const acct = s.activated
-                ? 'Activé'
-                : manualCodes
-                  ? 'Premier accès'
-                  : s.smsSent
-                    ? 'SMS envoyé'
-                    : 'SMS non envoyé';
-              return (
-                <Link
-                  key={s.id}
-                  to={`/ecole/utilisateurs?tab=eleves&eleve=${s.id}`}
-                  preventScrollReset
-                  aria-current={on || undefined}
-                  className={cx(
-                    'data-row [--cols:1.6fr_1fr_1fr_.8fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px] text-text no-underline hover:bg-neutral-100 hover:text-text',
-                    on && 'bg-accent-100 shadow-[inset_2px_0_0_var(--color-accent)]',
-                  )}
-                >
-                  <div className="px-2">
-                    {s.firstName} {s.lastName}
-                  </div>
-                  <div data-label="Classe" className="px-2">
-                    {s.className}
-                  </div>
-                  <div data-label="Compte" className="px-2">
-                    <Tag tone={toneOf(acct)}>{acct}</Tag>
-                  </div>
-                  <div
-                    data-label="Parents"
-                    className={cx('tnum px-2', !s.parents.length && 'text-accent-800')}
-                  >
-                    {s.parents.length ? `${s.parents.length} / 2` : 'aucun'}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </Section>
-        {d.selected && <StudentDetail s={d.selected} sms={d.sms} />}
+          </Section>
+        )}
       </div>
     </>
   );

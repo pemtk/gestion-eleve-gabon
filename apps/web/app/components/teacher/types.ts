@@ -33,6 +33,16 @@ export interface ParentCodeRow {
   validUntil: string;
 }
 
+/** Tâche suivie ; `dueOn` est le jour de l'échéance (AAAA-MM-JJ), `due` son libellé. */
+export interface FollowUpTask {
+  id: string;
+  title: string;
+  description: string;
+  due: string;
+  dueOn: string;
+  className: string;
+}
+
 export interface FollowUpRow {
   studentId: string;
   name: string;

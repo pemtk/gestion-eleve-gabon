@@ -1225,7 +1225,7 @@ export const ORGANIZATIONS: Organization[] = [
     type: 'École',
     plan: 'Standard',
     status: 'Actif',
-    due: '31/12/2026',
+    due: '31/08/2027',
     parentId: 'o1',
     province: 'Estuaire',
     level: 'Lycée',
@@ -1254,7 +1254,7 @@ export const ORGANIZATIONS: Organization[] = [
     type: 'École',
     plan: 'Essentiel',
     status: 'Suspendu',
-    due: '—',
+    due: '',
     province: 'Estuaire',
     level: 'Primaire',
   },
@@ -1285,7 +1285,7 @@ export const ORGANIZATIONS: Organization[] = [
     type: 'École',
     plan: 'Standard',
     status: 'Actif',
-    due: '31/12/2026',
+    due: '31/08/2027',
     parentId: 'o1',
     province: 'Estuaire',
     level: 'Primaire',
@@ -1296,7 +1296,7 @@ export const ORGANIZATIONS: Organization[] = [
     type: 'École',
     plan: 'Standard',
     status: 'Actif',
-    due: '31/12/2026',
+    due: '31/08/2027',
     province: 'Estuaire',
     level: 'Lycée',
   },
@@ -1536,45 +1536,6 @@ export const CSV_TEMPLATE_COLUMNS = [
   { key: 'sexe', required: false },
   { key: 'date de naissance', required: false },
 ];
-export interface ImportRow {
-  line: number;
-  nom: string;
-  prenom: string;
-  phone: string;
-  classe: string;
-  error?: string;
-}
-export const IMPORT_PREVIEW: ImportRow[] = [
-  { line: 2, nom: 'Mboumba', prenom: 'Ruth', phone: '+24107551290', classe: '3ème B' },
-  { line: 3, nom: 'Ndong', prenom: 'Samuel', phone: '+24106448012', classe: '4ème A' },
-  {
-    line: 14,
-    nom: 'Obame',
-    prenom: 'Léa',
-    phone: '07 7',
-    classe: '5ème B',
-    error: 'Numéro trop court',
-  },
-  {
-    line: 27,
-    nom: 'Mouketou',
-    prenom: '',
-    phone: '+24107316602',
-    classe: '6ème C',
-    error: 'Prénom manquant',
-  },
-  {
-    line: 58,
-    nom: 'Eyeghe',
-    prenom: 'Paul',
-    phone: '+24107902145',
-    classe: '6ème Z',
-    error: 'Classe inconnue',
-  },
-  { line: 101, nom: 'Ngoua', prenom: 'Mireille', phone: '+24106123378', classe: 'Seconde A' },
-];
-export const IMPORT_TOTALS = { lines: 940, errors: 6 };
-
 /* ---- Second établissement de démonstration, centrafricain : cloisonnement entre écoles
  * et numéros +236 (pays lu sur l'organisation à la création des comptes) ---- */
 export const SECOND_SCHOOL_DIRECTOR: SessionUser = {

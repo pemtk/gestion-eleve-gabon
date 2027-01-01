@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Form, useNavigation } from 'react-router';
-import { TASK_TYPES, type TaskType } from '@sge/shared';
+import { TASK_TYPES, addDays, todayIso, type TaskType } from '@sge/shared';
 import { Icon } from '~/components/icon';
 import { Button, Chips, Field, Input, Select, Textarea, Toggle } from '~/components/ui';
 import { classKey } from './class-selection';
-import { DUE_CHOICES, ESTIMATE_CHOICES, TASK_HELP } from './task-help';
+import { ESTIMATE_CHOICES, TASK_HELP } from './task-help';
 import type { TeacherClass } from './types';
 
 /** Formulaire de publication d'une tâche : le type change les consignes affichées et les options proposées. */
@@ -17,7 +17,6 @@ export function TaskForm({
 }) {
   const navigation = useNavigation();
   const [type, setType] = useState<TaskType>('Exercice');
-  const [due, setDue] = useState(DUE_CHOICES[1]!);
   const [estimate, setEstimate] = useState(ESTIMATE_CHOICES[1]!);
   const [photo, setPhoto] = useState(false);
   const [graded, setGraded] = useState(true);
@@ -56,10 +55,16 @@ export function TaskForm({
       <Field label={help.description}>
         <Textarea name="description" rows={3} />
       </Field>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-[12.5px] text-neutral-700">{help.due}</legend>
-        <Chips name="due" options={DUE_CHOICES} value={due} onChange={setDue} />
-      </fieldset>
+      <Field label={help.due}>
+        <Input
+          name="due"
+          type="date"
+          min={todayIso()}
+          defaultValue={addDays(todayIso(), 1)}
+          className="tnum !w-auto self-start"
+          required
+        />
+      </Field>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-[12.5px] text-neutral-700">{help.estimate}</legend>
         <Chips name="estimate" options={ESTIMATE_CHOICES} value={estimate} onChange={setEstimate} />

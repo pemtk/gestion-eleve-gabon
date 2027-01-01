@@ -1,10 +1,13 @@
 import { Form } from 'react-router';
+import { formatPhone } from '@sge/shared';
 import { Icon } from '~/components/icon';
 import { Button, Field, Input, Section, Tag, cx, toneOf } from '~/components/ui';
 import { useManualCodes } from '~/lib/manual-codes';
 import type { UsersData } from './types';
+import { TeacherMoves } from './TeacherMoves';
 import { ResendInviteButton } from './ResendInviteButton';
 
+/** Onglet « Enseignants » : inviter, corriger un nom ou un numéro, enregistrer un départ. */
 export function TeachersTab({ d }: { d: UsersData }) {
   const manualCodes = useManualCodes();
   return (
@@ -30,8 +33,8 @@ export function TeachersTab({ d }: { d: UsersData }) {
         )}
       </Section>
       <Section className="overflow-x-auto !p-0">
-        <div className="sm:min-w-[640px]">
-          <div className="data-head [--cols:1.2fr_1fr_1.8fr_1fr_.7fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+        <div className="sm:min-w-[760px]">
+          <div className="data-head [--cols:1.2fr_1fr_1.6fr_1fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             {['Enseignant', 'Téléphone', 'Affectations', 'Statut', ''].map((h, i) => (
               <div key={i} className="px-2 py-2.5">
                 {h}
@@ -41,11 +44,11 @@ export function TeachersTab({ d }: { d: UsersData }) {
           {d.teachers.map((t) => (
             <div
               key={t.id}
-              className="data-row [--cols:1.2fr_1fr_1.8fr_1fr_.7fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px]"
+              className="data-row [--cols:1.2fr_1fr_1.6fr_1fr_1fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px]"
             >
               <div className="px-2">{t.name}</div>
               <div data-label="Téléphone" className="tnum px-2">
-                {t.phone}
+                {formatPhone(t.phone)}
               </div>
               <div
                 data-label="Affectations"
@@ -59,7 +62,8 @@ export function TeachersTab({ d }: { d: UsersData }) {
               <div data-label="Statut" className="px-2">
                 <Tag tone={toneOf(t.status)}>{t.status}</Tag>
               </div>
-              <div className="px-2">
+              <div className="flex flex-wrap items-center px-2">
+                <TeacherMoves teacher={t} />
                 {t.status !== 'Activé' && !manualCodes && <ResendInviteButton id={t.id} />}
               </div>
             </div>

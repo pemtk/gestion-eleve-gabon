@@ -10,6 +10,7 @@ import {
   type PublicBranding,
   type SessionUser,
 } from '@sge/shared';
+import { OtpForm } from '~/components/login/OtpForm';
 import { DemoProfiles } from '~/components/login/DemoProfiles';
 import { BrandLogo } from '~/components/branding/BrandLogo';
 import { LoginAside, publicLogo } from '~/components/branding/LoginAside';
@@ -56,20 +57,25 @@ export async function action({ request }: Route.ActionArgs) {
       });
     } else {
       // Sélecteur pays (indicatif) + saisie nationale → numéro international E.164.
-      const phone = `+${str(fd, 'dial')}${str(fd, 'phone').replace(/\D/g, '')}`;
-      const mode = str(fd, 'mode') === 'otp' ? 'otp' : 'password';
+      const resend = intent === 'resend';
+      const phone = resend
+        ? str(fd, 'phone')
+        : `+${str(fd, 'dial')}${str(fd, 'phone').replace(/\D/g, '')}`;
+      const mode = resend || str(fd, 'mode') === 'otp' ? 'otp' : 'password';
       const res = await publicApi.post<Session | { otpRequired: true }>('/auth/login', {
         mode,
         phone,
         password: str(fd, 'password'),
       });
-      if ('otpRequired' in res) return { step: 'otp' as const, phone, error: null };
+      if ('otpRequired' in res)
+        return { step: 'otp' as const, phone, sentAt: Date.now(), error: null };
       session = res;
     }
     if (!WEB_SPACE_OF[session.user.role]) {
       return {
         step: 'login' as const,
         phone: '',
+        sentAt: 0,
         error: `Le profil ${ROLE_LABELS[session.user.role].toLowerCase()} utilise l’application mobile.`,
       };
     }
@@ -78,14 +84,16 @@ export async function action({ request }: Route.ActionArgs) {
     if (e instanceof Response) throw e;
     if (e instanceof ApiError)
       return {
-        step: intent === 'verify' ? ('otp' as const) : ('login' as const),
+        step: intent === 'verify' || intent === 'resend' ? ('otp' as const) : ('login' as const),
         phone: str(fd, 'phone'),
+        sentAt: 0,
         error: e.message,
       };
     throw e;
   }
 }
 
+/** Page de connexion : mot de passe ou code reçu par SMS. */
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const nav = useNavigation();
   const busy = nav.state !== 'idle';
@@ -125,31 +133,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
           {actionData?.error && <Notice tone="error">{actionData.error}</Notice>}
 
           {otp ? (
-            <Form method="post" className="flex flex-col gap-4">
-              <input type="hidden" name="intent" value="verify" />
-              <input type="hidden" name="phone" value={actionData.phone} />
-              <Field
-                label="Code à 6 chiffres"
-                hint={
-                  manualCodes
-                    ? 'Pas de code ? Demandez-le à la direction.'
-                    : 'Pas de code ? Attendez une minute avant d’en redemander un.'
-                }
-              >
-                <Input
-                  name="code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  pattern="\d{6}"
-                  required
-                  className="tnum !min-h-13 text-center font-heading text-[28px] tracking-[.3em]"
-                />
-              </Field>
-              <Button type="submit" disabled={busy} className="!min-h-13 text-[19px]">
-                Valider
-              </Button>
-            </Form>
+            <OtpForm phone={actionData.phone} sentAt={actionData.sentAt} busy={busy} />
           ) : (
             <Form method="post" className="flex flex-col gap-4">
               <Field label="Numéro de téléphone">

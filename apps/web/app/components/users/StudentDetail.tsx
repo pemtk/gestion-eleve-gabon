@@ -3,9 +3,19 @@ import { QRCodeSVG } from 'qrcode.react';
 import { formatPhone } from '@sge/shared';
 import { Avatar, Button, Notice, Section } from '~/components/ui';
 import { useManualCodes } from '~/lib/manual-codes';
-import type { StudentRow } from '~/lib/types';
+import type { ClassRow, StudentRow } from '~/lib/types';
+import { StudentMoves } from './StudentMoves';
 
-export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
+/** Fiche d'un élève : code parent à imprimer, parents rattachés, corrections et départ. */
+export function StudentDetail({
+  s,
+  sms,
+  classes,
+}: {
+  s: StudentRow;
+  sms: boolean;
+  classes: ClassRow[];
+}) {
   const manualCodes = useManualCodes();
   const f = useFetcher<{ ok: boolean; message?: string; error?: string }>();
   const act = (intent: string, label: string, icon: string, locked = false) => (
@@ -82,6 +92,7 @@ export function StudentDetail({ s, sms }: { s: StudentRow; sms: boolean }) {
           </div>
         )}
       </div>
+      <StudentMoves student={s} classes={classes} />
       {act('regenerate', 'Régénérer le code (l’ancien ne fonctionnera plus)', 'refresh-cw')}
       {f.data && !f.data.ok && <Notice tone="error">{f.data.error}</Notice>}
       {f.data?.ok && <Notice>{f.data.message}</Notice>}

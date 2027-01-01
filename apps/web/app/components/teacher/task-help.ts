@@ -28,5 +28,4 @@ export const TASK_HELP: Record<
   },
 };
 
-export const DUE_CHOICES = ['Aujourd’hui', 'Demain', 'Vendredi', 'Lundi'];
 export const ESTIMATE_CHOICES = ['15 min', '30 min', '45 min', '60 min'];

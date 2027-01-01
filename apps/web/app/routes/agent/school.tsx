@@ -1,6 +1,6 @@
 import { Form, useSearchParams } from 'react-router';
 import { Icon } from '~/components/icon';
-import { PageHeader } from '~/components/blocks';
+import { EmptyState, PageHeader } from '~/components/blocks';
 import { Kicker, LinkButton, Section, Select } from '~/components/ui';
 import { spaceApi } from '~/lib/api.server';
 import type { Route } from './+types/school';
@@ -13,17 +13,36 @@ type School = {
   entry: number;
   reports: { id: string; date: string; text: string }[];
 };
-type Row = { name: string };
+type Row = { id: string; name: string };
 
 export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'agent');
-  const names = (await api.get<Row[]>('/agent/schools')).map((r) => r.name);
-  const name = new URL(request.url).searchParams.get('nom') ?? names[0] ?? '';
-  return { ...(await api.get<School>(`/agent/schools/${encodeURIComponent(name)}`)), names };
+  const schools = await api.get<Row[]>('/agent/schools');
+  const asked = new URL(request.url).searchParams.get('ecole');
+  const id = schools.find((row) => row.id === asked)?.id ?? schools[0]?.id;
+  if (!id) return { schools, id: '', school: null };
+  const school = await api.get<School>(`/agent/schools/${encodeURIComponent(id)}`);
+  return { schools, id, school };
 }
 
-export default function AgentSchool({ loaderData: s }: Route.ComponentProps) {
+/** Fiche d'une école suivie par l'agent : activation, saisie, alertes et comptes-rendus. */
+export default function AgentSchool({
+  loaderData: { schools, id, school: s },
+}: Route.ComponentProps) {
   const [, setParams] = useSearchParams();
+  if (!s)
+    return (
+      <>
+        <PageHeader kicker="Mes écoles › Fiche" title="Mes écoles" />
+        <Section>
+          <EmptyState
+            icon="school"
+            title="Aucune école assignée"
+            text="L’administration de la plateforme vous assigne des écoles ; elles apparaissent ensuite ici."
+          />
+        </Section>
+      </>
+    );
   return (
     <>
       <PageHeader
@@ -31,7 +50,7 @@ export default function AgentSchool({ loaderData: s }: Route.ComponentProps) {
         title={s.name}
         period="7 derniers jours"
         action={
-          <LinkButton to="/agent/comptes-rendus" icon="file-pen-line">
+          <LinkButton to={`/agent/comptes-rendus?ecole=${id}`} icon="file-pen-line">
             Nouveau compte-rendu
           </LinkButton>
         }
@@ -40,12 +59,14 @@ export default function AgentSchool({ loaderData: s }: Route.ComponentProps) {
         <label className="flex items-center gap-2">
           École
           <Select
-            value={s.name}
-            onChange={(e) => setParams({ nom: e.target.value })}
+            value={id}
+            onChange={(e) => setParams({ ecole: e.target.value })}
             className="!w-auto"
           >
-            {s.names.map((n) => (
-              <option key={n}>{n}</option>
+            {schools.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.name}
+              </option>
             ))}
           </Select>
         </label>
@@ -86,6 +107,11 @@ export default function AgentSchool({ loaderData: s }: Route.ComponentProps) {
         </Section>
         <div className="flex flex-col gap-5">
           <Section title="Alertes">
+            {!s.alerts.length && (
+              <p className="text-[13.5px] italic text-neutral-600">
+                Aucune alerte pour cette école.
+              </p>
+            )}
             {s.alerts.map((a) => (
               <div
                 key={a.text}

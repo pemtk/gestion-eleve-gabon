@@ -48,7 +48,8 @@ const COLUMNS = ['nom', 'prénom', 'téléphone', 'classe'].map((name) => ({ nam
 export default function ImportStudents({ loaderData: { classNames, sms } }: Route.ComponentProps) {
   const upload = useStudentImport(classNames);
   const manualCodes = useManualCodes();
-  const template = `${STUDENT_CSV_HEADER}\nMboumba,Ruth,+236 70 12 34 56,${classNames[0] ?? '3ème B'}`;
+  // La ligne d'exemple n'a pas de vrai numéro : oubliée dans le fichier, elle est signalée en erreur.
+  const template = `${STUDENT_CSV_HEADER}\nNom,Prénom,+236 XX XX XX XX,${classNames[0] ?? '3ème B'}`;
   const currentStep = upload.step === 'upload' ? 2 : 3;
 
   return (
@@ -84,12 +85,7 @@ export default function ImportStudents({ loaderData: { classNames, sms } }: Rout
               : 'Les comptes sont créés. Chaque élève active le sien dans l’application, avec « Code SMS » et son numéro.'}
         </ImportDone>
       ) : upload.step === 'upload' ? (
-        <UploadStep
-          columns={COLUMNS}
-          maxRows="2 000"
-          onFile={upload.loadFile}
-          onSample={upload.loadSample}
-        />
+        <UploadStep columns={COLUMNS} maxRows="2 000" onFile={upload.loadFile} />
       ) : (
         <>
           <FileBanner

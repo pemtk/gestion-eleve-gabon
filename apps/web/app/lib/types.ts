@@ -5,6 +5,9 @@ export type StudentRow = Student & {
   codeLabel: string;
   codeValidUntil: string;
   initials: string;
+  /** Jour et motif du départ ; null tant que l'élève est inscrit. */
+  leftOn: string | null;
+  leftReason: string | null;
 };
 export type TeacherRow = Teacher;
 export type LinkRequestRow = {
@@ -30,6 +33,8 @@ export type AbsenceRow = {
   className: string;
   date: string;
   dateLabel: string;
+  /** Cours manqué (« 08:00 – 10:00 » ou la matière) ; vide = journée. */
+  lesson: string;
   status: AttendanceStatus;
   justification: string | null;
 };

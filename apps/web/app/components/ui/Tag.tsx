@@ -40,7 +40,7 @@ export function toneOf(label: string): Tone {
   )
     return 'hi';
   if (
-    /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non envoyé|Invitation non envoyée|Refusé|Désistement|Expir|En attente de signature|Retiré|Absente|Révoquée|À renouveler|Suspendue|Demandé|À payer|Payé en partie)/.test(
+    /^(Suspendu|En retard|Faible|Échec|À relancer|Invitation expirée|SMS non envoyé|Invitation non envoyée|Refusé|Désistement|Expir|En attente de signature|Retiré|Absente|Révoquée|À renouveler|Suspendue|Essai terminé|Désactivé|Demandé|À payer|Payé en partie)/.test(
       label,
     )
   )

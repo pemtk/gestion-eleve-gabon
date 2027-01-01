@@ -2,29 +2,12 @@ import { useState } from 'react';
 import { useFetcher, useSearchParams } from 'react-router';
 import { formatGrade } from '@sge/shared';
 import { EmptyState, PageHeader } from '~/components/blocks';
-import {
-  Button,
-  Dialog,
-  Field,
-  Input,
-  Notice,
-  Section,
-  Select,
-  Tag,
-  Textarea,
-} from '~/components/ui';
+import { CorrectGradeDialog, type GradeRow } from '~/components/results/CorrectGradeDialog';
+import { Button, Notice, Section, Select, Tag } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
 import type { Route } from './+types/results';
 
-type Result = {
-  id: string | null;
-  student: string;
-  value: number | null;
-  coefficient: number;
-  published: boolean;
-  history: { from: number; to: number; reason: string }[];
-};
 type Data = {
   evaluations: {
     id: string;
@@ -39,14 +22,20 @@ type Data = {
   term: string;
   evaluation: string;
   average: number | null;
-  rows: Result[];
+  rows: GradeRow[];
+  /** Années qui ont des notes, et celle qui est affichée. */
+  years: string[];
+  year: string;
 };
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const evaluation = new URL(request.url).searchParams.get('evaluation');
-  return (await spaceApi(request, 'ecole')).get<Data>(
-    `/school/results${evaluation ? `?evaluation=${encodeURIComponent(evaluation)}` : ''}`,
-  );
+  const asked = new URL(request.url).searchParams;
+  const query = new URLSearchParams();
+  for (const name of ['year', 'evaluation']) {
+    const value = asked.get(name);
+    if (value) query.set(name, value);
+  }
+  return (await spaceApi(request, 'ecole')).get<Data>(`/school/results?${query}`);
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -60,14 +49,30 @@ export async function action({ request }: Route.ActionArgs) {
   );
 }
 
+/** Notes publiées d'une évaluation, par année scolaire ; une correction est motivée et visible tout de suite. */
 export default function Results({ loaderData: d }: Route.ComponentProps) {
-  const [target, setTarget] = useState<Result | null>(null);
+  const [target, setTarget] = useState<GradeRow | null>(null);
   const f = useFetcher<{ ok: boolean; error?: string; message?: string }>();
   const [, setParams] = useSearchParams();
+  const yearPicker = d.years.length > 1 && (
+    <label className="flex items-center gap-2 text-[13px] text-neutral-700">
+      Année scolaire
+      <Select
+        value={d.year}
+        onChange={(e) => setParams({ year: e.target.value })}
+        className="tnum !w-auto"
+      >
+        {d.years.map((year) => (
+          <option key={year}>{year}</option>
+        ))}
+      </Select>
+    </label>
+  );
   if (!d.evaluationId) {
     return (
       <>
         <PageHeader kicker="Résultats › Notes" title="Résultats" />
+        {yearPicker}
         <Section>
           <EmptyState
             icon="award"
@@ -85,21 +90,25 @@ export default function Results({ loaderData: d }: Route.ComponentProps) {
         title={`${d.subject} · ${d.className}`}
         period={d.term}
       />
-      <label className="flex flex-wrap items-center gap-2 text-[13px] text-neutral-700">
-        Évaluation
-        <Select
-          value={d.evaluationId}
-          onChange={(e) => setParams({ evaluation: e.target.value })}
-          className="max-w-full sm:!w-auto"
-        >
-          {d.evaluations.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.className} · {e.subject} · {e.label}
-            </option>
-          ))}
-        </Select>
-      </label>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {yearPicker}
+        <label className="flex flex-wrap items-center gap-2 text-[13px] text-neutral-700">
+          Évaluation
+          <Select
+            value={d.evaluationId}
+            onChange={(e) => setParams({ year: d.year, evaluation: e.target.value })}
+            className="max-w-full sm:!w-auto"
+          >
+            {d.evaluations.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.className} · {e.subject} · {e.label}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
       {f.data?.ok && <Notice>{f.data.message}</Notice>}
+      {f.data && !f.data.ok && <Notice tone="error">{f.data.error}</Notice>}
       <Section
         title={d.evaluation}
         note={
@@ -160,38 +169,7 @@ export default function Results({ loaderData: d }: Route.ComponentProps) {
           ))}
         </div>
       </Section>
-
-      <Dialog
-        open={!!target}
-        title={`Corriger la note de ${target?.student ?? ''}`}
-        onClose={() => setTarget(null)}
-      >
-        <f.Form method="post" onSubmit={() => setTarget(null)} className="flex flex-col gap-3">
-          <input type="hidden" name="id" value={target?.id ?? ''} />
-          <p className="text-[13.5px] text-neutral-700">
-            Note publiée :{' '}
-            <span className="tnum font-semibold">
-              {target?.value === null || !target ? '–' : formatGrade(target.value)}/20
-            </span>
-            . La correction est immédiatement visible par l’élève et le parent.
-          </p>
-          <Field label="Nouvelle note (sur 20)">
-            <Input name="value" inputMode="decimal" required className="tnum" autoFocus />
-          </Field>
-          <Field label="Motif de la correction (obligatoire)">
-            <Textarea name="reason" required minLength={3} placeholder="Ex. Erreur de saisie" />
-          </Field>
-          {f.data && !f.data.ok && <Notice tone="error">{f.data.error}</Notice>}
-          <div className="mt-1 flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setTarget(null)}>
-              Annuler
-            </Button>
-            <Button type="submit" icon="check">
-              Corriger
-            </Button>
-          </div>
-        </f.Form>
-      </Dialog>
+      <CorrectGradeDialog target={target} fetcher={f} onClose={() => setTarget(null)} />
     </>
   );
 }
