@@ -113,6 +113,96 @@ Plusieurs écoles partagent la même base ; chacune ne voit et ne modifie que se
 - Le jeu de démonstration contient **deux écoles** : Lycée Léon Mba (profils de démo) et Collège Bessieux
   (direction : `07 00 00 05` / `motdepasse1`, formule Essentiel). Les tests `apps/api/test/isolation.e2e-spec.ts` vérifient le cloisonnement.
 
+## Personnel de l'établissement
+
+Espace web « Personnel » de l'école (`apps/api/src/staff`, `apps/web/app/components/staff`), premier lot des fonctionnalités de ressources humaines :
+
+- **Dossiers** : matricule automatique, poste, campus, département, responsable ; un départ archive le dossier, rien ne se supprime.
+- **Contrats** : l'état (à signer, en cours, expire bientôt, expiré, rompu) est calculé d'après les dates ; les montants sont des décimaux
+  exacts (`numeric`), jamais des flottants. Le délai d'alerte se règle par école.
+- **Confidentialité** : la liste, la fiche, l'export et les alertes ne contiennent aucune rémunération. Seule la lecture des contrats d'une
+  personne la donne, et chaque lecture est inscrite au journal d'audit, comme celle des documents. Chaque action demande le droit
+  correspondant (voir « Accès de l'établissement »).
+- **Historique** : chaque changement garde l'ancienne et la nouvelle valeur, l'auteur et le motif.
+
+## Présences, congés et heures de cours
+
+Code dans `apps/api/src/staff/time` ; règles dans `packages/shared/src/{attendance,leave,teaching-hours}.ts`.
+
+- **Présences** (`/ecole/presences`) : feuille par jour et bilan du mois. Une personne sans ligne est « non pointée », jamais présumée présente.
+- **Congés** (`/ecole/conges`) : demande, vérification, approbation ou refus. Le solde est toujours recalculé (droits ajoutés moins congés approuvés) ;
+  annuler un congé approuvé rend ses jours. Types, jours décomptés et vérification obligatoire se règlent par école. **Aucune durée légale n'est
+  fournie** : les droits sont saisis par l'école. Le type de congé n'apparaît pas sur la feuille de présence.
+- **Heures de cours** (`/ecole/heures`) : les cours prévus viennent des emplois du temps ; `teaching_sessions` garde ce qui s'est passé (dispensé,
+  annulé, reporté, remplacé) avec une copie de l'horaire. Les heures d'un remplacement reviennent au remplaçant. Des heures validées ne changent
+  plus sans réouverture motivée, inscrite au journal d'audit ; elles servent de base à la paie.
+- Pas encore fait : import ou pointeuse, jours fériés, demande de congé par l'employé lui-même (portail du personnel).
+
+## Paie
+
+Code dans `apps/api/src/payroll` et `apps/web/app/components/payroll` ; calcul pur et exact (centimes entiers) dans `packages/shared/src/payroll-calc.ts`.
+
+- **Aucun taux fourni** : cotisations (taux, plafond, part employeur) et impôts (montant, taux ou barème par tranches) sont saisis par l'école
+  (`/ecole/paie?tab=rubriques`) et doivent être validés par un comptable. Sans rubrique, le bulletin ne contient que le salaire du contrat.
+- **Ordre du calcul** : gains, cotisations sur le salaire soumis, impôts sur le salaire soumis moins les cotisations, puis retenues.
+  Chaque ligne calculée est arrondie au franc.
+- **Repris automatiquement** : contrat signé du mois (le plus récent), heures de cours validées, congés sans solde approuvés et absences non
+  justifiées. Le salaire d'un mois incomplet n'est pas réduit : le bulletin le signale et l'école l'ajuste.
+- **Étapes** : Brouillon (recalculable), Validée (montants figés), Clôturée (bulletins PDF, dessinés dans `payroll/pdf`). Rouvrir exige un motif et garde une copie des
+  bulletins dans `payroll_revisions`. Droits : `payroll.prepare` pour préparer, `payroll.validate` pour valider, clôturer et rouvrir.
+- Pas encore fait : déclarations, envoi du bulletin à l'employé.
+
+### Paiements, avances et prêts
+
+Code dans `apps/api/src/payroll/{payments,loans}` ; règles dans `packages/shared/src/{salary-payments,loans}.ts`.
+
+- **Paiements** : total, partiel ou groupé, sur une paie clôturée, sans jamais dépasser le net. Un versement ne s'efface pas, il s'annule avec un
+  motif. Une paie dont des salaires sont versés ne se rouvre plus : l'écart se corrige sur la paie suivante.
+- **Avances et prêts** (`/ecole/avances`) : demande, accord, versement, puis retenue automatique sur la paie ou remboursement direct. Une retenue
+  compte dans le solde quand sa paie est clôturée. Reporter un mois allonge la durée. L'intérêt (0 par défaut) est un pourcentage du montant total.
+- Soldes et échéanciers sont recalculés à chaque lecture, jamais stockés.
+- Droits : `payments.write`, `loans.manage`, `loans.approve`.
+
+## Portail du personnel, alertes et rapports
+
+- **« Mon dossier »** (`/personnel`, `/enseignant/dossier`, `/ecole/mon-dossier`) : informations, contrats signés, bulletins clôturés et versements, congés,
+  présences, heures de cours et documents partagés. Tout part du dossier relié au compte (`staff.user_id`), jamais d'un identifiant reçu.
+- **Ouverture** : depuis la fiche d'une personne, avec le droit de consulter les salaires. Un enseignant garde son compte ; une autre personne reçoit
+  un compte `personnel` (web uniquement) et un SMS d'invitation. Un numéro ne porte qu'un compte : celui d'un parent ne peut pas servir ici.
+- **Coordonnées** : la personne demande, l'école accepte ou refuse (`staff_change_requests`). Rien ne change avant.
+- **Alertes** : notifications internes, sans aucun montant (`staff-notices.service.ts` pour les actions, `staff-alerts.scheduler.ts` chaque matin pour
+  les contrats, les heures à valider et les échéances de prêt). Pas encore de SMS ni d'e-mail pour ces alertes.
+- **Rapports** (`/ecole/rapports`) : neuf rapports, chacun avec son droit, à l'écran et en PDF, Excel ou CSV. Les filtres de campus, de département et de
+  catégorie portent sur l'affectation actuelle de la personne.
+
+## Recrutement
+
+`/ecole/recrutement` (droit `recruitment.manage`) : postes à pourvoir, candidatures, entretiens évalués et décision.
+Une candidature **retenue** s'embauche : elle devient un dossier du personnel avec ses pièces (il faut aussi `staff.write`), puis
+le contrat s'ajoute dans ce dossier. Une candidature non retenue peut être effacée, fichiers compris. Les accès « Responsable RH »
+créés avant cette version n'ont pas ce droit : la direction le coche dans « Accès ».
+
+## Identité de l'école
+
+`/ecole/identite` (direction seule) : nom officiel, logo, couleur, coordonnées, signature et mention de bas de page. Elle s'applique
+au menu des espaces établissement, enseignant et personnel, aux bulletins et aux rapports PDF. Les couleurs proposées sont dans
+`accentPalettes` (`packages/design-tokens`), à la même clarté que le doré pour garder les contrastes.
+
+Une école qui choisit une adresse obtient `/connexion/<adresse>`, à son nom. Cette page publique montre son nom, sa couleur, son
+logo et sa bannière, jamais ses coordonnées ni sa signature. `WEB_URL` donne l'adresse affichée dans la page de réglage.
+
+## Accès de l'établissement
+
+La direction donne à chaque collaborateur son propre accès (page « Accès », `apps/api/src/school/access`, règles dans `packages/shared/src/school-access.ts`) :
+
+- **Profils** : directeur général, responsable RH, comptable, censeur, responsable de campus. Chaque profil propose des droits, ajustables un par un ;
+  seul le directeur général a tous les droits et peut gérer les accès. Un accès peut être limité à un campus pour les droits sur le personnel.
+- **Refus par défaut** : pour un accès limité, `SchoolAccessGuard` refuse toute route sans `@Allow('<droit>')` (ou `@AllowAnyAccess()`).
+  Toute nouvelle route de l'espace établissement doit donc déclarer son droit.
+- **Effet immédiat** : les droits sont relus en base à chaque requête ; un accès retiré est déconnecté aussitôt et ne peut plus se reconnecter.
+- Un compte « établissement » sans ligne dans `school_access` est la direction d'origine : il garde tous les droits.
+- Création, modification, retrait et rétablissement sont inscrits au journal d'audit.
+
 ## Indicateurs
 
 Les tableaux de bord (école, agent, partenaire, administrateur, vue réseau) sont **calculés à partir des données** et changent avec elles
@@ -240,12 +330,29 @@ Une école neuve se met donc en service **sans base de démonstration** : `SEED_
 création de l'école et de sa direction, puis classes, enseignants et élèves. Le parcours complet est testé dans
 `apps/api/test/accounts.e2e-spec.ts`.
 
+## Licences et installation chez un client
+
+Deux éditions, une seule base de code. La **plateforme hébergée** n'a pas de licence. L'**édition locale** est la même image d'API avec la
+clé publique de l'éditeur écrite à la construction (`LICENSE_PUBLIC_KEY`) : sa présence rend la licence obligatoire.
+
+- Licence : texte signé Ed25519 (`apps/api/src/licensing/license-code.ts`), lié à l'identifiant de l'installation. Règles (états, délai de
+  grâce, modules, message du bandeau) dans `packages/shared/src/licensing.ts`. Émission et registre : `/admin/licences` (hébergé, avec
+  `LICENSE_PRIVATE_KEY`) ; mise en place : `/admin/installation` (local).
+- `LicenseGuard` refuse toute écriture sans licence valable ou dans un module non compris ; la lecture reste toujours ouverte. Une route
+  utilisable sans licence porte `@WithoutLicense()`. Une route du personnel, de la paie ou du recrutement est rattachée à son module par son
+  droit (`@Allow`), sinon par `@LicensedModule(…)`.
+- Places : `LicenseSeatsService`, vérifié à chaque création de compte (hors élèves et parents).
+- `SMS_DELIVERY=manual` (API et web) : aucun SMS ; la direction ou l'administrateur crée les codes dans « Codes d'activation ».
+- Serveur : [`deploy/local`](deploy/local/GUIDE.md) (installation, sauvegardes chiffrées, restauration, mise à jour) ;
+  côté éditeur : [`deploy/README.md`](deploy/README.md).
+
 ## CI/CD (GitHub Actions)
 
 | Workflow | Déclencheur | Rôle |
 | --- | --- | --- |
-| `ci.yml` | push `main`, pull request | typecheck, lint, tests, builds API/web, bundle Android, icônes à jour, construction à blanc des images Docker |
+| `ci.yml` | push `main`, pull request | typecheck, lint, tests, builds API/web, bundle Android, icônes à jour, construction et démarrage des images Docker |
 | `release.yml` | push `main`, tag `vX.Y.Z` | publie `ghcr.io/<owner>/<repo>-api` et `-web` (GitHub Container Registry, sans secret) |
+| `local.yml` | manuel | archive de l'édition locale à remettre à un client. Variable : `LICENSE_PUBLIC_KEY` |
 | `mobile.yml` | push `main` (mobile), tag `mobile-vX.Y.Z`, manuel | EAS Update (canal `preview`) et EAS Build. Secret : `EXPO_TOKEN` |
 
 Dependabot met à jour npm (hebdo) et les actions (mensuel).

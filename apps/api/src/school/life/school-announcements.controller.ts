@@ -28,9 +28,11 @@ import {
 } from '../../db/schema.js';
 import { FilesService, toStored } from '../../files/files.service.js';
 import { SchoolPolicy } from '../school.policy.js';
+import { Allow } from '../access/school-access.js';
 
 /** Annonces de l'école avec pièce jointe (§7.9) et comptes-rendus de visite partagés (§8.3). */
 @Roles('etablissement')
+@Allow('communication')
 @Controller('school')
 export class SchoolAnnouncementsController {
   constructor(
@@ -117,6 +119,7 @@ export class SchoolAnnouncementsController {
   }
 
   /** §8.3 — comptes-rendus de visite que l'agent a choisi de partager avec l'école. */
+  @Allow() // comptes-rendus de visite : direction seulement
   @Get('visit-reports')
   async visitReports(@CurrentUser() user: AuthUser) {
     const rows = await this.db

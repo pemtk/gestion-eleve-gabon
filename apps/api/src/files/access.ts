@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { SALARY_DOCUMENT } from '@sge/shared';
 import type { AuthUser } from '../common/auth.js';
 import type { Db } from '../db/db.module.js';
 import { getSetting } from '../db/settings.js';
@@ -8,6 +9,8 @@ import {
   announcements,
   assignments,
   files,
+  staff,
+  staffDocuments,
   studentParents,
   students,
   tasks,
@@ -15,6 +18,7 @@ import {
   users,
   visitReports,
 } from '../db/schema.js';
+import { hasPermission } from '../school/access/school-access.js';
 
 type FileRow = typeof files.$inferSelect;
 
@@ -78,6 +82,59 @@ async function sameCommunity(
   return false;
 }
 
+/** Dossier du personnel : même école, droit de consultation, campus de l'accès ; un contrat demande le droit de voir les salaires. */
+async function canReadStaffFile(
+  db: Db,
+  user: AuthUser,
+  f: FileRow,
+): Promise<boolean> {
+  // Justificatif d'un salaire versé : réservé à ceux qui lisent la paie.
+  if (f.refType === 'salary-payment')
+    return (
+      !!user.schoolId &&
+      user.schoolId === f.schoolId &&
+      hasPermission(user, 'payroll.prepare')
+    );
+  // Pièce d'une candidature : réservée à ceux qui recrutent.
+  if (f.refType === 'job-application')
+    return (
+      !!user.schoolId &&
+      user.schoolId === f.schoolId &&
+      hasPermission(user, 'recruitment.manage')
+    );
+  if (!user.schoolId || !f.refId) return false;
+  const [shared] = await db
+    .select({ id: staffDocuments.id })
+    .from(staffDocuments)
+    .innerJoin(staff, eq(staff.id, staffDocuments.staffId))
+    .where(
+      and(
+        eq(staffDocuments.id, f.refId),
+        eq(staffDocuments.schoolId, user.schoolId),
+        eq(staffDocuments.visibleToStaff, true),
+        eq(staff.userId, user.sub),
+      ),
+    );
+  // Son propre document, partagé par l'école.
+  if (shared) return true;
+  if (!hasPermission(user, 'staff.read')) return false;
+  const [doc] = await db
+    .select({ category: staffDocuments.category, campusId: staff.campusId })
+    .from(staffDocuments)
+    .innerJoin(staff, eq(staff.id, staffDocuments.staffId))
+    .where(
+      and(
+        eq(staffDocuments.id, f.refId),
+        eq(staffDocuments.schoolId, user.schoolId),
+      ),
+    );
+  if (!doc) return false;
+  if (doc.category === SALARY_DOCUMENT && !hasPermission(user, 'salary.read'))
+    return false;
+  const campusId = user.access?.campusId;
+  return !campusId || doc.campusId === campusId;
+}
+
 /**
  * Qui peut lire un fichier, d'après l'objet auquel il est rattaché. Le propriétaire lit toujours le sien ; tout le reste
  * dépend de l'usage et se vérifie en base à chaque lecture (un fichier qui n'est rattaché à rien n'est lisible que de son propriétaire).
@@ -87,6 +144,16 @@ export async function canRead(
   user: AuthUser,
   f: FileRow,
 ): Promise<boolean> {
+  // Document du personnel : les droits de l'instant décident, même pour la personne qui l'a déposé.
+  if (f.kind === 'staff' && f.status === 'attached')
+    return canReadStaffFile(db, user, f);
+  // Identité de l'école : logo et bannière pour ses membres, signature pour la direction seule.
+  if (f.kind === 'branding' && f.status === 'attached')
+    return (
+      !!user.schoolId &&
+      user.schoolId === f.schoolId &&
+      (f.refType !== 'branding-signature' || !!user.access?.full)
+    );
   if (f.ownerId === user.sub) return true;
   if (f.status !== 'attached' || !f.refId) return false;
   switch (f.kind) {
@@ -142,7 +209,10 @@ export async function canRead(
         .from(announcements)
         .where(eq(announcements.id, f.refId));
       if (!a) return false;
-      if (user.role === 'etablissement') return user.schoolId === a.schoolId;
+      if (user.role === 'etablissement')
+        return (
+          user.schoolId === a.schoolId && hasPermission(user, 'communication')
+        );
       return (await readerSchools(db, user)).some((school) =>
         isRecipient(a, user, school),
       );
@@ -156,12 +226,18 @@ export async function canRead(
       return (
         !!r &&
         user.role === 'etablissement' &&
+        !!user.access?.full &&
         r.visibleToSchool &&
         user.schoolId === r.schoolId
       );
     }
     case 'message': {
       // Image de message : lisible de ceux qui peuvent lire la conversation à laquelle elle est jointe.
+      if (
+        user.role === 'etablissement' &&
+        !hasPermission(user, 'communication')
+      )
+        return false;
       const conv = await conversationById(db, f.refId);
       return !!conv && (await accessOf(db, user, conv)).read;
     }

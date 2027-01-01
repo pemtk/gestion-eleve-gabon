@@ -1,10 +1,12 @@
 import { Form } from 'react-router';
 import { Icon } from '~/components/icon';
 import { Button, Field, Input, Section, Tag, cx, toneOf } from '~/components/ui';
+import { useManualCodes } from '~/lib/manual-codes';
 import type { UsersData } from './types';
 import { ResendInviteButton } from './ResendInviteButton';
 
 export function TeachersTab({ d }: { d: UsersData }) {
+  const manualCodes = useManualCodes();
   return (
     <>
       <Section>
@@ -17,7 +19,7 @@ export function TeachersTab({ d }: { d: UsersData }) {
             <Input name="phone" inputMode="tel" placeholder="Ex. +236 70 12 34 56" required />
           </Field>
           <Button type="submit" icon="send" disabled={!d.sms}>
-            Inviter par SMS
+            {manualCodes ? 'Créer le compte' : 'Inviter par SMS'}
           </Button>
         </Form>
         {!d.sms && (
@@ -55,7 +57,7 @@ export function TeachersTab({ d }: { d: UsersData }) {
                 <Tag tone={toneOf(t.status)}>{t.status}</Tag>
               </div>
               <div className="px-2">
-                {t.status !== 'Activé' && <ResendInviteButton id={t.id} />}
+                {t.status !== 'Activé' && !manualCodes && <ResendInviteButton id={t.id} />}
               </div>
             </div>
           ))}

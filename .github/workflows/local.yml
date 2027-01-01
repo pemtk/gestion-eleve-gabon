@@ -1,0 +1,29 @@
+name: Édition locale
+
+# Archive à remettre à une école qui installe Scovia sur son serveur (deploy/README.md).
+# Variable du dépôt nécessaire : LICENSE_PUBLIC_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Numéro de version (ex. 1.0.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fabriquer l'archive
+        env:
+          LICENSE_PUBLIC_KEY: ${{ vars.LICENSE_PUBLIC_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: deploy/preparer-local.sh "$VERSION" "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scovia-local-${{ inputs.version }}
+          path: ${{ runner.temp }}/scovia-local-*.tar.gz
+          compression-level: 0

@@ -28,6 +28,8 @@ import { AuthSessionService } from './auth-session.service.js';
 import { PasswordService } from './password.service.js';
 import { SignupService } from './signup.service.js';
 import { UserLookupService } from './user-lookup.service.js';
+import { WithoutLicense } from '../licensing/license.guard.js';
+import { AllowAnyAccess } from '../school/access/school-access.js';
 
 const refreshSchema = z.object({ refreshToken: z.string().min(10) });
 const resetSchema = z.object({
@@ -36,6 +38,8 @@ const resetSchema = z.object({
   password: passwordSchema,
 });
 
+@AllowAnyAccess()
+@WithoutLicense()
 @Controller('auth')
 export class AuthController {
   constructor(

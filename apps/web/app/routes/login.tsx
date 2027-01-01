@@ -6,27 +6,40 @@ import {
   LAUNCH_COUNTRY,
   ROLE_LABELS,
   WEB_HOME,
-  WEB_ROLES,
   WEB_SPACE_OF,
-  type Role,
+  type PublicBranding,
   type SessionUser,
 } from '@sge/shared';
-import { Icon } from '~/components/icon';
-import { Button, Chips, Field, Input, Notice, Kicker, cx } from '~/components/ui';
+import { DemoProfiles } from '~/components/login/DemoProfiles';
+import { BrandLogo } from '~/components/branding/BrandLogo';
+import { LoginAside, publicLogo } from '~/components/branding/LoginAside';
+import { Button, Chips, Field, Input, Notice } from '~/components/ui';
 import { ApiError, publicApi } from '~/lib/api.server';
+import { brandStyle } from '~/lib/brand';
 import { str } from '~/lib/form';
+import { useManualCodes } from '~/lib/manual-codes';
 import { createUserSession, getSession } from '~/lib/session.server';
 import type { Route } from './+types/login';
 
 type Session = { accessToken: string; refreshToken: string; user: SessionUser };
+async function brandOf(slug: string) {
+  try {
+    return await publicApi.get<PublicBranding>(`/public/branding/${encodeURIComponent(slug)}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404)
+      throw new Response('École introuvable.', { status: 404 });
+    throw e;
+  }
+}
 const demoEnabled = () =>
   process.env.NODE_ENV !== 'production' || process.env.DEMO_LOGIN === 'true';
 
-export async function loader({ request }: Route.LoaderArgs) {
+/** Connexion ; à l'adresse d'une école (« /connexion/… »), la page porte son nom, son logo et sa couleur. */
+export async function loader({ request, params }: Route.LoaderArgs) {
   const user = (await getSession(request)).get('user');
   const space = user && WEB_SPACE_OF[user.role];
   if (space) throw redirect(WEB_HOME[space]);
-  return { demo: demoEnabled() };
+  return { demo: demoEnabled(), brand: params.slug ? await brandOf(params.slug) : null };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -73,48 +86,38 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-const WEB_DEMO_ROLES: Role[] = WEB_ROLES.filter((r) => WEB_SPACE_OF[r]);
-const MODES = ['Mot de passe', 'Code SMS'];
-
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const nav = useNavigation();
   const busy = nav.state !== 'idle';
+  // Serveur sans SMS : le code vient de la direction ou de l'administrateur, en main propre.
+  const manualCodes = useManualCodes();
+  const MODES = ['Mot de passe', manualCodes ? 'Code' : 'Code SMS'];
   const [mode, setMode] = useState(MODES[0]!);
   const [dial, setDial] = useState<string>(countryByCode(LAUNCH_COUNTRY).dialCode);
   const country = COUNTRIES.find((c) => c.dialCode === dial) ?? COUNTRIES[0];
   const otp = actionData?.step === 'otp';
+  const { brand } = loaderData;
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <div className="hidden flex-col justify-between border-r border-divider bg-neutral-100 p-12 lg:flex">
-        <img src="/logo.svg" alt="Scovia" className="h-[72px] w-auto self-start" />
-        <div>
-          <Kicker>Plateforme multiprofil · Afrique centrale</Kicker>
-          <h1 className="mt-3 text-[64px] leading-[1.02] font-normal">
-            Piloter l’école,
-            <br />
-            <span className="italic">sans papier.</span>
-          </h1>
-          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-neutral-700">
-            Enseignants, établissements, agents, partenaires et équipe plateforme suivent
-            l’engagement des élèves, les absences et les résultats au même endroit.
-          </p>
-        </div>
-        <p className="text-[12px] text-neutral-600">
-          Les élèves et les parents utilisent l’application mobile.
-        </p>
-      </div>
+    <div
+      className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]"
+      style={brand ? brandStyle(brand.palette) : undefined}
+    >
+      <LoginAside brand={brand} />
 
       <main className="flex items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-md flex-col gap-6">
-          <img src="/logo.svg" alt="Scovia" className="h-14 w-auto self-start lg:hidden" />
+          <BrandLogo school={publicLogo(brand)} className="h-14 self-start lg:hidden" />
+          {brand && <p className="-mt-3 font-heading text-[21px] lg:hidden">{brand.name}</p>}
           <div>
             <h2 className="text-[40px] leading-none font-normal">
               {otp ? 'Code de vérification' : 'Bonjour !'}
             </h2>
             <p className="mt-2 text-[15px] text-neutral-700">
               {otp
-                ? 'Saisissez le code reçu par SMS.'
+                ? manualCodes
+                  ? 'Saisissez le code remis par votre établissement.'
+                  : 'Saisissez le code reçu par SMS.'
                 : 'Connectez-vous avec votre numéro de téléphone.'}
             </p>
           </div>
@@ -127,7 +130,11 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
               <input type="hidden" name="phone" value={actionData.phone} />
               <Field
                 label="Code à 6 chiffres"
-                hint="Pas de code ? Attendez une minute avant d’en redemander un."
+                hint={
+                  manualCodes
+                    ? 'Pas de code ? Demandez-le à la direction.'
+                    : 'Pas de code ? Attendez une minute avant d’en redemander un.'
+                }
               >
                 <Input
                   name="code"
@@ -183,15 +190,19 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
                   />
                   <button
                     type="button"
-                    onClick={() => setMode(MODES[1])}
+                    onClick={() => setMode(MODES[1]!)}
                     className="mt-1 w-fit text-[13px] text-accent-700 underline underline-offset-4 hover:text-accent-800"
                   >
-                    Mot de passe oublié ou premier accès ? Recevoir un code par SMS
+                    {manualCodes
+                      ? 'Mot de passe oublié ou premier accès ? Utiliser un code'
+                      : 'Mot de passe oublié ou premier accès ? Recevoir un code par SMS'}
                   </button>
                 </Field>
               ) : (
                 <p className="text-[14px] text-neutral-700">
-                  Nous vous envoyons un code à 6 chiffres par SMS. Pas besoin de mot de passe.
+                  {manualCodes
+                    ? 'Saisissez ensuite le code à 6 chiffres remis par votre établissement.'
+                    : 'Nous vous envoyons un code à 6 chiffres par SMS. Pas besoin de mot de passe.'}
                 </p>
               )}
               <Button
@@ -200,45 +211,12 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
                 icon="arrow-right"
                 className="!min-h-13 text-[19px]"
               >
-                {mode === MODES[0] ? 'Connexion' : 'Recevoir le code'}
+                {mode === MODES[0] ? 'Connexion' : manualCodes ? 'Continuer' : 'Recevoir le code'}
               </Button>
             </Form>
           )}
 
-          {loaderData.demo && !otp && (
-            <div className="flex flex-col gap-2.5 border-t border-divider pt-5">
-              <Kicker>Démo — choisir un profil</Kicker>
-              <Form method="post" className="grid grid-cols-2 gap-2">
-                <input type="hidden" name="intent" value="demo" />
-                {WEB_DEMO_ROLES.map((r) => (
-                  <button
-                    key={r}
-                    name="role"
-                    value={r}
-                    type="submit"
-                    disabled={busy}
-                    className={cx(
-                      'flex min-h-11 items-center justify-center gap-2 rounded-md border border-divider text-[13.5px] hover:bg-accent-100',
-                    )}
-                  >
-                    <Icon
-                      name={
-                        r === 'etablissement'
-                          ? 'school'
-                          : r === 'agent'
-                            ? 'building-2'
-                            : r === 'partenaire'
-                              ? 'chart-no-axes-column'
-                              : 'user-cog'
-                      }
-                      size={15}
-                    />
-                    {ROLE_LABELS[r].replace(' institutionnel', '').replace(' plateforme', '')}
-                  </button>
-                ))}
-              </Form>
-            </div>
-          )}
+          {loaderData.demo && !otp && <DemoProfiles busy={busy} />}
         </div>
       </main>
     </div>

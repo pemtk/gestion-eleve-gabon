@@ -3,8 +3,21 @@ import { type RouteConfig, index, layout, prefix, route } from '@react-router/de
 export default [
   index('routes/home.tsx'),
   route('login', 'routes/login.tsx'),
+  route('connexion/:slug', 'routes/login.tsx', { id: 'school-login' }),
+  route('marque/:slug/:image', 'routes/brand-image.ts'),
   route('logout', 'routes/logout.tsx'),
   route('fichiers/:id', 'routes/fichier.ts'),
+
+  route('mon-bulletin/:slipId', 'routes/mon-dossier/payslip-pdf.ts'),
+
+  // Personnel sans autre espace (surveillant, agent technique…)
+  ...prefix('personnel', [
+    layout('routes/personnel/layout.tsx', [
+      index('routes/mon-dossier/file.tsx', { id: 'personnel-dossier' }),
+      route('bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', { id: 'personnel-bulletin' }),
+      route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'personnel-notices' }),
+    ]),
+  ]),
 
   // Enseignant
   ...prefix('enseignant', [
@@ -18,6 +31,11 @@ export default [
       route('notes', 'routes/enseignant/grades.tsx'),
       route('appel', 'routes/enseignant/attendance.tsx'),
       route('annonces', 'routes/enseignant/announcements.tsx'),
+      route('dossier', 'routes/mon-dossier/file.tsx', { id: 'enseignant-dossier' }),
+      route('dossier/bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', {
+        id: 'enseignant-bulletin',
+      }),
+      route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'enseignant-notices' }),
     ]),
   ]),
 
@@ -26,6 +44,26 @@ export default [
     layout('routes/ecole/layout.tsx', [
       index('routes/ecole/dashboard.tsx'),
       route('utilisateurs', 'routes/ecole/users.tsx'),
+      route('personnel', 'routes/ecole/staff.tsx'),
+      route('personnel/nouveau', 'routes/ecole/staff-new.tsx'),
+      route('personnel/import', 'routes/ecole/staff-import.tsx'),
+      route('personnel/:staffId', 'routes/ecole/staff-member.tsx'),
+      route('recrutement', 'routes/ecole/recruitment.tsx'),
+      route('recrutement/:applicationId', 'routes/ecole/application.tsx'),
+      route('presences', 'routes/ecole/attendance.tsx'),
+      route('conges', 'routes/ecole/leaves.tsx'),
+      route('heures', 'routes/ecole/teaching-hours.tsx'),
+      route('paie', 'routes/ecole/payroll.tsx'),
+      route('paie/bulletin/:slipId', 'routes/ecole/payslip.tsx'),
+      route('paie/:periodId', 'routes/ecole/payroll-period.tsx'),
+      route('avances', 'routes/ecole/loans.tsx'),
+      route('avances/:loanId', 'routes/ecole/loan.tsx'),
+      route('rapports', 'routes/ecole/staff-reports.tsx'),
+      route('mon-dossier', 'routes/mon-dossier/file.tsx', { id: 'ecole-dossier' }),
+      route('mon-dossier/bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', {
+        id: 'ecole-bulletin',
+      }),
+      route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'ecole-notices' }),
       route('emplois-du-temps', 'routes/ecole/timetables.tsx'),
       route('utilisateurs/import', 'routes/ecole/import.tsx'),
       route('configuration', 'routes/ecole/config.tsx'),
@@ -35,9 +73,16 @@ export default [
       route('messages', 'routes/ecole/messages.tsx'),
       route('vie-scolaire', 'routes/ecole/referent.tsx'),
       route('vie-scolaire/:caseId', 'routes/ecole/case.tsx'),
+      route('identite', 'routes/ecole/branding.tsx'),
+      route('codes', 'routes/shared/activation-codes.tsx', { id: 'ecole-codes' }),
+      route('acces', 'routes/ecole/access.tsx'),
       route('reseau', 'routes/ecole/network.tsx'),
       route('abonnement', 'routes/ecole/subscription.tsx'),
     ]),
+    route('bulletins.pdf', 'routes/ecole/payslips-pdf.ts'),
+    route('exemple.pdf', 'routes/ecole/branding-sample.ts'),
+    route('personnel.csv', 'routes/ecole/staff-export.ts'),
+    route('rapport/:kind/:format', 'routes/ecole/staff-report-file.ts'),
   ]),
 
   // Agent
@@ -67,8 +112,12 @@ export default [
       index('routes/admin/dashboard.tsx'),
       route('organisations', 'routes/admin/organizations.tsx'),
       route('abonnements', 'routes/admin/subscriptions.tsx'),
+      route('licences', 'routes/admin/licenses.tsx'),
+      route('installation', 'routes/admin/installation.tsx'),
+      route('codes', 'routes/shared/activation-codes.tsx', { id: 'admin-codes' }),
       route('utilisateurs', 'routes/admin/users.tsx'),
       route('incidents', 'routes/admin/incidents.tsx'),
     ]),
+    route('licence/:id', 'routes/admin/license-file.ts'),
   ]),
 ] satisfies RouteConfig;

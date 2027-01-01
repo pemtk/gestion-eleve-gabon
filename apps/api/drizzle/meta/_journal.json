@@ -127,6 +127,62 @@
       "when": 1798647501518,
       "tag": "0017_ambitious_loa",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798669668993,
+      "tag": "0018_damp_mockingbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798673370600,
+      "tag": "0019_awesome_vermin",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798674601271,
+      "tag": "0020_left_sue_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798675496654,
+      "tag": "0021_odd_redwing",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798676771329,
+      "tag": "0022_panoramic_power_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798705966555,
+      "tag": "0023_tan_maestro",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798711303014,
+      "tag": "0024_smooth_marvel_apes",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798721687668,
+      "tag": "0025_careful_riptide",
+      "breakpoints": true
     }
   ]
 }

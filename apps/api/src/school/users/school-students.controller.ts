@@ -19,12 +19,15 @@ import {
 import { DB, type Db } from '../../db/db.module.js';
 import { AccountsService } from '../../accounts/accounts.service.js';
 import { classes, studentParents, students, users } from '../../db/schema.js';
+import { manualCodes } from '../../activation/manual-codes.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { code, codeExpiry } from './school-users.shared.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
+import { Allow } from '../access/school-access.js';
 
 /** Élèves de l'école : liste, création manuelle, code parent et renvoi du SMS d'activation (§7.5). */
 @Roles('etablissement')
+@Allow('users.manage')
 @Controller('school')
 export class SchoolStudentsController {
   constructor(
@@ -74,7 +77,7 @@ export class SchoolStudentsController {
       .from(classes)
       .where(and(eq(classes.id, body.classId), eq(classes.schoolId, sid)));
     if (!cls) throw new NotFoundException('Classe introuvable.');
-    const sms = (await this.policy.features(sid)).sms;
+    const sms = (await this.policy.features(sid)).sms && !manualCodes();
     const { student, account } = await this.enrollment.insertStudent(sid, body);
     const smsSent = sms && (await this.accounts.inviteStudent(account));
     return { student: { ...student, smsSent }, smsSent, smsIncluded: sms };

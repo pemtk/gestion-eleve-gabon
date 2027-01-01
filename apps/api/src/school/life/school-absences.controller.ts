@@ -20,6 +20,7 @@ import { DB, type Db } from '../../db/db.module.js';
 import { attendanceRecords, classes, students } from '../../db/schema.js';
 import { dateLabel } from '../../learning/results.js';
 import { SchoolPolicy } from '../school.policy.js';
+import { Allow } from '../access/school-access.js';
 
 const absenceUpdate = z.object({
   status: z.enum(ATTENDANCE_STATUSES),
@@ -28,6 +29,7 @@ const absenceUpdate = z.object({
 
 /** Absences et retards : vue de l'appel des enseignants, justification (§7.6). */
 @Roles('etablissement')
+@Allow('studies')
 @Controller('school')
 export class SchoolAbsencesController {
   constructor(

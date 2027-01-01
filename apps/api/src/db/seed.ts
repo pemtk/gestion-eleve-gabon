@@ -35,6 +35,8 @@ import {
 import { dueToDate, initials, normalizePhone } from '@sge/shared';
 import { hashPassword } from '../auth/password.js';
 import type { Db } from './db.module.js';
+import { seedRecruitment } from './seed-recruitment.js';
+import { seedStaff } from './seed-staff.js';
 import * as t from './schema.js';
 
 const TABLES = [
@@ -77,6 +79,32 @@ const TABLES = [
   t.refreshTokens,
   t.auditLog,
   t.files,
+  t.campuses,
+  t.departments,
+  t.staff,
+  t.staffContracts,
+  t.staffEvents,
+  t.staffDocuments,
+  t.staffChangeRequests,
+  t.schoolAccess,
+  t.staffAttendance,
+  t.staffLeaves,
+  t.staffLeaveCredits,
+  t.teachingSessions,
+  t.payItems,
+  t.payItemPeople,
+  t.payrollPeriods,
+  t.payslips,
+  t.payAdjustments,
+  t.loanRepayments,
+  t.staffLoans,
+  t.salaryPayments,
+  t.payrollRevisions,
+  t.jobOpenings,
+  t.jobApplications,
+  t.jobInterviews,
+  t.jobApplicationDocuments,
+  t.schoolBranding,
 ];
 
 /** Vide toutes les tables (tests, démonstration). */
@@ -174,6 +202,7 @@ export async function seedDemo(
       'eleve',
       'parent',
       'enseignant',
+      'personnel',
       'etablissement',
     ]);
     const remoteDirectorSchool = new Map(
@@ -852,10 +881,20 @@ export async function seedDemo(
       if (hour) return now - Number(hour[1]) * 3_600_000;
       if (/hier/i.test(w)) return now - 86_400_000;
       const clock = /^(\d{1,2}):(\d{2})$/.exec(w);
-      if (clock)
-        return new Date().setHours(Number(clock[1]), Number(clock[2]), 0, 0);
+      if (clock) {
+        // Jamais dans le futur : avant cette heure-là, l'exemple date de la veille.
+        const at = new Date().setHours(
+          Number(clock[1]),
+          Number(clock[2]),
+          0,
+          0,
+        );
+        return at > now ? at - 86_400_000 : at;
+      }
       return now - 7_200_000;
     };
+    await seedStaff(tx, S);
+    await seedRecruitment(tx, S);
     const demoUsers = {
       eleve: STUDENT_ID,
       parent: PARENT_ID,

@@ -15,11 +15,13 @@ import {
   type Role,
 } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
+import { manualCodes } from '../activation/manual-codes.js';
 import { invitationText } from './invitation-text.js';
 import { SmsGateway } from '../sms/sms.gateway.js';
 import { DB, type Db } from '../db/db.module.js';
 import { isUniqueViolation } from '../db/errors.js';
 import * as schema from '../db/schema.js';
+import { LicenseSeatsService } from '../licensing/license-seats.service.js';
 import { organizations, students, users } from '../db/schema.js';
 
 /** Base de données ou transaction : permet de créer un compte dans la même transaction que la fiche qu'il accompagne. */
@@ -56,6 +58,7 @@ export class AccountsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly sms: SmsGateway,
+    private readonly seats: LicenseSeatsService,
   ) {}
 
   async phoneTaken(phone: string, ex: Executor = this.db): Promise<boolean> {
@@ -64,6 +67,20 @@ export class AccountsService {
       .from(users)
       .where(eq(users.phone, normalizePhone(phone)));
     return !!row;
+  }
+
+  /** Compte existant pour ce numéro, écrit au format national ou international de l'école. */
+  async byPhone(phone: string, schoolId: string, ex: Executor = this.db) {
+    const [row] = await ex
+      .select()
+      .from(users)
+      .where(
+        eq(
+          users.phone,
+          normalizePhone(phone, await this.countryOf(schoolId, ex)),
+        ),
+      );
+    return row ?? null;
   }
 
   /** Pays de l'organisation de rattachement : un numéro national prend son indicatif. */
@@ -82,6 +99,7 @@ export class AccountsService {
       throw new BadRequestException('Numéro de téléphone invalide.');
     if (await this.phoneTaken(phone, ex))
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
+    await this.seats.assertFree(a.role, ex);
     try {
       const [row] = await ex
         .insert(users)
@@ -109,18 +127,25 @@ export class AccountsService {
   /**
    * SMS d'invitation : rien à retenir, la personne ouvre l'application et choisit « Code SMS » avec son numéro.
    * (Le code lui-même est envoyé à ce moment-là, à sa demande : il reste valable quelques minutes seulement.)
-   * Renvoie `false` si le SMS n'est pas parti : le compte existe quand même, l'invitation peut être renvoyée.
+   * Renvoie `false` si le SMS n'est pas parti (panne, ou serveur sans SMS où la direction remet un code en main propre) :
+   * le compte existe quand même, l'invitation peut être renvoyée.
    */
   async invite(
     user: { phone: string; name: string; role: string },
     where?: string,
   ): Promise<boolean> {
+    if (manualCodes()) return false;
     try {
       await this.sms.send(user.phone, invitationText(user, where));
       return true;
     } catch {
       return false; // cause écrite dans le journal par la passerelle
     }
+  }
+
+  /** Renvoie une invitation ; échoue (503) si le SMS n'est pas parti. */
+  async reinvite(user: InvitedAccount): Promise<void> {
+    if (!manualCodes()) await this.sms.send(user.phone, invitationText(user));
   }
 
   /** Invite un élève et note sur sa fiche si le SMS est parti. */

@@ -1,4 +1,14 @@
 import { and, eq } from 'drizzle-orm';
+import {
+  DEFAULT_CONTRACT_ALERT_DAYS,
+  DEFAULT_LEAVE_SETTINGS,
+  DEFAULT_PAYMENT_SETTINGS,
+  type Holiday,
+  type LeaveRules,
+  type LeaveSettings,
+  type PaymentSettings,
+  type PayrollSettings,
+} from '@sge/shared';
 import type { Db } from './db.module.js';
 import { settings } from './schema.js';
 
@@ -12,8 +22,18 @@ export interface PhotoSetting {
   proofVisibleToParents: boolean;
 }
 
+/** Ressources humaines : délai d'alerte avant la fin d'un contrat. */
+export interface StaffSetting {
+  contractAlertDays: number;
+}
+
 const DEFAULTS = {
   referent: null as ReferentSetting | null,
+  staff: { contractAlertDays: DEFAULT_CONTRACT_ALERT_DAYS } as StaffSetting,
+  leave: DEFAULT_LEAVE_SETTINGS as LeaveSettings,
+  holidays: [] as Holiday[],
+  payroll: { dayDivisor: null } as PayrollSettings,
+  payments: DEFAULT_PAYMENT_SETTINGS as PaymentSettings,
   photos: { proofVisibleToParents: false } as PhotoSetting,
 };
 type Settings = typeof DEFAULTS;
@@ -44,4 +64,13 @@ export async function setSetting<K extends keyof Settings>(
       target: [settings.schoolId, settings.key],
       set: { value },
     });
+}
+
+/** Règles de congé d'une école, avec ses jours fériés. */
+export async function getLeaveRules(
+  db: Db,
+  schoolId: string,
+): Promise<LeaveRules> {
+  const rules = await getSetting(db, schoolId, 'leave');
+  return { ...rules, holidays: await getSetting(db, schoolId, 'holidays') };
 }

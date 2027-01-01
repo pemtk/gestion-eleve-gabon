@@ -28,9 +28,11 @@ import {
 } from '../db/schema.js';
 import { SchoolPolicy } from './school.policy.js';
 import { TimetableService } from './timetable.service.js';
+import { Allow } from './access/school-access.js';
 
 /** Emplois du temps des classes, saisis par l'administration de l'établissement (grille hebdomadaire et exceptions datées). */
 @Roles('etablissement')
+@Allow('studies')
 @Controller('school')
 export class SchoolTimetableController {
   constructor(

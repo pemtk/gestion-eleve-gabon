@@ -11,6 +11,7 @@ import { Cell, DataGrid, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, Chips, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { invited } from '~/lib/manual-codes.server';
 import type { Route } from './+types/users';
 
 type U = { name: string; role: string; scope: string; status: string };
@@ -44,9 +45,12 @@ export async function action({ request }: Route.ActionArgs) {
         networks: fd.getAll('network').map(String),
       }),
     (r) =>
-      r.smsSent
-        ? 'Compte créé. Invitation envoyée par SMS.'
-        : 'Compte créé, mais le SMS n’est pas parti. La personne peut activer son compte depuis la page de connexion, avec « Code SMS » et son numéro.',
+      invited(
+        'Compte créé.',
+        r.smsSent
+          ? 'Invitation envoyée par SMS.'
+          : 'Le SMS n’est pas parti : la personne peut activer son compte depuis la page de connexion, avec « Code SMS » et son numéro.',
+      ),
   );
 }
 

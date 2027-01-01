@@ -2,6 +2,7 @@ import { PageHeader } from '~/components/blocks';
 import { ActionNotice, LinkButton, Tabs } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
+import { invited } from '~/lib/manual-codes.server';
 import type {
   ClassRow,
   LinkRequestRow,
@@ -60,7 +61,10 @@ export async function action({ request }: Route.ActionArgs) {
             ? 'Élève créé. SMS d’activation envoyé ; code parent généré.'
             : r.smsIncluded
               ? 'Élève créé, mais le SMS n’est pas parti. Renvoyez l’invitation depuis sa fiche.'
-              : 'Élève créé. Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
+              : invited(
+                  'Élève créé, code parent généré.',
+                  'Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
+                ),
       );
     case 'regenerate':
       return run(
@@ -88,9 +92,12 @@ export async function action({ request }: Route.ActionArgs) {
             phone: str(fd, 'phone'),
           }),
         (r) =>
-          r.smsSent
-            ? 'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.'
-            : 'Enseignant créé, mais le SMS n’est pas parti. Renvoyez l’invitation dans quelques minutes.',
+          invited(
+            'Compte créé.',
+            r.smsSent
+              ? 'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.'
+              : 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.',
+          ),
       );
     case 'resend':
       return run(

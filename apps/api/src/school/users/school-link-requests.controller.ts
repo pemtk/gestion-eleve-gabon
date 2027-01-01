@@ -17,9 +17,11 @@ import { DB, type Db } from '../../db/db.module.js';
 import { linkRequests, studentParents } from '../../db/schema.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { SchoolPolicy } from '../school.policy.js';
+import { Allow } from '../access/school-access.js';
 
 /** Demandes de rattachement des parents : acceptation ou refus par l'école. */
 @Roles('etablissement')
+@Allow('users.manage')
 @Controller('school')
 export class SchoolLinkRequestsController {
   constructor(

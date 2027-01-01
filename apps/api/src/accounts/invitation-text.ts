@@ -2,6 +2,7 @@ import type { Role } from '@sge/shared';
 import { SMS_LENGTH, toSmsText } from '../sms/sms-text.js';
 
 const WEB_ROLES = new Set<Role>([
+  'personnel',
   'etablissement',
   'agent',
   'partenaire',

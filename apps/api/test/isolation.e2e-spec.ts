@@ -7,6 +7,8 @@ import {
   DEMO_USERS,
   SECOND_SCHOOL_DIRECTOR,
   SECOND_SCHOOL_ID,
+  STAFF_REPORT_KINDS,
+  todayIso,
 } from '@sge/shared';
 import { hashPassword } from '../src/auth/password.js';
 import { tasks, userScopes, users } from '../src/db/schema.js';
@@ -625,6 +627,331 @@ describe('Isolation entre établissements', () => {
     ).body as { id: string };
     await c.api().get(`/files/${mine.id}`).set(c.as(b)).expect(200);
     await c.api().get(`/files/${mine.id}`).set(c.as(a)).expect(404);
+  });
+
+  it('le personnel, ses contrats, ses documents et son organisation restent propres à chaque école', async () => {
+    expect((await get('/school/staff', a).expect(200)).body.total).toBe(4);
+    expect((await get('/school/staff', b).expect(200)).body.total).toBe(0);
+    expect((await get('/school/staff-contracts', b)).body).toEqual([]);
+    expect((await get('/school/staff-structure', b)).body).toMatchObject({
+      campuses: [],
+      departments: [],
+      managers: [],
+    });
+    await get('/school/staff/demo-staff-1', b).expect(404);
+    await get('/school/staff/demo-staff-1/contracts', b).expect(404);
+    await post('/school/staff/demo-staff-1/archive', b, {
+      leftOn: '2026-11-10',
+      reason: 'x',
+    }).expect(404);
+    await post('/school/staff-contracts/demo-contract-4/sign', b, {
+      signedOn: '2026-11-10',
+    }).expect(404);
+    const csv = (await get('/school/staff-export.csv', b).expect(200)).text;
+    expect(csv).not.toContain('Moussavou');
+    // L'import ne reconnaît ni les campus ni les personnes d'une autre école.
+    const row = {
+      line: 2,
+      firstName: 'Claire',
+      lastName: 'Moussavou',
+      category: 'Administratif',
+      jobTitle: 'Comptable',
+      number: 'P-0001',
+    };
+    const site = {
+      ...row,
+      line: 3,
+      firstName: 'Ida',
+      number: '',
+      campus: 'Annexe',
+    };
+    const checked = (
+      await post('/school/staff-import/check', b, { rows: [row, site] })
+    ).body;
+    expect(checked.errors).toEqual([
+      { line: 3, message: 'Campus inconnu : Annexe' },
+    ]);
+    expect(
+      (await post('/school/staff-import', b, { rows: [row] })).body.created,
+    ).toBe(1);
+    expect((await get('/school/staff', a).expect(200)).body.total).toBe(4);
+  });
+
+  it('les présences, congés et heures de cours restent propres à chaque école', async () => {
+    const put = (path: string, token: string, body: object) =>
+      c.api().put(path).set(c.as(token)).send(body);
+    const date = '2026-03-02';
+    const holidays = [{ date, name: 'Fête', yearly: false }];
+    await put('/school/holidays', b, { holidays }).expect(200);
+    expect((await get('/school/holidays', a).expect(200)).body).toEqual([]);
+    expect((await get('/school/holidays', b)).body).toEqual(holidays);
+    const mark = { staffId: 'demo-staff-1', status: 'Présent' };
+    await put('/school/staff-attendance', b, { date, marks: [mark] }).expect(
+      404,
+    );
+    expect(
+      (await get(`/school/staff-attendance/day/${date}`, b).expect(200)).body,
+    ).toEqual([]);
+    expect((await get('/school/staff-leaves', a)).body).toHaveLength(1);
+    expect((await get('/school/staff-leaves', b).expect(200)).body).toEqual([]);
+    await get('/school/staff/demo-staff-1/leaves', b).expect(404);
+    await post('/school/staff-leaves/demo-leave-1/approve', b, {}).expect(404);
+    await post('/school/leave-credits', b, {
+      staffId: 'demo-staff-1',
+      kind: 'Régularisation',
+      days: '1',
+    }).expect(404);
+    const [room] = (await get('/school/classes', a).expect(200)).body as {
+      id: string;
+    }[];
+    await post(`/school/classes/${room!.id}/timetable`, a, {
+      subject: 'Mathématiques',
+      teacherId: 't1',
+      dayOfWeek: 1,
+      startTime: '08:00',
+      endTime: '10:00',
+    }).expect(201);
+    const mine = (await get('/school/teaching-hours/2026-03', a).expect(200))
+      .body as { sessions: { entryId: string; date: string }[] };
+    const [course] = mine.sessions;
+    expect(course).toBeDefined();
+    const theirs = (await get('/school/teaching-hours/2026-03', b).expect(200))
+      .body as { sessions: { entryId: string }[] };
+    expect(theirs.sessions.map((x) => x.entryId)).not.toContain(
+      course!.entryId,
+    );
+    await put('/school/teaching-sessions', b, {
+      entryId: course!.entryId,
+      date: course!.date,
+      status: 'Dispensé',
+    }).expect(404);
+    await post('/school/teaching-hours/validate', b, {
+      teacherId: 't1',
+      month: '2026-03',
+    }).expect(404);
+  });
+
+  it('la paie, ses rubriques et ses bulletins restent propres à chaque école', async () => {
+    const month = todayIso().slice(0, 7);
+    const { id } = (
+      await post('/school/payroll-periods', a, { month }).expect(201)
+    ).body as { id: string };
+    const item = (
+      await post('/school/pay-items', a, {
+        name: 'Transport',
+        kind: 'Prime ou indemnité',
+        method: 'Montant',
+        amount: '5000',
+      }).expect(201)
+    ).body as { id: string };
+    const detail = (await get(`/school/payroll-periods/${id}`, a).expect(200))
+      .body as { rows: { id: string }[] };
+    const slip = detail.rows[0]!.id;
+    expect((await get('/school/payroll-periods', b).expect(200)).body).toEqual(
+      [],
+    );
+    expect((await get('/school/pay-items', b).expect(200)).body).toEqual([]);
+    for (const path of [
+      `payroll-periods/${id}`,
+      `payroll-periods/${id}/pdf`,
+      `payslips/${slip}`,
+      `payslips/${slip}/pdf`,
+    ])
+      await get(`/school/${path}`, b).expect(404);
+    await post(`/school/payroll-periods/${id}/validate`, b).expect(404);
+    await post(`/school/payslips/${slip}/adjustments`, b, {
+      label: 'x',
+      gain: true,
+      amount: '1',
+    }).expect(404);
+    await c
+      .api()
+      .delete(`/school/pay-items/${item.id}`)
+      .set(c.as(b))
+      .expect(404);
+    await post('/school/pay-items', b, {
+      name: 'x',
+      kind: 'Retenue',
+      method: 'Montant',
+      amount: '1',
+      everyone: false,
+      people: [{ staffId: 'demo-staff-1' }],
+    }).expect(404);
+  });
+
+  it('les paiements, avances et prêts restent propres à chaque école', async () => {
+    const month = todayIso().slice(0, 7);
+    const cash = { paidOn: todayIso(), method: 'Espèces' };
+    const terms = { amount: '1000', months: 1, startMonth: month };
+    const request = {
+      ...terms,
+      staffId: 'demo-staff-1',
+      kind: 'Avance',
+      reason: 'x',
+    };
+    const { id: loanId } = (await post('/school/loans', a, request).expect(201))
+      .body as { id: string };
+    const { id } = (
+      await post('/school/payroll-periods', a, { month }).expect(201)
+    ).body as { id: string };
+    for (const step of ['validate', 'close'])
+      await post(`/school/payroll-periods/${id}/${step}`, a).expect(201);
+    const slip = (
+      (await get(`/school/payroll-periods/${id}`, a).expect(200)).body as {
+        rows: { id: string }[];
+      }
+    ).rows[0]!.id;
+    const payment = (
+      await post(`/school/payslips/${slip}/payments`, a, {
+        ...cash,
+        amount: '1',
+      }).expect(201)
+    ).body as { id: string };
+
+    expect((await get('/school/loans', b).expect(200)).body).toEqual([]);
+    expect(
+      (await get(`/school/salary-payments?month=${month}`, b).expect(200)).body,
+    ).toEqual([]);
+    await get(`/school/loans/${loanId}`, b).expect(404);
+    await post('/school/loans', b, request).expect(404);
+    await post(`/school/loans/${loanId}/approve`, b, terms).expect(404);
+    await post(`/school/loans/${loanId}/refuse`, b, { reason: 'x' }).expect(
+      404,
+    );
+    await post(`/school/payslips/${slip}/payments`, b, {
+      ...cash,
+      amount: '1',
+    }).expect(404);
+    await post(`/school/payroll-periods/${id}/payments`, b, {
+      ...cash,
+      slipIds: [slip],
+    }).expect(404);
+    await post(`/school/salary-payments/${payment.id}/cancel`, b, {
+      reason: 'x',
+    }).expect(404);
+    await post(`/school/loans/${loanId}/approve`, a, terms).expect(204);
+    await post(`/school/loans/${loanId}/disburse`, a, cash).expect(204);
+    const repayment = (
+      await post(`/school/loans/${loanId}/repayments`, a, {
+        ...cash,
+        amount: '1',
+      }).expect(201)
+    ).body as { id: string };
+    await post(`/school/loans/${loanId}/repayments`, b, {
+      ...cash,
+      amount: '1',
+    }).expect(404);
+    await post(`/school/loan-repayments/${repayment.id}/cancel`, b, {
+      reason: 'x',
+    }).expect(404);
+  });
+
+  it('« Mon dossier », ses demandes et les rapports restent propres à chaque école', async () => {
+    const guard = await c.token('personnel');
+    const { id } = (
+      await post('/me/staff/changes', guard, { address: 'Ailleurs' }).expect(
+        201,
+      )
+    ).body as { id: string };
+    expect((await get('/school/staff-changes', b).expect(200)).body).toEqual(
+      [],
+    );
+    await post(`/school/staff-changes/${id}/decide`, b, {
+      accepted: true,
+    }).expect(404);
+    for (const step of ['open', 'close', 'resend'])
+      await post(`/school/staff/demo-staff-3/portal/${step}`, b).expect(404);
+    expect(
+      (await post('/school/staff-portal/teachers', b).expect(201)).body,
+    ).toEqual({ count: 0 });
+    const month = todayIso().slice(0, 7);
+    for (const kind of STAFF_REPORT_KINDS) {
+      const { text } = await get(
+        `/school/staff-reports/${kind}?from=${month}&to=${month}`,
+        b,
+      ).expect(200);
+      expect(text).not.toMatch(/Boukandou|Moussavou|Campus principal/);
+    }
+  });
+
+  it('le recrutement et l’identité restent propres à chaque école', async () => {
+    const id = async (path: string, body: object) =>
+      ((await post(path, a, body).expect(201)).body as { id: string }).id;
+    const opening = await id('/school/job-openings', {
+      title: 'Comptable',
+      category: 'Administratif',
+    });
+    const candidate = {
+      openingId: opening,
+      firstName: 'Awa',
+      lastName: 'Zouma',
+      email: 'awa@example.com',
+      receivedOn: todayIso(),
+    };
+    const application = await id('/school/job-applications', candidate);
+    const plan = { date: todayIso(), time: '09:00' };
+    const interview = await id(
+      `/school/job-applications/${application}/interviews`,
+      plan,
+    );
+    expect((await get('/school/recruitment', b).expect(200)).body).toEqual({
+      openings: [],
+      applications: [],
+    });
+    await get(`/school/job-applications/${application}`, b).expect(404);
+    await post('/school/job-applications', b, candidate).expect(404);
+    await post(
+      `/school/job-applications/${application}/interviews`,
+      b,
+      plan,
+    ).expect(404);
+    await post(`/school/job-applications/${application}/decide`, b, {
+      status: 'Retenue',
+    }).expect(404);
+    await post(`/school/job-applications/${application}/hire`, b, {
+      jobTitle: 'x',
+      category: 'Administratif',
+      hiredOn: todayIso(),
+    }).expect(404);
+    const as = (method: 'put' | 'delete', path: string, body: object = {}) =>
+      c.api()[method](path).set(c.as(b)).send(body);
+    await as('put', `/school/job-openings/${opening}/state`, {
+      closed: true,
+    }).expect(404);
+    await as('put', `/school/job-interviews/${interview}/result`, {
+      rating: 1,
+      summary: 'x',
+    }).expect(404);
+    for (const path of [
+      `job-openings/${opening}`,
+      `job-applications/${application}`,
+      `job-interviews/${interview}`,
+    ])
+      await as('delete', `/school/${path}`).expect(404);
+
+    await as('put', '/school/branding', { officialName: 'École B' }).expect(
+      200,
+    );
+    expect((await get('/me/branding', a).expect(200)).body).toMatchObject({
+      name: 'Lycée Léon Mba',
+    });
+  });
+
+  it('les accès d’une école ne se voient ni ne se modifient depuis une autre', async () => {
+    const { id } = (
+      await post('/school/accesses', a, {
+        name: 'Comptable A',
+        phone: '+24170000001',
+        profile: 'Comptable',
+        permissions: ['staff.read'],
+      }).expect(201)
+    ).body as { id: string };
+    const seen = (await get('/school/accesses', b).expect(200)).body as {
+      id: string;
+    }[];
+    expect(seen.map((x) => x.id)).not.toContain(id);
+    await post(`/school/accesses/${id}/revoke`, b).expect(404);
+    await post(`/school/accesses/${id}/resend`, b).expect(404);
   });
 
   it('les badges d’un élève ne sont jamais visibles depuis un autre établissement', async () => {

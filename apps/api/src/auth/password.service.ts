@@ -17,7 +17,7 @@ import { RefreshTokens } from './refresh-tokens.service.js';
 import { AuthThrottleService } from './auth-throttle.service.js';
 import { UserLookupService } from './user-lookup.service.js';
 import { markRecordsActivated } from './account-activation.js';
-import { OTP_SENT, OtpService } from './otp.service.js';
+import { otpAnswer, OtpService } from './otp.service.js';
 
 /** Mots de passe : oubli et réinitialisation par SMS, changement, premier mot de passe d'un compte créé par l'école. */
 @Injectable()
@@ -37,7 +37,7 @@ export class PasswordService {
     // Réponse identique que le compte existe ou non (pas d'énumération de numéros).
     if (await this.users.findByPhone(phone))
       await this.otp.requestOtpDiscreetly(phone);
-    return OTP_SENT;
+    return otpAnswer();
   }
 
   async reset(phone: string, code: string, password: string, ip?: string) {

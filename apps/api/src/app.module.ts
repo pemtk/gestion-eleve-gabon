@@ -94,6 +94,74 @@ import { MeTimetableController } from './learning/me-timetable.controller.js';
 import { SchoolSubscriptionController } from './school/school-subscription.controller.js';
 import { SchoolPolicy } from './school/school.policy.js';
 
+import { MyFileController } from './staff/portal/my-file.controller.js';
+import { MyFileService } from './staff/portal/my-file.service.js';
+import { StaffAlertsScheduler } from './staff/portal/staff-alerts.scheduler.js';
+import { StaffChangesService } from './staff/portal/staff-changes.service.js';
+import { StaffNoticesService } from './staff/portal/staff-notices.service.js';
+import { StaffPortalAccessService } from './staff/portal/staff-portal-access.service.js';
+import { StaffPortalController } from './staff/portal/staff-portal.controller.js';
+import { ActivationCodesController } from './activation/activation-codes.controller.js';
+import { ActivationCodesService } from './activation/activation-codes.service.js';
+import { AdminLicensesController } from './licensing/admin-licenses.controller.js';
+import { InstallationController } from './licensing/installation.controller.js';
+import { LicenseGuard } from './licensing/license.guard.js';
+import { LicenseIssuerService } from './licensing/license-issuer.service.js';
+import { LicenseSeatsService } from './licensing/license-seats.service.js';
+import { LicenseService } from './licensing/license.service.js';
+import { BrandingController } from './branding/branding.controller.js';
+import { BrandingService } from './branding/branding.service.js';
+import { PublicBrandingController } from './branding/public-branding.controller.js';
+import { ApplicationFileController } from './recruitment/application-file.controller.js';
+import { ApplicationFileService } from './recruitment/application-file.service.js';
+import { HiringService } from './recruitment/hiring.service.js';
+import { JobApplicationsService } from './recruitment/job-applications.service.js';
+import { JobOpeningsService } from './recruitment/job-openings.service.js';
+import { RecruitmentController } from './recruitment/recruitment.controller.js';
+import { RecruitmentNoticesService } from './recruitment/recruitment-notices.service.js';
+import { RecruitmentQueryService } from './recruitment/recruitment-query.service.js';
+import { StaffReportsController } from './staff/reports/staff-reports.controller.js';
+import { StaffReportsService } from './staff/reports/staff-reports.service.js';
+import { PayReportsService } from './staff/reports/pay-reports.service.js';
+import { TimeReportsService } from './staff/reports/time-reports.service.js';
+import { StaffAccessService } from './staff/staff-access.service.js';
+import { StaffContractsController } from './staff/staff-contracts.controller.js';
+import { StaffContractsService } from './staff/staff-contracts.service.js';
+import { StaffController } from './staff/staff.controller.js';
+import { StaffImportController } from './staff/staff-import.controller.js';
+import { StaffImportService } from './staff/staff-import.service.js';
+import { StaffDocumentsController } from './staff/staff-documents.controller.js';
+import { StaffQueryService } from './staff/staff-query.service.js';
+import { StaffRecordsService } from './staff/staff-records.service.js';
+import { StaffStructureController } from './staff/staff-structure.controller.js';
+
+import { StaffAttendanceController } from './staff/time/staff-attendance.controller.js';
+import { StaffAttendanceService } from './staff/time/staff-attendance.service.js';
+import { HolidaysController } from './staff/time/holidays.controller.js';
+import { HolidaysService } from './staff/time/holidays.service.js';
+import { StaffLeaveController } from './staff/time/staff-leave.controller.js';
+import { StaffLeaveService } from './staff/time/staff-leave.service.js';
+import { StaffLeaveQueryService } from './staff/time/staff-leave-query.service.js';
+import { TeachingHoursController } from './staff/time/teaching-hours.controller.js';
+import { TeachingHoursService } from './staff/time/teaching-hours.service.js';
+
+import { PayItemsController } from './payroll/pay-items.controller.js';
+import { PayItemsService } from './payroll/pay-items.service.js';
+import { LoanDeductionsService } from './payroll/loans/loan-deductions.service.js';
+import { LoansController } from './payroll/loans/loans.controller.js';
+import { LoansQueryService } from './payroll/loans/loans-query.service.js';
+import { LoansService } from './payroll/loans/loans.service.js';
+import { SalaryPaymentsController } from './payroll/payments/salary-payments.controller.js';
+import { SalaryPaymentsService } from './payroll/payments/salary-payments.service.js';
+import { PayrollCalculatorService } from './payroll/payroll-calculator.service.js';
+import { PayrollController } from './payroll/payroll.controller.js';
+import { PayrollQueryService } from './payroll/payroll-query.service.js';
+import { PayrollService } from './payroll/payroll.service.js';
+
+import { SchoolAccessController } from './school/access/school-access.controller.js';
+import { SchoolAccessGuard } from './school/access/school-access.js';
+import { SchoolAccessService } from './school/access/school-access.service.js';
+
 export const jwtSecret = () => requiredSecret('JWT_SECRET');
 
 @Global()
@@ -124,6 +192,30 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolSubscriptionController,
     SchoolTimetableController,
     MeTimetableController,
+    SchoolAccessController,
+    StaffController,
+    StaffImportController,
+    StaffPortalController,
+    MyFileController,
+    StaffReportsController,
+    StaffContractsController,
+    StaffDocumentsController,
+    StaffStructureController,
+    StaffAttendanceController,
+    HolidaysController,
+    StaffLeaveController,
+    TeachingHoursController,
+    RecruitmentController,
+    ApplicationFileController,
+    BrandingController,
+    PublicBrandingController,
+    AdminLicensesController,
+    InstallationController,
+    ActivationCodesController,
+    PayItemsController,
+    PayrollController,
+    SalaryPaymentsController,
+    LoansController,
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
@@ -191,9 +283,49 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolPolicy,
     TimetableService,
     PartnerService,
+    SchoolAccessService,
+    StaffAccessService,
+    StaffPortalAccessService,
+    StaffChangesService,
+    StaffNoticesService,
+    StaffAlertsScheduler,
+    MyFileService,
+    StaffReportsService,
+    PayReportsService,
+    TimeReportsService,
+    StaffContractsService,
+    StaffQueryService,
+    StaffRecordsService,
+    StaffImportService,
+    StaffAttendanceService,
+    HolidaysService,
+    StaffLeaveService,
+    StaffLeaveQueryService,
+    TeachingHoursService,
+    BrandingService,
+    LicenseService,
+    LicenseSeatsService,
+    LicenseIssuerService,
+    ActivationCodesService,
+    RecruitmentQueryService,
+    JobOpeningsService,
+    JobApplicationsService,
+    ApplicationFileService,
+    HiringService,
+    RecruitmentNoticesService,
+    PayItemsService,
+    PayrollCalculatorService,
+    SalaryPaymentsService,
+    LoanDeductionsService,
+    LoansQueryService,
+    LoansService,
+    PayrollQueryService,
+    PayrollService,
     { provide: APP_FILTER, useClass: PayloadTooLargeFilter },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: SchoolAccessGuard },
+    { provide: APP_GUARD, useClass: LicenseGuard },
     { provide: APP_PIPE, useValue: new StandardSchemaValidationPipe() },
   ],
 })

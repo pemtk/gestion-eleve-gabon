@@ -10,12 +10,18 @@ import {
   Post,
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
-import { localisationSchema, organizationSchema } from '@sge/shared';
+import {
+  localisationSchema,
+  organizationSchema,
+  PLAN_ORDER,
+  type Plan,
+} from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { Roles } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { organizations, orgSubscriptions } from '../db/schema.js';
+import { LicenseService } from '../licensing/license.service.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 
 const localisation = localisationSchema;
@@ -27,6 +33,7 @@ export class AdminOrganizationsController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly accounts: AccountsService,
+    private readonly license: LicenseService,
   ) {}
 
   @Get('organizations')
@@ -54,6 +61,9 @@ export class AdminOrganizationsController {
       throw new BadRequestException(
         'Seule une école a un compte de direction.',
       );
+    // Chez un client, la licence décide de tout : aucune formule d'abonnement ne limite l'école.
+    const { local } = this.license;
+    const plan = local ? (PLAN_ORDER.at(-1) as Plan) : 'Essentiel';
     const id = randomUUID();
     const result = await this.db.transaction(async (tx) => {
       const [org] = await tx
@@ -62,8 +72,8 @@ export class AdminOrganizationsController {
           id,
           name: body.name,
           type: body.type,
-          plan: 'Essentiel',
-          status: 'Essai · 30 j',
+          plan,
+          status: local ? 'Actif' : 'Essai · 30 j',
           due: '',
           parentId: body.parentId ?? null,
           country: body.country,
@@ -73,7 +83,7 @@ export class AdminOrganizationsController {
         .returning();
       await tx.insert(orgSubscriptions).values({
         orgId: id,
-        plan: 'Essentiel',
+        plan,
         period: 'annuelle',
         active: true,
       });

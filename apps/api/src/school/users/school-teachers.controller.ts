@@ -17,6 +17,7 @@ import {
   schoolOf,
   type AuthUser,
 } from '../../common/auth.js';
+import { manualCodes } from '../../activation/manual-codes.js';
 import { DB, type Db } from '../../db/db.module.js';
 import {
   AccountsService,
@@ -24,12 +25,15 @@ import {
 } from '../../accounts/accounts.service.js';
 import { assignments, classes, teachers, users } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
+import { Allow } from '../access/school-access.js';
 
 const invitationStatus = (smsSent: boolean) =>
-  smsSent ? 'Invitation envoyée' : 'Invitation non envoyée';
+  // Sans SMS, la direction remet un code en main propre : rien n'a échoué.
+  smsSent || manualCodes() ? 'Invitation envoyée' : 'Invitation non envoyée';
 
 /** Enseignants de l'école : liste, invitation par SMS et renvoi de l'invitation. */
 @Roles('etablissement')
+@Allow('users.manage')
 @Controller('school')
 export class SchoolTeachersController {
   constructor(
@@ -39,6 +43,7 @@ export class SchoolTeachersController {
   ) {}
 
   /** Enseignants de l'école ; la colonne « Affectations » est calculée (« Maths · 3ème B, 4ème A »). */
+  @Allow('users.manage', 'studies')
   @Get('teachers')
   async teachers(@CurrentUser() user: AuthUser) {
     const sid = schoolOf(user);

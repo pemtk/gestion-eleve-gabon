@@ -11,10 +11,12 @@ import {
   cx,
   toneOf,
 } from '~/components/ui';
+import { useManualCodes } from '~/lib/manual-codes';
 import type { UsersData } from './types';
 import { StudentDetail } from './StudentDetail';
 
 export function StudentsTab({ d }: { d: UsersData }) {
+  const manualCodes = useManualCodes();
   const [creating, setCreating] = useState(false);
   const nav = useNavigation();
   return (
@@ -29,7 +31,10 @@ export function StudentsTab({ d }: { d: UsersData }) {
           </LinkButton>
         </div>
       ) : (
-        <Section title="Nouvel élève" note="Un SMS d’activation lui sera envoyé.">
+        <Section
+          title="Nouvel élève"
+          note={manualCodes ? undefined : 'Un SMS d’activation lui sera envoyé.'}
+        >
           <Form
             method="post"
             onSubmit={() => setTimeout(() => setCreating(false), 0)}
@@ -59,7 +64,7 @@ export function StudentsTab({ d }: { d: UsersData }) {
                 Annuler
               </Button>
               <Button type="submit" disabled={nav.state !== 'idle'}>
-                Créer et envoyer le SMS
+                {manualCodes ? 'Créer l’élève' : 'Créer et envoyer le SMS'}
               </Button>
             </div>
           </Form>
@@ -77,11 +82,12 @@ export function StudentsTab({ d }: { d: UsersData }) {
             </div>
             {d.students.map((s) => {
               const on = s.id === d.selected?.id;
-              const acct =
-                s.smsSent && !s.activated
-                  ? 'SMS envoyé'
-                  : s.activated
-                    ? 'Activé'
+              const acct = s.activated
+                ? 'Activé'
+                : manualCodes
+                  ? 'Premier accès'
+                  : s.smsSent
+                    ? 'SMS envoyé'
                     : 'SMS non envoyé';
               return (
                 <Link

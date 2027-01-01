@@ -8,7 +8,7 @@ import { hashPassword, verifyPassword } from './password.js';
 import { AuthThrottleService } from './auth-throttle.service.js';
 import { UserLookupService } from './user-lookup.service.js';
 import { markRecordsActivated } from './account-activation.js';
-import { OTP_SENT, OtpService } from './otp.service.js';
+import { otpAnswer, OtpService } from './otp.service.js';
 import { SignupService } from './signup.service.js';
 import { AuthSessionService } from './auth-session.service.js';
 import { toSessionUser, isProd } from './auth.shared.js';
@@ -37,7 +37,7 @@ export class AuthService {
       (await this.signups.isPending(phone))
     )
       await this.otp.requestOtpDiscreetly(phone);
-    return OTP_SENT;
+    return otpAnswer();
   }
 
   async login(input: LoginInput, ip?: string) {

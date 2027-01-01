@@ -6,3 +6,4 @@ export * from './DataGrid';
 export * from './LockedCard';
 export * from './SuspendedBanner';
 export * from './EmptyState';
+export * from './PeriodPicker';

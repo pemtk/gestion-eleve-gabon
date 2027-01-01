@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Commandes du serveur Scovia installé dans une école. Voir GUIDE.md.
+set -Eeuo pipefail
+DOSSIER="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+cd "$DOSSIER"
+# shellcheck source=/dev/null
+. commandes/commun.sh
+
+case "${1:-}" in
+  installer | sauvegarder | restaurer | verifier | mettre-a-jour | etat)
+    commande="$1"
+    shift
+    # shellcheck source=/dev/null
+    . "commandes/$commande.sh"
+    ;;
+  *)
+    cat <<'AIDE'
+Utilisation : sudo ./scovia <commande>
+
+  installer                    première installation (questions à l'écran)
+  etat                         services, version et dernière sauvegarde
+  sauvegarder                  sauvegarde chiffrée, tout de suite
+  verifier [fichier]           essaie une sauvegarde dans une base à part, sans toucher aux données
+  restaurer <fichier>          remplace toutes les données par celles d'une sauvegarde
+  mettre-a-jour <archive>      installe une nouvelle version, après une sauvegarde
+AIDE
+    [ -z "${1:-}" ] || exit 2
+    ;;
+esac

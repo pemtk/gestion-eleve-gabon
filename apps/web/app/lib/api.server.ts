@@ -34,7 +34,8 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
   const payload = type.includes('json') ? await res.json() : await res.text();
   if (!res.ok) {
     const message = Array.isArray(payload?.message)
-      ? payload.message.join(' · ')
+      ? // L'API préfixe chaque message du nom technique du champ : l'utilisateur n'en a pas besoin.
+        payload.message.map((m: unknown) => String(m).replace(/^[\w.]+: /, '')).join(' · ')
       : (payload?.message ?? 'Une erreur est survenue.');
     throw new ApiError(res.status, message, payload?.code);
   }
@@ -43,8 +44,13 @@ async function call<T>(method: string, path: string, token?: string, body?: unkn
 
 /** Appels non authentifiés (connexion). */
 export const publicApi = {
+  get: <T>(path: string) => call<T>('GET', path),
   post: <T>(path: string, body?: unknown) => call<T>('POST', path, undefined, body),
 };
+
+/** Image publique d'une école (page de connexion), relayée sans jeton. */
+export const publicImage = (slug: string, image: string) =>
+  fetch(`${BASE}/public/branding/${encodeURIComponent(slug)}/${encodeURIComponent(image)}`);
 
 /** Client lié à la session de l'espace : une session expirée renvoie vers la connexion. */
 export async function spaceApi(request: Request, space: WebSpace) {

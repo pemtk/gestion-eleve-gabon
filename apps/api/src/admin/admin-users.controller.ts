@@ -17,6 +17,7 @@ import {
 } from '@sge/shared';
 import { z } from 'zod';
 import { Roles } from '../common/auth.js';
+import { manualCodes } from '../activation/manual-codes.js';
 import { DB, type Db } from '../db/db.module.js';
 import { institutionalUsers, organizations, userScopes } from '../db/schema.js';
 import { AccountsService } from '../accounts/accounts.service.js';
@@ -203,7 +204,7 @@ export class AdminUsersController {
       return { row: row!, account };
     });
     const smsSent = await this.accounts.invite(result.account);
-    if (!smsSent)
+    if (!smsSent && !manualCodes())
       await this.db
         .update(institutionalUsers)
         .set({ status: 'Invitation non envoyée' })

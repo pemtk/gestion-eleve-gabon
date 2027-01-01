@@ -22,6 +22,7 @@ import {
 } from '../db/subscription.js';
 
 import { schoolBadges } from './badges.js';
+import { AllowAnyAccess } from './access/school-access.js';
 
 /** §10.2 côté établissement : voir sa formule et demander un changement (validé par l'administrateur). */
 @Roles('etablissement')
@@ -30,6 +31,7 @@ export class SchoolSubscriptionController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** Identité de l'établissement connecté (nom, rattachement) : affichée dans l'en-tête de l'espace. */
+  @AllowAnyAccess()
   @Get('profile')
   async profile(@CurrentUser() user: AuthUser) {
     const sid = schoolOf(user);
@@ -40,6 +42,7 @@ export class SchoolSubscriptionController {
     };
   }
 
+  @AllowAnyAccess()
   @Get('subscription')
   async get(@CurrentUser() user: AuthUser) {
     const { plan, suspended, requestedPlan } = await getSubscription(

@@ -85,6 +85,8 @@ describe('Espace enseignant (PostgreSQL)', () => {
       '/enseignant/notes',
       '/enseignant/appel',
       '/enseignant/annonces',
+      '/enseignant/dossier',
+      '/enseignant/notifications',
     ]);
     const school = (await get('/nav', direction).expect(200)).body as {
       to: string;
