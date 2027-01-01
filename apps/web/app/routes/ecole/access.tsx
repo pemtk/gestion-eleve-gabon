@@ -1,7 +1,8 @@
 import { Form, useNavigation } from 'react-router';
-import type { SchoolAccessRow, StaffStructure } from '@sge/shared';
+import type { SchoolAccessRow, StaffStructure, TwoStepAccount } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { AccessCard } from '~/components/access/AccessCard';
+import { ProtectedAccounts } from '~/components/two-step/ProtectedAccounts';
 import { AccessFields } from '~/components/access/AccessFields';
 import { ActionNotice, Button, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
@@ -13,11 +14,12 @@ import type { Route } from './+types/access';
 /** Accès à l'espace établissement : qui peut entrer, et ce que chacun peut voir ou faire. Réservé à la direction. */
 export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
-  const [rows, structure] = await Promise.all([
+  const [rows, structure, protectedAccounts] = await Promise.all([
     api.get<SchoolAccessRow[]>('/school/accesses'),
     api.get<StaffStructure>('/school/staff-structure'),
+    api.get<TwoStepAccount[]>('/two-step-accounts'),
   ]);
-  return { rows, campuses: structure.campuses };
+  return { rows, campuses: structure.campuses, protectedAccounts };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -46,6 +48,11 @@ export async function action({ request }: Route.ActionArgs) {
       return run(() => api.post(`${path}/revoke`), 'Accès retiré et sessions fermées.');
     case 'restore':
       return run(() => api.post(`${path}/restore`), 'Accès rétabli.');
+    case 'two-step-reset':
+      return run(
+        () => api.post(`/two-step-accounts/${encodeURIComponent(str(fd, 'id'))}/reset`),
+        'Deuxième étape retirée.',
+      );
     case 'resend':
       return run(() => api.post(`${path}/resend`), 'Invitation renvoyée.');
   }
@@ -64,6 +71,7 @@ export default function Access({ loaderData: d, actionData }: Route.ComponentPro
           {d.rows.map((row) => (
             <AccessCard key={row.id} row={row} campuses={d.campuses} />
           ))}
+          <ProtectedAccounts accounts={d.protectedAccounts} />
         </div>
         <Section title="Nouvel accès">
           <Form method="post" key={d.rows.length} className="flex flex-col gap-3.5">

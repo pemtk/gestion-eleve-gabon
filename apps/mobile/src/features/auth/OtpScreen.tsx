@@ -8,7 +8,7 @@ import { B, Btn, H, Muted, Screen } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { C, R } from '@/theme';
 import { useFinish } from './use-finish';
-import type { Session } from './types';
+import type { SignInResult } from './types';
 import { errorMessage } from './format';
 import { CodeBoxes } from './components/CodeBoxes';
 import { ErrorNote } from './components/ErrorNote';
@@ -67,7 +67,7 @@ export function OtpScreen() {
       setError(null);
       setNotice(null);
       const problem = await finish(
-        await api.post<Session>('/auth/otp/verify', { phone, code, signupToken }),
+        await api.post<SignInResult>('/auth/otp/verify', { phone, code, signupToken }),
       );
       if (problem) setError({ kind: 'other', text: problem });
     } catch (e) {

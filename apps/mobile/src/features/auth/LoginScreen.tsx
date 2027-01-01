@@ -7,7 +7,7 @@ import { B, Btn, Field, H, Kicker, Screen, Seg } from '@/components/ui';
 import { api } from '@/lib/api';
 import { C, R } from '@/theme';
 import { useFinish } from './use-finish';
-import type { Session } from './types';
+import type { SignInResult } from './types';
 import { errorMessage } from './format';
 import { Brand } from './components/Brand';
 import { PhoneField } from './components/PhoneField';
@@ -27,7 +27,7 @@ export function LoginScreen() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.post<Session | { otpRequired: true }>('/auth/login', {
+      const res = await api.post<SignInResult | { otpRequired: true }>('/auth/login', {
         mode,
         phone,
         password,
@@ -45,7 +45,7 @@ export function LoginScreen() {
     setBusy(true);
     setError(null);
     try {
-      setError(await finish(await api.post<Session>(`/auth/demo/${role}`)));
+      setError(await finish(await api.post<SignInResult>(`/auth/demo/${role}`)));
     } catch (e) {
       setError(errorMessage(e));
     } finally {

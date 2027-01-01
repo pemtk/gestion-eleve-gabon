@@ -131,11 +131,19 @@ export function Shell({ user, nav, school, space, brand, banner }: ShellProps) {
         </nav>
 
         <div className="mt-auto flex items-center gap-2.5 border-t border-divider px-1.5 pt-3">
-          <Avatar initials={user.initials} />
-          <div className="min-w-0 flex-1 text-[13px] leading-tight">
-            <div className="truncate">{user.name}</div>
-            <div className="truncate text-[11.5px] text-neutral-600">{user.title}</div>
-          </div>
+          <Link
+            to={`/${space}/securite`}
+            onClick={() => setOpen(false)}
+            title="Sécurité de mon compte"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-text no-underline hover:bg-neutral-200 hover:text-text"
+          >
+            <Avatar initials={user.initials} />
+            <div className="min-w-0 flex-1 text-[13px] leading-tight">
+              <div className="truncate">{user.name}</div>
+              <div className="truncate text-[11.5px] text-neutral-600">{user.title}</div>
+              <div className="text-[11.5px] text-accent-700">Sécurité du compte</div>
+            </div>
+          </Link>
           <Form method="post" action="/logout">
             <button
               type="submit"

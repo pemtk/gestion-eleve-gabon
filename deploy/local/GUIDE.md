@@ -39,6 +39,13 @@ passe oublié.
 
 L'inscription des parents par eux-mêmes et l'application mobile ne sont pas prévues sur un serveur local.
 
+## Connexion en deux étapes
+
+Chacun peut l'activer dans « Sécurité du compte », en bas du menu. Téléphone et codes de secours perdus : la direction débloque la
+personne dans « Accès », l'administrateur dans « Utilisateurs ». Si l'unique administrateur est bloqué, depuis `/opt/scovia` :
+`sudo docker compose --env-file scovia.env exec db psql -U scovia scovia -c "delete from two_step where user_id in (select id from users where role = 'admin')"`.
+Gardez la même valeur `JWT_SECRET` en changeant de serveur ; sinon, il faudra débloquer chaque compte concerné.
+
 ## Sauvegardes
 
 Chaque nuit à 1 h 30 : la base et les documents sont sauvegardés, chiffrés, relus, puis copiés sur le disque externe. Le premier du

@@ -1,17 +1,19 @@
-import { useState } from 'react';
-import { Form, redirect, useNavigation } from 'react-router';
+import { redirect, useNavigation } from 'react-router';
 import {
-  COUNTRIES,
   ROLE_LABELS,
   WEB_HOME,
   WEB_SPACE_OF,
   type PublicBranding,
   type SessionUser,
+  type TwoStepChallenge,
 } from '@sge/shared';
 import { DemoProfiles } from '~/components/login/DemoProfiles';
+import { OtpForm } from '~/components/login/OtpForm';
+import { PhoneForm } from '~/components/login/PhoneForm';
+import { TwoStepForm } from '~/components/login/TwoStepForm';
 import { BrandLogo } from '~/components/branding/BrandLogo';
 import { LoginAside, publicLogo } from '~/components/branding/LoginAside';
-import { Button, Chips, Field, Input, Notice } from '~/components/ui';
+import { Notice } from '~/components/ui';
 import { ApiError, publicApi } from '~/lib/api.server';
 import { brandStyle } from '~/lib/brand';
 import { str } from '~/lib/form';
@@ -20,6 +22,14 @@ import { createUserSession, getSession } from '~/lib/session.server';
 import type { Route } from './+types/login';
 
 type Session = { accessToken: string; refreshToken: string; user: SessionUser };
+type Step = 'login' | 'otp' | 'two-step';
+type StepState = { step: Step; phone: string; challenge?: string; error: string | null };
+const TITLES: Record<Step, string> = {
+  login: 'Bonjour !',
+  otp: 'Code de vérification',
+  'two-step': 'Deuxième étape',
+};
+
 async function brandOf(slug: string) {
   try {
     return await publicApi.get<PublicBranding>(`/public/branding/${encodeURIComponent(slug)}`);
@@ -40,15 +50,28 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { demo: demoEnabled(), brand: params.slug ? await brandOf(params.slug) : null };
 }
 
-export async function action({ request }: Route.ActionArgs) {
+/** Étape à reprendre après un refus : la même, sauf si le délai de la seconde est dépassé. */
+const retryStep = (intent: string, code?: string): Step =>
+  intent === 'verify'
+    ? 'otp'
+    : intent === 'two-step' && code !== 'two_step_expired'
+      ? 'two-step'
+      : 'login';
+
+export async function action({ request }: Route.ActionArgs): Promise<StepState | Response> {
   const fd = await request.formData();
   const intent = str(fd, 'intent');
   try {
-    let session: Session | undefined;
+    let session: Session | TwoStepChallenge;
     if (intent === 'demo' && demoEnabled()) {
-      session = await publicApi.post<Session>(`/auth/demo/${str(fd, 'role')}`);
+      session = await publicApi.post<Session | TwoStepChallenge>(`/auth/demo/${str(fd, 'role')}`);
+    } else if (intent === 'two-step') {
+      session = await publicApi.post<Session>('/auth/two-step', {
+        challenge: str(fd, 'challenge'),
+        code: str(fd, 'code'),
+      });
     } else if (intent === 'verify') {
-      session = await publicApi.post<Session>('/auth/otp/verify', {
+      session = await publicApi.post<Session | TwoStepChallenge>('/auth/otp/verify', {
         phone: str(fd, 'phone'),
         code: str(fd, 'code'),
       });
@@ -56,17 +79,22 @@ export async function action({ request }: Route.ActionArgs) {
       // Sélecteur pays (indicatif) + saisie nationale → numéro international E.164.
       const phone = `+${str(fd, 'dial')}${str(fd, 'phone').replace(/\D/g, '')}`;
       const mode = str(fd, 'mode') === 'otp' ? 'otp' : 'password';
-      const res = await publicApi.post<Session | { otpRequired: true }>('/auth/login', {
-        mode,
-        phone,
-        password: str(fd, 'password'),
-      });
-      if ('otpRequired' in res) return { step: 'otp' as const, phone, error: null };
+      const res = await publicApi.post<Session | TwoStepChallenge | { otpRequired: true }>(
+        '/auth/login',
+        {
+          mode,
+          phone,
+          password: str(fd, 'password'),
+        },
+      );
+      if ('otpRequired' in res) return { step: 'otp', phone, error: null };
       session = res;
     }
+    if ('twoStepRequired' in session)
+      return { step: 'two-step', phone: '', challenge: session.challenge, error: null };
     if (!WEB_SPACE_OF[session.user.role]) {
       return {
-        step: 'login' as const,
+        step: 'login',
         phone: '',
         error: `Le profil ${ROLE_LABELS[session.user.role].toLowerCase()} utilise l’application mobile.`,
       };
@@ -76,8 +104,9 @@ export async function action({ request }: Route.ActionArgs) {
     if (e instanceof Response) throw e;
     if (e instanceof ApiError)
       return {
-        step: intent === 'verify' ? ('otp' as const) : ('login' as const),
+        step: retryStep(intent, e.code),
         phone: str(fd, 'phone'),
+        challenge: str(fd, 'challenge') || undefined,
         error: e.message,
       };
     throw e;
@@ -87,13 +116,8 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Login({ loaderData, actionData }: Route.ComponentProps) {
   const nav = useNavigation();
   const busy = nav.state !== 'idle';
-  // Serveur sans SMS : le code vient de la direction ou de l'administrateur, en main propre.
   const manualCodes = useManualCodes();
-  const MODES = ['Mot de passe', manualCodes ? 'Code' : 'Code SMS'];
-  const [mode, setMode] = useState(MODES[0]!);
-  const [dial, setDial] = useState<string>(COUNTRIES[0].dialCode);
-  const country = COUNTRIES.find((c) => c.dialCode === dial) ?? COUNTRIES[0];
-  const otp = actionData?.step === 'otp';
+  const step = actionData?.step ?? 'login';
   const { brand } = loaderData;
 
   return (
@@ -108,113 +132,29 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
           <BrandLogo school={publicLogo(brand)} className="h-14 self-start lg:hidden" />
           {brand && <p className="-mt-3 font-heading text-[21px] lg:hidden">{brand.name}</p>}
           <div>
-            <h2 className="text-[40px] leading-none font-normal">
-              {otp ? 'Code de vérification' : 'Bonjour !'}
-            </h2>
+            <h2 className="text-[40px] leading-none font-normal">{TITLES[step]}</h2>
             <p className="mt-2 text-[15px] text-neutral-700">
-              {otp
-                ? manualCodes
-                  ? 'Saisissez le code remis par votre établissement.'
-                  : 'Saisissez le code reçu par SMS.'
-                : 'Connectez-vous avec votre numéro de téléphone.'}
+              {step === 'two-step'
+                ? 'Votre compte est protégé : ouvrez votre application d’authentification.'
+                : step === 'login'
+                  ? 'Connectez-vous avec votre numéro de téléphone.'
+                  : manualCodes
+                    ? 'Saisissez le code remis par votre établissement.'
+                    : 'Saisissez le code reçu par SMS.'}
             </p>
           </div>
 
           {actionData?.error && <Notice tone="error">{actionData.error}</Notice>}
 
-          {otp ? (
-            <Form method="post" className="flex flex-col gap-4">
-              <input type="hidden" name="intent" value="verify" />
-              <input type="hidden" name="phone" value={actionData.phone} />
-              <Field
-                label="Code à 6 chiffres"
-                hint={
-                  manualCodes
-                    ? 'Pas de code ? Demandez-le à la direction.'
-                    : 'Pas de code ? Attendez une minute avant d’en redemander un.'
-                }
-              >
-                <Input
-                  name="code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  pattern="\d{6}"
-                  required
-                  className="tnum !min-h-13 text-center font-heading text-[28px] tracking-[.3em]"
-                />
-              </Field>
-              <Button type="submit" disabled={busy} className="!min-h-13 text-[19px]">
-                Valider
-              </Button>
-            </Form>
+          {step === 'two-step' ? (
+            <TwoStepForm challenge={actionData!.challenge!} busy={busy} />
+          ) : step === 'otp' ? (
+            <OtpForm phone={actionData!.phone} busy={busy} />
           ) : (
-            <Form method="post" className="flex flex-col gap-4">
-              <Field label="Numéro de téléphone">
-                <div className="flex gap-2">
-                  <select
-                    name="dial"
-                    aria-label="Pays"
-                    value={dial}
-                    onChange={(e) => setDial(e.target.value)}
-                    className="tnum min-h-12 rounded-md border border-divider bg-transparent px-2.5 text-[15px]"
-                  >
-                    {COUNTRIES.map((c) => (
-                      <option key={c.code} value={c.dialCode}>
-                        {c.flag} +{c.dialCode}
-                      </option>
-                    ))}
-                  </select>
-                  <Input
-                    name="phone"
-                    inputMode="tel"
-                    autoComplete="username"
-                    placeholder={country.example}
-                    required
-                    className="tnum !min-h-12 flex-1 text-[16px]"
-                  />
-                </div>
-              </Field>
-              <Chips name="mode-ui" options={MODES} value={mode} onChange={setMode} />
-              <input type="hidden" name="mode" value={mode === MODES[1] ? 'otp' : 'password'} />
-              {mode === MODES[0] ? (
-                <Field label="Mot de passe">
-                  <Input
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    className="!min-h-12"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMode(MODES[1]!)}
-                    className="mt-1 w-fit text-[13px] text-accent-700 underline underline-offset-4 hover:text-accent-800"
-                  >
-                    {manualCodes
-                      ? 'Mot de passe oublié ou premier accès ? Utiliser un code'
-                      : 'Mot de passe oublié ou premier accès ? Recevoir un code par SMS'}
-                  </button>
-                </Field>
-              ) : (
-                <p className="text-[14px] text-neutral-700">
-                  {manualCodes
-                    ? 'Saisissez ensuite le code à 6 chiffres remis par votre établissement.'
-                    : 'Nous vous envoyons un code à 6 chiffres par SMS. Pas besoin de mot de passe.'}
-                </p>
-              )}
-              <Button
-                type="submit"
-                disabled={busy}
-                icon="arrow-right"
-                className="!min-h-13 text-[19px]"
-              >
-                {mode === MODES[0] ? 'Connexion' : manualCodes ? 'Continuer' : 'Recevoir le code'}
-              </Button>
-            </Form>
+            <PhoneForm busy={busy} />
           )}
 
-          {loaderData.demo && !otp && <DemoProfiles busy={busy} />}
+          {loaderData.demo && step === 'login' && <DemoProfiles busy={busy} />}
         </div>
       </main>
     </div>

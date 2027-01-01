@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Form } from 'react-router';
-import { ALL_REGIONS, COUNTRIES, countryByCode, type CountryCode } from '@sge/shared';
+import {
+  ALL_REGIONS,
+  COUNTRIES,
+  countryByCode,
+  type CountryCode,
+  type TwoStepAccount,
+} from '@sge/shared';
 import { Cell, DataGrid, PageHeader } from '~/components/blocks';
+import { ProtectedAccounts } from '~/components/two-step/ProtectedAccounts';
 import { ActionNotice, Button, Chips, Field, Input, Section } from '~/components/ui';
 import { run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
@@ -13,12 +20,14 @@ type Org = { id: string; name: string; type: string; country: string };
 
 export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'admin');
-  const [users, orgs] = await Promise.all([
+  const [users, orgs, protectedAccounts] = await Promise.all([
     api.get<U[]>('/admin/users'),
     api.get<Org[]>('/admin/organizations'),
+    api.get<TwoStepAccount[]>('/two-step-accounts'),
   ]);
   return {
     users,
+    protectedAccounts,
     schools: orgs.filter((o) => o.type === 'École'),
     networks: orgs.filter((o) => o.type !== 'École'),
   };
@@ -27,6 +36,11 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const api = await spaceApi(request, 'admin');
   const fd = await request.formData();
+  if (str(fd, 'intent') === 'two-step-reset')
+    return run(
+      () => api.post(`/two-step-accounts/${encodeURIComponent(str(fd, 'id'))}/reset`),
+      'Deuxième étape retirée.',
+    );
   const role = str(fd, 'role') === 'Agent' ? 'agent' : 'partenaire';
   return run(
     () =>
@@ -149,13 +163,16 @@ export default function AdminUsers({ loaderData: d, actionData }: Route.Componen
             </Button>
           </Form>
         </Section>
-        <DataGrid
-          title="Utilisateurs"
-          note={`${d.users.length} comptes`}
-          columns="1.8fr .9fr 1.5fr 1fr"
-          head={['Nom', 'Profil', 'Périmètre', 'Statut']}
-          rows={d.users.map((u) => [u.name, u.role, u.scope, <Cell key="s">{u.status}</Cell>])}
-        />
+        <div className="flex min-w-0 flex-col gap-5">
+          <DataGrid
+            title="Utilisateurs"
+            note={`${d.users.length} comptes`}
+            columns="1.8fr .9fr 1.5fr 1fr"
+            head={['Nom', 'Profil', 'Périmètre', 'Statut']}
+            rows={d.users.map((u) => [u.name, u.role, u.scope, <Cell key="s">{u.status}</Cell>])}
+          />
+          <ProtectedAccounts accounts={d.protectedAccounts} />
+        </div>
       </div>
     </>
   );
