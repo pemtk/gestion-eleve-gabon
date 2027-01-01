@@ -18,7 +18,7 @@ import {
   type SessionStatus,
 } from '@sge/shared';
 import type { Executor } from '../accounts/accounts.service.js';
-import { getSetting } from '../db/settings.js';
+import { getLeaveRules } from '../db/settings.js';
 import {
   staff,
   staffAttendance,
@@ -104,7 +104,7 @@ export async function monthAbsences(
   from: string,
   to: string,
 ) {
-  const { workingDays } = await getSetting(tx, schoolId, 'leave');
+  const { workingDays, holidays } = await getLeaveRules(tx, schoolId);
   const leaves = await tx
     .select()
     .from(staffLeaves)
@@ -138,6 +138,7 @@ export async function monthAbsences(
       leave.startDate > from ? leave.startDate : from,
       leave.endDate < to ? leave.endDate : to,
       workingDays,
+      holidays,
     );
   for (const { staffId, date } of absent) {
     const onLeave = leaves.some(

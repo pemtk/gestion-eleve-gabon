@@ -19,6 +19,7 @@ export * from './staff-import.js';
 export * from './staff-import-check.js';
 export * from './attendance.js';
 export * from './teaching-hours.js';
+export * from './holidays.js';
 export * from './leave.js';
 export * from './payroll-calc.js';
 export * from './payroll.js';

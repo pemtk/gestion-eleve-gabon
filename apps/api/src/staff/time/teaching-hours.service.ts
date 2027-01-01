@@ -16,6 +16,7 @@ import {
   or,
 } from 'drizzle-orm';
 import {
+  holidayOn,
   monthBounds,
   occurrencesOf,
   payableTeacher,
@@ -29,6 +30,7 @@ import {
 } from '@sge/shared';
 import type { AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
+import { getSetting } from '../../db/settings.js';
 import {
   classes,
   teachers,
@@ -190,7 +192,7 @@ export class TeachingHoursService {
     month: string,
   ): Promise<TeachingSession[]> {
     const { from, to } = monthBounds(month);
-    const [entries, cancelled, recorded, people] = await Promise.all([
+    const [entries, cancelled, recorded, people, holidays] = await Promise.all([
       this.db
         .select({ entry: timetableEntries, className: classes.name })
         .from(timetableEntries)
@@ -215,6 +217,7 @@ export class TeachingHoursService {
         .select({ id: teachers.id, name: teachers.name })
         .from(teachers)
         .where(eq(teachers.schoolId, schoolId)),
+      getSetting(this.db, schoolId, 'holidays'),
     ]);
     const names = new Map(people.map((person) => [person.id, person.name]));
     const nameOf = (id: string) => names.get(id) ?? '';
@@ -222,21 +225,25 @@ export class TeachingHoursService {
     const planned = entries.flatMap(({ entry, className }) => {
       const { teacherId } = entry;
       if (!teacherId) return [];
-      return occurrencesOf(entry, from, to)
-        .map((date) => ({ entryId: entry.id, date }))
-        .filter((occurrence) => !known.has(keyOf(occurrence)))
-        .map((occurrence) => ({
-          ...occurrence,
-          startTime: entry.startTime,
-          endTime: entry.endTime,
-          className,
-          subject: entry.subject,
-          teacherId,
-          status: null,
-          substituteId: null,
-          heldOn: null,
-          validatedAt: null,
-        }));
+      return (
+        occurrencesOf(entry, from, to)
+          // Un cours de chaque semaine n'est pas attendu un jour férié ; un cours placé à cette date, si.
+          .filter((date) => entry.date || !holidayOn(date, holidays))
+          .map((date) => ({ entryId: entry.id, date }))
+          .filter((occurrence) => !known.has(keyOf(occurrence)))
+          .map((occurrence) => ({
+            ...occurrence,
+            startTime: entry.startTime,
+            endTime: entry.endTime,
+            className,
+            subject: entry.subject,
+            teacherId,
+            status: null,
+            substituteId: null,
+            heldOn: null,
+            validatedAt: null,
+          }))
+      );
     });
     return [...recorded, ...planned]
       .map((session) => ({

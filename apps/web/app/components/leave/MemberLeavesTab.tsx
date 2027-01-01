@@ -1,4 +1,4 @@
-import { daysLabel, type LeaveSettings, type MemberLeaves } from '@sge/shared';
+import { daysLabel, type LeaveRules, type MemberLeaves } from '@sge/shared';
 import { EmptyState } from '~/components/blocks';
 import { Section } from '~/components/ui';
 import { dayLabel } from '~/lib/date';
@@ -15,7 +15,7 @@ export function MemberLeavesTab({
   canCredit,
 }: {
   data: MemberLeaves;
-  settings: LeaveSettings;
+  settings: LeaveRules;
   editable: boolean;
   canCredit: boolean;
 }) {

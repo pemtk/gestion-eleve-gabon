@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { LeaveSettings, MemberLeaves } from './leave.js';
+import type { LeaveRules, MemberLeaves } from './leave.js';
 import type { LoanDetail } from './loans.js';
 import type { StaffAttendanceStatus } from './attendance.js';
 import type { PayslipRow } from './payroll.js';
@@ -69,7 +69,7 @@ export interface MyStaffFile
   change: StaffChangeRequest | null;
 }
 export interface MyLeaves extends MemberLeaves {
-  settings: LeaveSettings;
+  settings: LeaveRules;
 }
 export interface MyAttendanceDay {
   date: string;

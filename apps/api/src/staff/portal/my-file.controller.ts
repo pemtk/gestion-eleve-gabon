@@ -21,7 +21,7 @@ import type { z } from 'zod';
 import { AuditService } from '../../audit/audit.service.js';
 import { CurrentUser, Roles, type AuthUser } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { getSetting } from '../../db/settings.js';
+import { getLeaveRules } from '../../db/settings.js';
 import { PayrollQueryService } from '../../payroll/payroll-query.service.js';
 import { BrandingService } from '../../branding/branding.service.js';
 import { payslipsPdf } from '../../payroll/pdf/payslips-pdf.js';
@@ -75,7 +75,7 @@ export class MyFileController {
     const member = await this.mine.find(user);
     const [leaves, settings] = await Promise.all([
       this.leaveQuery.ofMember(ownScope(member), member.id),
-      getSetting(this.db, member.schoolId, 'leave'),
+      getLeaveRules(this.db, member.schoolId),
     ]);
     return { ...leaves, settings };
   }

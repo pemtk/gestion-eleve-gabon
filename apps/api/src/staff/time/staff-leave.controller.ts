@@ -24,7 +24,7 @@ import {
   type AuthUser,
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
-import { getSetting, setSetting } from '../../db/settings.js';
+import { getLeaveRules, setSetting } from '../../db/settings.js';
 import { Allow } from '../../school/access/school-access.js';
 import { SchoolPolicy } from '../../school/school.policy.js';
 import { staffScope, type StaffScope } from '../staff-access.service.js';
@@ -81,7 +81,7 @@ export class StaffLeaveController {
   @Allow('leave.request')
   @Get('leave-settings')
   settings(@CurrentUser() user: AuthUser) {
-    return getSetting(this.db, schoolOf(user), 'leave');
+    return getLeaveRules(this.db, schoolOf(user));
   }
 
   @Allow('staff.settings')
