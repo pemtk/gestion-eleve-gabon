@@ -15,7 +15,7 @@ export function TaskTable({ tasks }: { tasks: TeacherTaskRow[] }) {
     );
   return (
     <Section className="overflow-x-auto !p-0">
-      <table className="w-full min-w-[600px] text-[14px]">
+      <table className="data-table w-full sm:min-w-[600px] text-[14px]">
         <thead>
           <tr className="border-b border-divider text-left text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             <th className="px-5 py-2.5 font-normal">Tâche</th>
@@ -29,10 +29,14 @@ export function TaskTable({ tasks }: { tasks: TeacherTaskRow[] }) {
           {tasks.map((task) => (
             <tr key={task.id} className="border-b border-divider last:border-0">
               <td className="px-5 py-3">{task.title}</td>
-              <td className="px-3 py-3 text-neutral-700">{task.className}</td>
-              <td className="px-3 py-3 text-neutral-700">{task.due}</td>
-              <td className="px-3 py-3">
-                <div className="flex flex-col gap-1">
+              <td data-label="Classe" className="px-5 py-3 text-neutral-700 sm:px-3">
+                {task.className}
+              </td>
+              <td data-label="Échéance" className="px-5 py-3 text-neutral-700 sm:px-3">
+                {task.due}
+              </td>
+              <td data-label="Terminée par" className="px-5 py-3 sm:px-3">
+                <div className="flex w-40 flex-col gap-1 sm:w-auto">
                   <ProgressBar
                     value={task.total ? (task.done / task.total) * 100 : 0}
                     label={`Avancement de « ${task.title} »`}

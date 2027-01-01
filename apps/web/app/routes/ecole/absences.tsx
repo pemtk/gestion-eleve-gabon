@@ -91,8 +91,8 @@ export default function Absences({ loaderData: d }: Route.ComponentProps) {
         </span>
       </div>
       <Section className="overflow-x-auto !p-0">
-        <div className="min-w-[640px]">
-          <div className="grid grid-cols-[1.4fr_.9fr_.8fr_1fr_1.4fr_.5fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+        <div className="sm:min-w-[640px]">
+          <div className="data-head [--cols:1.4fr_.9fr_.8fr_1fr_1.4fr_.5fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             {['Élève', 'Classe', 'Date', 'Statut', 'Justification', ''].map((h, i) => (
               <div key={i} className="px-2 py-2.5">
                 {h}
@@ -117,15 +117,19 @@ function Row({ r }: { r: AbsenceRow }) {
   const f = useFetcher<{ ok: boolean; error?: string }>();
   const [edit, setEdit] = useState(false);
   const cols =
-    'grid grid-cols-[1.4fr_.9fr_.8fr_1fr_1.4fr_.5fr] items-center border-b border-divider px-2 py-2 text-[13.5px]';
+    'data-row [--cols:1.4fr_.9fr_.8fr_1fr_1.4fr_.5fr] items-center border-b border-divider px-2 py-2 text-[13.5px]';
   if (edit) {
     return (
       <f.Form method="post" onSubmit={() => setEdit(false)} className={cols}>
         <input type="hidden" name="id" value={r.id} />
         <div className="px-2">{r.student}</div>
-        <div className="px-2">{r.className}</div>
-        <div className="px-2">{r.dateLabel}</div>
-        <div className="px-1">
+        <div data-label="Classe" className="px-2">
+          {r.className}
+        </div>
+        <div data-label="Date" className="px-2">
+          {r.dateLabel}
+        </div>
+        <div data-label="Statut" className="px-2 sm:px-1">
           <Select
             name="status"
             defaultValue={r.status}
@@ -139,7 +143,7 @@ function Row({ r }: { r: AbsenceRow }) {
             ))}
           </Select>
         </div>
-        <div className="px-1">
+        <div data-label="Justification" className="px-2 sm:px-1">
           <Select
             name="justification"
             defaultValue={r.justification ?? ''}
@@ -163,12 +167,19 @@ function Row({ r }: { r: AbsenceRow }) {
   return (
     <div className={cols}>
       <div className="px-2">{r.student}</div>
-      <div className="px-2">{r.className}</div>
-      <div className="px-2">{r.dateLabel}</div>
-      <div className="px-2">
+      <div data-label="Classe" className="px-2">
+        {r.className}
+      </div>
+      <div data-label="Date" className="px-2">
+        {r.dateLabel}
+      </div>
+      <div data-label="Statut" className="px-2">
         <Tag tone={r.status === 'A' ? 'warn' : 'n'}>{LABEL[r.status]}</Tag>
       </div>
-      <div className={r.justification ? 'px-2' : 'px-2 italic text-accent-800'}>
+      <div
+        data-label="Justification"
+        className={r.justification ? 'px-2' : 'px-2 italic text-accent-800'}
+      >
         {r.justification ?? 'Non justifié'}
       </div>
       <div className="px-1">

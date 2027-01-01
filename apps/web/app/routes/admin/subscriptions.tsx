@@ -65,8 +65,8 @@ export default function Subscriptions({ loaderData: d, actionData }: Route.Compo
         </Notice>
       ))}
       <Section className="overflow-x-auto !p-0">
-        <div className="min-w-[720px]">
-          <div className="grid grid-cols-[1.8fr_.8fr_1.1fr_.9fr_.9fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+        <div className="sm:min-w-[720px]">
+          <div className="data-head [--cols:1.8fr_.8fr_1.1fr_.9fr_.9fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             {['Organisation', 'Type', 'Formule', 'Période', 'Statut', ''].map((h, i) => (
               <div key={i} className="px-2 py-2.5">
                 {h}
@@ -87,14 +87,16 @@ function SubRow({ r }: { r: Row }) {
   return (
     <f.Form
       method="post"
-      className="grid grid-cols-[1.8fr_.8fr_1.1fr_.9fr_.9fr_1fr] items-center border-b border-divider px-2 py-2 text-[13.5px]"
+      className="data-row [--cols:1.8fr_.8fr_1.1fr_.9fr_.9fr_1fr] items-center border-b border-divider px-2 py-2 text-[13.5px]"
     >
       <input type="hidden" name="id" value={r.id} />
       <input type="hidden" name="period" value={r.period} />
       <input type="hidden" name="wasActive" value={String(r.active)} />
       <div className="px-2">{r.name}</div>
-      <div className="px-2">{r.type}</div>
-      <div className="px-1">
+      <div data-label="Type" className="px-2">
+        {r.type}
+      </div>
+      <div data-label="Formule" className="px-2 sm:px-1">
         <Select
           name="plan"
           defaultValue={r.plan}
@@ -107,8 +109,10 @@ function SubRow({ r }: { r: Row }) {
           ))}
         </Select>
       </div>
-      <div className="px-2 capitalize">{r.period}</div>
-      <div className="px-2">
+      <div data-label="Période" className="px-2 capitalize">
+        {r.period}
+      </div>
+      <div data-label="Statut" className="px-2">
         <Cell>{r.active ? 'Actif' : 'Suspendu'}</Cell>
       </div>
       <div className="px-1">

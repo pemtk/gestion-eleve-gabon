@@ -30,8 +30,8 @@ export function TeachersTab({ d }: { d: UsersData }) {
         )}
       </Section>
       <Section className="overflow-x-auto !p-0">
-        <div className="min-w-[640px]">
-          <div className="grid grid-cols-[1.2fr_1fr_1.8fr_1fr_.7fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+        <div className="sm:min-w-[640px]">
+          <div className="data-head [--cols:1.2fr_1fr_1.8fr_1fr_.7fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             {['Enseignant', 'Téléphone', 'Affectations', 'Statut', ''].map((h, i) => (
               <div key={i} className="px-2 py-2.5">
                 {h}
@@ -41,11 +41,14 @@ export function TeachersTab({ d }: { d: UsersData }) {
           {d.teachers.map((t) => (
             <div
               key={t.id}
-              className="grid grid-cols-[1.2fr_1fr_1.8fr_1fr_.7fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px]"
+              className="data-row [--cols:1.2fr_1fr_1.8fr_1fr_.7fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px]"
             >
               <div className="px-2">{t.name}</div>
-              <div className="tnum px-2">{t.phone}</div>
+              <div data-label="Téléphone" className="tnum px-2">
+                {t.phone}
+              </div>
               <div
+                data-label="Affectations"
                 className={cx(
                   'px-2',
                   t.assignments ? 'text-neutral-700' : 'italic text-accent-800',
@@ -53,7 +56,7 @@ export function TeachersTab({ d }: { d: UsersData }) {
               >
                 {t.assignments || 'aucune affectation'}
               </div>
-              <div className="px-2">
+              <div data-label="Statut" className="px-2">
                 <Tag tone={toneOf(t.status)}>{t.status}</Tag>
               </div>
               <div className="px-2">

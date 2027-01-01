@@ -45,7 +45,7 @@ export function GradeSheet({ students, trimester, onTrimester }: Props) {
       <Section
         title="Notes sur 20"
         note="Laissez vide un élève absent à l’évaluation"
-        className="!p-0"
+        className="!px-0 !pb-0"
       >
         <ul>
           {students.map((student) => (

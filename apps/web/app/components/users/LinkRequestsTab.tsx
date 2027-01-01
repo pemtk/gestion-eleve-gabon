@@ -23,7 +23,7 @@ export function LinkRequestsTab({ d }: { d: UsersData }) {
                 .join('')}
               size={38}
             />
-            <div className="min-w-0 flex-1 text-[14px]">
+            <div className="min-w-[65%] flex-1 text-[14px] sm:min-w-0">
               <div>
                 <span className="font-semibold">{r.parent}</span> · {r.relation} de{' '}
                 <span className="font-semibold">{r.child}</span>

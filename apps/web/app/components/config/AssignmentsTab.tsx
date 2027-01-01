@@ -16,8 +16,8 @@ export function AssignmentsTab({ year, classes, teachers, assignments }: Props) 
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <Section className="overflow-x-auto !p-0">
-        <div className="min-w-[520px]">
-          <div className="grid grid-cols-[1.3fr_1fr_1.2fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+        <div className="sm:min-w-[520px]">
+          <div className="data-head [--cols:1.3fr_1fr_1.2fr_1fr] border-b border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             {['Enseignant', 'Classe', 'Matière', 'Rôle'].map((h) => (
               <div key={h} className="px-2 py-2.5">
                 {h}
@@ -27,12 +27,16 @@ export function AssignmentsTab({ year, classes, teachers, assignments }: Props) 
           {assignments.map((a) => (
             <div
               key={a.id}
-              className="grid grid-cols-[1.3fr_1fr_1.2fr_1fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px]"
+              className="data-row [--cols:1.3fr_1fr_1.2fr_1fr] items-center border-b border-divider px-2 py-2.5 text-[13.5px]"
             >
               <div className="px-2">{a.teacher}</div>
-              <div className="px-2">{a.className}</div>
-              <div className="px-2">{a.subject}</div>
-              <div className="px-2">
+              <div data-label="Classe" className="px-2">
+                {a.className}
+              </div>
+              <div data-label="Matière" className="px-2">
+                {a.subject}
+              </div>
+              <div data-label="Rôle" className="px-2">
                 {a.principal ? (
                   <Tag tone="hi">Professeur principal</Tag>
                 ) : (

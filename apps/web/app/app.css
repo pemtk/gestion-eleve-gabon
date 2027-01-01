@@ -57,3 +57,70 @@
     font-variant-numeric: lining-nums tabular-nums;
   }
 }
+
+/* Tableaux : des colonnes à partir de la tablette, une fiche par ligne sur téléphone (libellé à gauche, valeur à droite).
+   `data-row` : ligne en grille, colonnes dans `--cols`. `data-table` : vrai tableau HTML. Le libellé vient de `data-label`. */
+@layer components {
+  .data-head,
+  .data-row {
+    display: grid;
+    grid-template-columns: var(--cols);
+  }
+  @media (width < 40rem) {
+    .data-head,
+    .data-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .data-table,
+    .data-table tbody,
+    .data-table tfoot,
+    .data-table tr,
+    .data-row {
+      display: block;
+    }
+    .data-row,
+    .data-table tr {
+      padding-block: 0.625rem;
+    }
+    .data-row > *,
+    .data-table td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-width: 0;
+      padding-block: 0.25rem !important;
+      text-align: right;
+      white-space: normal;
+    }
+    .data-row > :not([data-label]),
+    .data-table td:not([data-label]) {
+      text-align: left;
+    }
+    .data-row > :first-child,
+    .data-table td:first-child {
+      font-weight: 600;
+    }
+    .data-row > :empty,
+    .data-row > input[type='hidden'],
+    .data-table td:empty {
+      display: none;
+    }
+    .data-row > [data-label]::before,
+    .data-table td[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-style: normal;
+      letter-spacing: normal;
+      font-weight: 400;
+      text-align: left;
+      color: var(--color-neutral-700);
+    }
+  }
+}

@@ -58,12 +58,12 @@ export default function Messages({ loaderData: d, actionData }: Route.ComponentP
     <>
       <PageHeader kicker="Communication" title="Messages" />
       {actionData && !actionData.ok && <Notice tone="error">{actionData.error}</Notice>}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <div className="flex flex-col gap-5">
           <Section title="Nouvelle conversation">
             <Form method="post" className="flex gap-2">
               <input type="hidden" name="intent" value="start" />
-              <Select name="contact" required aria-label="Destinataire" className="flex-1">
+              <Select name="contact" required aria-label="Destinataire" className="min-w-0 flex-1">
                 <option value="">Choisir une personne…</option>
                 {d.contacts.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -123,7 +123,10 @@ export default function Messages({ loaderData: d, actionData }: Route.ComponentP
             )}
           </Section>
         </div>
-        <Section title={d.selected ? `${d.selected.name} · ${d.selected.kind}` : 'Conversation'}>
+        <Section
+          className={d.selected ? 'order-first xl:order-none' : undefined}
+          title={d.selected ? `${d.selected.name} · ${d.selected.kind}` : 'Conversation'}
+        >
           {!d.selected && (
             <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center">
               <span className="grid h-14 w-14 place-items-center rounded-full border-[1.5px] border-accent-400 text-accent-700">

@@ -85,12 +85,12 @@ export default function Results({ loaderData: d }: Route.ComponentProps) {
         title={`${d.subject} · ${d.className}`}
         period={d.term}
       />
-      <label className="flex items-center gap-2 text-[13px] text-neutral-700">
+      <label className="flex flex-wrap items-center gap-2 text-[13px] text-neutral-700">
         Évaluation
         <Select
           value={d.evaluationId}
           onChange={(e) => setParams({ evaluation: e.target.value })}
-          className="!w-auto"
+          className="max-w-full sm:!w-auto"
         >
           {d.evaluations.map((e) => (
             <option key={e.id} value={e.id}>
@@ -113,8 +113,8 @@ export default function Results({ loaderData: d }: Route.ComponentProps) {
         }
         className="overflow-x-auto"
       >
-        <div className="min-w-[520px]">
-          <div className="grid grid-cols-[1.6fr_.8fr_.8fr_1.2fr_.7fr] border-b border-divider text-[11px] tracking-[.08em] text-neutral-700 uppercase">
+        <div className="sm:min-w-[520px]">
+          <div className="data-head [--cols:1.6fr_.8fr_.8fr_1.2fr_.7fr] border-b border-divider text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             {['Élève', 'Note', 'Coef.', 'État', ''].map((h, i) => (
               <div key={i} className="px-2 py-2.5">
                 {h}
@@ -124,21 +124,23 @@ export default function Results({ loaderData: d }: Route.ComponentProps) {
           {d.rows.map((r) => (
             <div
               key={r.id ?? r.student}
-              className="grid grid-cols-[1.6fr_.8fr_.8fr_1.2fr_.7fr] items-center border-b border-divider text-[13.5px]"
+              className="data-row [--cols:1.6fr_.8fr_.8fr_1.2fr_.7fr] items-center border-b border-divider text-[13.5px]"
             >
               <div className="px-2 py-2.5">{r.student}</div>
-              <div className="tnum px-2 font-heading text-[20px]">
+              <div data-label="Note" className="tnum px-2 font-heading text-[20px]">
                 {r.value === null ? (
                   '–'
                 ) : (
-                  <>
+                  <span>
                     {formatGrade(r.value)}
                     <span className="text-[13px] text-neutral-600">/20</span>
-                  </>
+                  </span>
                 )}
               </div>
-              <div className="tnum px-2">{r.coefficient}</div>
-              <div className="px-2">
+              <div data-label="Coefficient" className="tnum px-2">
+                {r.coefficient}
+              </div>
+              <div data-label="État" className="px-2">
                 {r.value === null ? (
                   <Tag>Non saisie</Tag>
                 ) : r.history.length ? (
