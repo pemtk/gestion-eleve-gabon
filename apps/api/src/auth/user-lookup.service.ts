@@ -1,5 +1,5 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { normalizePhone, type SessionUser } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import { users } from '../db/schema.js';
@@ -10,11 +10,14 @@ import { toSessionUser } from './auth.shared.js';
 export class UserLookupService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
+  /** Compte ouvert pour ce numéro : un compte désactivé ou fermé ne se connecte plus. */
   async findByPhone(phone: string) {
     const [row] = await this.db
       .select()
       .from(users)
-      .where(eq(users.phone, normalizePhone(phone)));
+      .where(
+        and(eq(users.phone, normalizePhone(phone)), isNull(users.disabledAt)),
+      );
     return row;
   }
 

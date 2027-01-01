@@ -61,7 +61,7 @@ export const cases = pgTable(
       .notNull()
       .default([]),
     log: jsonb('log')
-      .$type<{ at: string; event: string }[]>()
+      .$type<{ at: string; event: string; by?: string }[]>()
       .notNull()
       .default([]),
   },

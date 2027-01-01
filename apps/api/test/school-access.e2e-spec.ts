@@ -114,6 +114,19 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
     );
   });
 
+  it('les dossiers de vie scolaire demandent leur propre droit', async () => {
+    const hr = await join('Responsable RH', ['staff.read']);
+    await call('get', '/school/referent', hr.token).expect(403);
+    const counsellor = await join('Référent vie scolaire', ['cases.manage']);
+    const { body } = await call(
+      'get',
+      '/school/referent',
+      counsellor.token,
+    ).expect(200);
+    expect(body.candidates.length).toBeGreaterThan(1);
+    await call('get', '/school/students', counsellor.token).expect(403);
+  });
+
   it('une route sans droit déclaré est refusée à tout accès limité, même avec tous les droits', async () => {
     const { token } = await join(
       'Responsable RH',
@@ -122,15 +135,14 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
     for (const [method, path] of [
       ['get', '/dashboard/ecole'],
       ['get', '/dashboard/ecole/network'],
-      ['get', '/school/referent'],
-      ['get', '/school/cases/x'],
+      ['put', '/school/referent'],
       ['get', '/school/audit-log'],
       ['get', '/school/pilot-metrics'],
       ['get', '/school/visit-reports'],
       ['get', '/school/accesses'],
       ['post', '/school/accesses'],
-      ['put', '/school/year'],
-      ['post', '/school/year/activate'],
+      ['put', '/school/years'],
+      ['post', '/school/years/x/activate'],
       ['put', '/school/photo-settings'],
       ['post', '/school/subscription/request'],
     ] as [Method, string][])

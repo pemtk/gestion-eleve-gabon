@@ -1,5 +1,5 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { DEMO_USERS, type LoginInput, type Role } from '@sge/shared';
 import { LIMITS, type Limit } from '../common/rate-limiter.js';
 import { DB, type Db } from '../db/db.module.js';
@@ -45,7 +45,7 @@ export class AuthService {
       this.otp.assertAvailable(input.phone);
       await this.throttle.smsQuota(input.phone, ip);
       if (!(await this.users.findByPhone(input.phone)))
-        throw new UnauthorizedException('Aucun compte avec ce numéro.');
+        throw new UnauthorizedException('Aucun compte actif avec ce numéro.');
       return {
         otpRequired: true as const,
         ...(await this.otp.requestOtp(input.phone)),
@@ -86,10 +86,10 @@ export class AuthService {
     const [record] = await this.db
       .update(users)
       .set({ activated: true })
-      .where(eq(users.phone, phone))
+      .where(and(eq(users.phone, phone), isNull(users.disabledAt)))
       .returning();
     if (!record)
-      throw new UnauthorizedException('Aucun compte avec ce numéro.');
+      throw new UnauthorizedException('Aucun compte actif avec ce numéro.');
     await markRecordsActivated(this.db, record.id);
     return this.sessions.session(toSessionUser(record));
   }

@@ -93,10 +93,20 @@ export class AccountsService {
     return (org?.country ?? 'GA') as CountryCode;
   }
 
-  async create(a: NewAccount, ex: Executor = this.db) {
-    const phone = normalizePhone(a.phone, await this.countryOf(a.schoolId, ex));
+  /** Numéro au format international : un numéro national prend l'indicatif du pays de l'école. */
+  async internationalPhone(
+    input: string,
+    schoolId: string | null | undefined,
+    ex: Executor = this.db,
+  ): Promise<string> {
+    const phone = normalizePhone(input, await this.countryOf(schoolId, ex));
     if (!/^\+[1-9]\d{6,14}$/.test(phone))
       throw new BadRequestException('Numéro de téléphone invalide.');
+    return phone;
+  }
+
+  async create(a: NewAccount, ex: Executor = this.db) {
+    const phone = await this.internationalPhone(a.phone, a.schoolId, ex);
     if (await this.phoneTaken(phone, ex))
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
     await this.seats.assertFree(a.role, ex);

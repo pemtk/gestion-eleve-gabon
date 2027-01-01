@@ -183,6 +183,13 @@
       "when": 1798721687668,
       "tag": "0025_careful_riptide",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798793319349,
+      "tag": "0026_school_life",
+      "breakpoints": true
     }
   ]
 }

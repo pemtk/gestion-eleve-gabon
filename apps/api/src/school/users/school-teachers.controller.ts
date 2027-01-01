@@ -5,10 +5,15 @@ import {
   Inject,
   NotFoundException,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
-import { inviteSchema } from '@sge/shared';
+import { and, eq, isNull } from 'drizzle-orm';
+import {
+  inviteSchema,
+  teacherDepartureSchema,
+  teacherUpdateSchema,
+} from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -25,6 +30,7 @@ import {
 } from '../../accounts/accounts.service.js';
 import { assignments, classes, teachers, users } from '../../db/schema.js';
 import { SchoolPolicy } from '../school.policy.js';
+import { TeacherMovesService } from './teacher-moves.service.js';
 import { Allow } from '../access/school-access.js';
 
 const invitationStatus = (smsSent: boolean) =>
@@ -40,6 +46,7 @@ export class SchoolTeachersController {
     @Inject(DB) private readonly db: Db,
     private readonly policy: SchoolPolicy,
     private readonly accounts: AccountsService,
+    private readonly moves: TeacherMovesService,
   ) {}
 
   /** Enseignants de l'école ; la colonne « Affectations » est calculée (« Maths · 3ème B, 4ème A »). */
@@ -51,7 +58,7 @@ export class SchoolTeachersController {
       this.db
         .select()
         .from(teachers)
-        .where(eq(teachers.schoolId, sid))
+        .where(and(eq(teachers.schoolId, sid), isNull(teachers.leftOn)))
         .orderBy(teachers.id),
       this.db
         .select({ a: assignments, className: classes.name })
@@ -118,6 +125,32 @@ export class SchoolTeachersController {
       assignments: '',
       smsSent,
     };
+  }
+
+  @Patch('teachers/:id')
+  async update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body({ schema: teacherUpdateSchema })
+    body: z.infer<typeof teacherUpdateSchema>,
+  ) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    await this.moves.update(sid, id, body);
+    return { id };
+  }
+
+  @Post('teachers/:id/leave')
+  async leave(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body({ schema: teacherDepartureSchema })
+    body: z.infer<typeof teacherDepartureSchema>,
+  ) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    await this.moves.leave(sid, id, body);
+    return { left: true };
   }
 
   @Post('teachers/:id/resend')

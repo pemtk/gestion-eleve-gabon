@@ -65,7 +65,7 @@ export class AuthSessionService {
       .select()
       .from(users)
       .where(eq(users.id, rotated.userId));
-    if (!record || !record.activated) {
+    if (!record || !record.activated || record.disabledAt) {
       await this.refresh.revoke(rotated.token);
       throw new UnauthorizedException('Session expirée, reconnectez-vous.');
     }

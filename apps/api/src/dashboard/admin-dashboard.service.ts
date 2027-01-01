@@ -9,12 +9,8 @@ import {
 } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import { WEEK } from './measures.js';
-import {
-  incidents,
-  organizations,
-  orgSubscriptions,
-  users,
-} from '../db/schema.js';
+import { incidents, orgSubscriptions, users } from '../db/schema.js';
+import { organizationsWithStatus } from '../db/subscription.js';
 import { IndicatorsService, totals } from '../indicators/indicators.service.js';
 import { DashboardBody } from './dashboard.shared.js';
 
@@ -28,14 +24,13 @@ export class AdminDashboardService {
 
   /** §10 — vue globale de la plateforme. */
   async admin(): Promise<{ body: DashboardBody }> {
-    const orgs = await this.db
-      .select()
-      .from(organizations)
-      .orderBy(organizations.id);
+    const orgs = await organizationsWithStatus(this.db);
     const subs = await this.db.select().from(orgSubscriptions);
     const schools = orgs.filter((o) => o.type === 'École');
     const trials = schools.filter((o) => o.status.startsWith('Essai'));
-    const live = schools.filter((o) => o.status !== 'Suspendu');
+    const live = schools.filter(
+      (o) => o.status !== 'Suspendu' && o.status !== 'Essai terminé',
+    );
     const [{ total, activated }] = (await this.db
       .select({
         total: sql<number>`count(*)::int`,

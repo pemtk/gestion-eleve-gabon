@@ -2,22 +2,22 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   Get,
   Inject,
   NotFoundException,
+  Param,
   Post,
   Put,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
-import { classInputSchema, pct, schoolYearSchema } from '@sge/shared';
+import { and, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { isForeignKeyViolation, isUniqueViolation } from '../db/errors.js';
-import { assignments, classes, schoolYears, teachers } from '../db/schema.js';
+import { assignments, classes, teachers } from '../db/schema.js';
 import { getSetting, setSetting } from '../db/settings.js';
-import { IndicatorsService } from '../indicators/indicators.service.js';
 import { SchoolPolicy } from './school.policy.js';
 import { Allow } from './access/school-access.js';
 
@@ -31,13 +31,13 @@ const assignmentSchema = z.object({
   principal: z.boolean().default(false),
 });
 
+/** Réglages de l'école : photos de preuve et affectations des enseignants. */
 @Roles('etablissement')
 @Controller('school')
 export class SchoolConfigController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly policy: SchoolPolicy,
-    private readonly indicators: IndicatorsService,
   ) {}
 
   /** §11.3 — les photos de preuve sont vues de l'enseignant ; le parent ne les voit que si l'école l'autorise. */
@@ -56,106 +56,6 @@ export class SchoolConfigController {
     await this.policy.assertWritable(sid);
     await setSetting(this.db, sid, 'photos', body);
     return body;
-  }
-
-  @Allow('studies')
-  @Get('year')
-  async year(@CurrentUser() user: AuthUser) {
-    const [y] = await this.db
-      .select()
-      .from(schoolYears)
-      .where(eq(schoolYears.schoolId, schoolOf(user)));
-    return y ?? null;
-  }
-
-  /** §7.2 — le libellé, les dates et les trimestres (avec coefficients) ; l'année n'est visible qu'une fois activée. */
-  @Put('year')
-  async saveYear(
-    @CurrentUser() user: AuthUser,
-    @Body({ schema: schoolYearSchema }) body: z.infer<typeof schoolYearSchema>,
-  ) {
-    const sid = schoolOf(user);
-    await this.policy.assertWritable(sid);
-    const [y] = await this.db
-      .insert(schoolYears)
-      .values({ schoolId: sid, ...body, active: false })
-      .onConflictDoUpdate({
-        target: schoolYears.schoolId,
-        set: { ...body, active: false },
-      })
-      .returning();
-    return y;
-  }
-
-  @Post('year/activate')
-  async activate(@CurrentUser() user: AuthUser) {
-    const sid = schoolOf(user);
-    await this.policy.assertWritable(sid);
-    const [y] = await this.db
-      .update(schoolYears)
-      .set({ active: true })
-      .where(eq(schoolYears.schoolId, sid))
-      .returning();
-    if (!y) throw new NotFoundException('Créez d’abord l’année scolaire.');
-    return y;
-  }
-
-  @Allow('studies', 'users.manage', 'communication')
-  @Get('classes')
-  async classes(@CurrentUser() user: AuthUser) {
-    const sid = schoolOf(user);
-    const rows = await this.db
-      .select()
-      .from(classes)
-      .where(eq(classes.schoolId, sid))
-      .orderBy(classes.id);
-    // La complétion est mesurée (tâches terminées sur 7 jours), pas la valeur figée de la démonstration ; null = rien à mesurer.
-    const [stats] = await this.indicators.schools([sid], 7);
-    const measured = new Map(
-      (stats?.classes ?? []).map((c) => [c.id, pct(c.done, c.expected)]),
-    );
-    return rows.map(
-      ({
-        studentCount,
-        schoolId: _s,
-        completion: _stored,
-        alert: _alert,
-        ...c
-      }) => ({
-        ...c,
-        students: studentCount,
-        completion: measured.get(c.id) ?? null,
-      }),
-    );
-  }
-
-  @Allow('studies')
-  @Post('classes')
-  async createClass(
-    @CurrentUser() user: AuthUser,
-    @Body({ schema: classInputSchema }) body: z.infer<typeof classInputSchema>,
-  ) {
-    const sid = schoolOf(user);
-    await this.policy.assertWritable(sid);
-    try {
-      const [c] = await this.db
-        .insert(classes)
-        .values({
-          id: randomUUID(),
-          schoolId: sid,
-          name: body.name,
-          level: body.level,
-          capacity: body.capacity,
-        })
-        .returning();
-      return { ...c, students: 0 };
-    } catch (e) {
-      if (isUniqueViolation(e))
-        throw new ConflictException(
-          'Une classe porte déjà ce nom dans votre établissement.',
-        );
-      throw e;
-    }
   }
 
   /** Affectations de l'école, avec le nom de l'enseignant et de la classe. */
@@ -211,5 +111,19 @@ export class SchoolConfigController {
         );
       throw e;
     }
+  }
+
+  /** Retirer une affectation : l'enseignant n'a plus cette classe ; ses tâches et notes publiées restent. */
+  @Allow('studies')
+  @Delete('assignments/:id')
+  async unassign(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    const [row] = await this.db
+      .delete(assignments)
+      .where(and(eq(assignments.id, id), eq(assignments.schoolId, sid)))
+      .returning({ id: assignments.id });
+    if (!row) throw new NotFoundException('Affectation introuvable.');
+    return row;
   }
 }

@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types.js';
+import { DEMO_USERS } from '@sge/shared';
 import { client, createApp, reset } from './helpers.js';
 
 const id = 'SC-0142';
@@ -50,11 +51,13 @@ describe('Signalement confidentiel (PostgreSQL)', () => {
       .get(`/school/cases/${id}`)
       .set(c.as(t))
       .expect(200);
+    const by = DEMO_USERS.etablissement.name;
+    expect(body.state.log[0].at).toMatch(/20\d\d, \d\d:\d\d$/);
     expect(body.state.log.map((l: { event: string }) => l.event)).toEqual([
-      'Accusé de réception · l’auteur est informé',
-      'Évaluation : gravité modérée · direction à informer',
-      'Action ajoutée : Entretien avec l’élève',
-      'Signalement clos avec l’accord de la directrice',
+      `Accusé de réception, l’auteur est informé · ${by}`,
+      `Évaluation : gravité modérée · direction à informer · ${by}`,
+      `Action ajoutée : Entretien avec l’élève · ${by}`,
+      `Signalement clos avec l’accord de la direction · ${by}`,
     ]);
   });
 

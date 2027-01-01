@@ -9,7 +9,12 @@ import {
   Put,
 } from '@nestjs/common';
 import { and, eq, isNotNull } from 'drizzle-orm';
-import { subscriptionSchema, type Plan } from '@sge/shared';
+import {
+  isSuspended,
+  subscriptionSchema,
+  subscriptionStatus,
+  type Plan,
+} from '@sge/shared';
 import { z } from 'zod';
 import { Roles } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
@@ -35,6 +40,10 @@ export class AdminSubscriptionsController {
         plan: s.plan,
         period: s.period,
         active: s.active,
+        trial: s.trial,
+        endsOn: s.endsOn,
+        status: subscriptionStatus(s),
+        suspended: isSuspended(s),
       })),
       requests: rows
         .filter(({ s }) => s.requestedPlan)
@@ -56,13 +65,18 @@ export class AdminSubscriptionsController {
     return this.db.transaction(async (tx) => {
       const [o] = await tx
         .update(organizations)
-        .set({ plan: body.plan, status: body.active ? 'Actif' : 'Suspendu' })
+        .set({ plan: body.plan })
         .where(eq(organizations.id, orgId))
         .returning();
       if (!o) throw new NotFoundException('Organisation introuvable.');
       await tx
         .update(orgSubscriptions)
-        .set({ plan: body.plan, period: body.period, active: body.active })
+        .set({
+          plan: body.plan,
+          period: body.period,
+          active: body.active,
+          ...(body.endsOn && { endsOn: body.endsOn }),
+        })
         .where(eq(orgSubscriptions.orgId, orgId));
       return o;
     });

@@ -1,10 +1,13 @@
 import {
   boolean,
+  index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
   serial,
   text,
+  timestamp,
 } from 'drizzle-orm/pg-core';
 import { users } from './accounts.js';
 
@@ -15,8 +18,6 @@ export const organizations = pgTable('organizations', {
   name: text('name').notNull(),
   type: text('type').notNull(),
   plan: text('plan').notNull(),
-  status: text('status').notNull(),
-  due: text('due').notNull().default(''),
   parentId: text('parent_id'),
   /** Pays (code ISO « GA », « CF »…) : indicatif téléphonique et liste des régions. */
   country: text('country').notNull().default('GA'),
@@ -32,9 +33,38 @@ export const orgSubscriptions = pgTable('org_subscriptions', {
   plan: text('plan').notNull(),
   period: text('period').notNull().default('annuelle'),
   active: boolean('active').notNull().default(true),
+  /** Essai gratuit en cours : à sa fin, l'école passe en consultation seule. */
+  trial: boolean('trial').notNull().default(false),
+  /** Dernier jour couvert (essai ou dernier paiement), AAAA-MM-JJ ; null = pas d'échéance enregistrée. */
+  endsOn: text('ends_on'),
   /** Formule demandée par l'établissement, en attente de validation. */
   requestedPlan: text('requested_plan'),
 });
+
+/** Paiements d'abonnement enregistrés par l'administrateur : chacun prolonge la période couverte. */
+export const subscriptionPayments = pgTable(
+  'subscription_payments',
+  {
+    id: text('id').primaryKey(),
+    orgId: text('org_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    amount: integer('amount').notNull(),
+    method: text('method').notNull(),
+    reference: text('reference').notNull().default(''),
+    paidOn: text('paid_on').notNull(),
+    /** Période couverte par ce paiement (jours inclus). */
+    coversFrom: text('covers_from').notNull(),
+    coversTo: text('covers_to').notNull(),
+    recordedBy: text('recorded_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('subscription_payments_org_idx').on(t.orgId, t.paidOn)],
+);
 
 /** Périmètre d'un agent : les établissements dont il a la charge. */
 export const userScopes = pgTable(
@@ -67,8 +97,18 @@ export const institutionalUsers = pgTable('institutional_users', {
   status: text('status').notNull(),
 });
 
+/** Incidents techniques, ouverts par la plateforme elle-même (panne de l'opérateur SMS, tâche planifiée en échec…). */
 export const incidents = pgTable('incidents', {
   id: text('id').primaryKey(),
+  /** Nature de la panne : un seul incident ouvert par nature. */
+  key: text('key'),
+  openedAt: timestamp('opened_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  occurrences: integer('occurrences').notNull().default(1),
   icon: text('icon').notNull(),
   title: text('title').notNull(),
   when: text('when').notNull(),

@@ -8,7 +8,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
-import { attendanceSchema, initials } from '@sge/shared';
+import { attendanceSchema, initials, todayIso } from '@sge/shared';
 import { z } from 'zod';
 import {
   CurrentUser,
@@ -21,7 +21,8 @@ import { attendanceRecords, studentParents } from '../../db/schema.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { dateLabel } from '../results.js';
 import { assertTeaches } from '../context.js';
-import { todayIso } from './teacher.shared.js';
+import { SchoolPolicy } from '../../school/school.policy.js';
+import { RollLessonsService } from './roll-lessons.service.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
 
 /** Appel de la classe (§6.5) : lecture et enregistrement. */
@@ -32,14 +33,28 @@ export class TeacherAttendanceController {
     @Inject(DB) private readonly db: Db,
     private readonly roster: TeacherRosterService,
     private readonly notifications: NotificationsService,
+    private readonly rollLessons: RollLessonsService,
+    private readonly policy: SchoolPolicy,
   ) {}
 
-  /** Appel d'un jour : un élève sans ligne est « présent » par défaut. */
+  /** Cours de l'enseignant dans cette classe ce jour-là ; sans cours planifié, un appel par matière. */
+  @Get('attendance/lessons')
+  async lessons(
+    @CurrentUser() user: AuthUser,
+    @Query('classId') classId: string,
+    @Query('date') date = todayIso(),
+  ) {
+    if (!classId) throw new BadRequestException('Choisissez une classe.');
+    return this.rollLessons.of(user, classId, date);
+  }
+
+  /** Appel d'un cours : un élève sans ligne est « présent » par défaut. */
   @Get('attendance')
   async roll(
     @CurrentUser() user: AuthUser,
     @Query('classId') classId: string,
     @Query('date') date = todayIso(),
+    @Query('lesson') lesson = '',
   ) {
     if (!classId) throw new BadRequestException('Choisissez une classe.');
     const sid = schoolOf(user);
@@ -52,6 +67,7 @@ export class TeacherAttendanceController {
           eq(attendanceRecords.schoolId, sid),
           eq(attendanceRecords.classId, classId),
           eq(attendanceRecords.date, date),
+          eq(attendanceRecords.lesson, lesson),
         ),
       );
     return (await this.roster.roster(sid, classId)).map((s) => {
@@ -66,14 +82,21 @@ export class TeacherAttendanceController {
     });
   }
 
-  /** §6.5 — enregistre l'appel (rejouable : une ligne par classe, jour et élève). Les parents des absents/retardataires sont à prévenir. */
+  /** §6.5 — enregistre l'appel (rejouable : une ligne par classe, jour, cours et élève). Les parents des absents/retardataires sont à prévenir. */
   @Post('attendance')
   async saveAttendance(
     @CurrentUser() user: AuthUser,
     @Body({ schema: attendanceSchema }) body: z.infer<typeof attendanceSchema>,
   ) {
     const sid = schoolOf(user);
-    await assertTeaches(this.db, user, body.classId);
+    await this.policy.assertWritable(sid);
+    if (body.date > todayIso())
+      throw new BadRequestException(
+        'L’appel d’un jour à venir ne peut pas être enregistré.',
+      );
+    const lesson = (
+      await this.rollLessons.of(user, body.classId, body.date)
+    ).find((l) => l.lesson === body.lesson);
     const roster = await this.roster.roster(sid, body.classId);
     const ids = new Set(roster.map((s) => s.id));
     if (body.entries.some((e) => !ids.has(e.studentId)))
@@ -89,6 +112,8 @@ export class TeacherAttendanceController {
             classId: body.classId,
             studentId: e.studentId,
             date: body.date,
+            lesson: body.lesson,
+            subject: lesson?.subject ?? null,
             status: e.status,
             justification: e.status === 'P' ? null : (e.justification ?? null),
             takenBy: user.sub,
@@ -98,6 +123,7 @@ export class TeacherAttendanceController {
           target: [
             attendanceRecords.classId,
             attendanceRecords.date,
+            attendanceRecords.lesson,
             attendanceRecords.studentId,
           ],
           set: {

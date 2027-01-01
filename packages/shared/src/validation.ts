@@ -164,7 +164,9 @@ export const JUSTIFICATIONS = ['Maladie', 'Raison familiale', 'Transport', 'Autr
 export const attendanceSchema = z.object({
   classId: z.string(),
   /** Jour de l'appel au format ISO (AAAA-MM-JJ). */
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ).'),
+  date: z.iso.date('Date invalide (AAAA-MM-JJ).'),
+  /** Cours de l'emploi du temps (« 08:00 – 10:00 ») ou matière sans emploi du temps ; vide = appel de la journée. */
+  lesson: z.string().max(120).default(''),
   entries: z.array(
     z.object({
       studentId: z.string(),
@@ -248,9 +250,10 @@ const organizationBase = z.object({
 });
 
 export const organizationSchema = organizationBase.superRefine(regionCheck);
-/** Pays/région/niveau d'une école existante (PATCH admin : .pick() sur la base, sans les champs de création). */
-export const localisationSchema = organizationBase
+/** Fiche d'une organisation existante (PATCH admin) : nom, pays, région, niveau et rattachement. */
+export const organizationUpdateSchema = organizationBase
   .pick({ country: true, province: true, level: true })
+  .extend({ name: z.string().trim().min(1).optional(), parentId: z.string().nullable().optional() })
   .superRefine(regionCheck);
 
 /** Premier administrateur de la plateforme (commande `admin:create`). */
@@ -266,6 +269,8 @@ export const subscriptionSchema = z.object({
   plan: z.enum(PLANS),
   period: z.enum(['mensuelle', 'annuelle']),
   active: z.boolean(),
+  /** Nouvelle échéance (prolongation d'un essai) ; absente = inchangée. */
+  endsOn: z.iso.date().optional(),
 });
 
 export const visitReportSchema = z.object({
@@ -282,19 +287,34 @@ export const rewardSchema = z.object({
   threshold: z.number().int().positive(),
 });
 
-export const schoolYearSchema = z.object({
-  label: z.string().trim().min(1),
-  start: z.string(),
-  end: z.string(),
-  terms: z.array(
-    z.object({
-      name: z.string(),
-      start: z.string(),
-      end: z.string(),
-      coefficient: z.number().positive(),
-    }),
-  ),
+const yearPeriod = z.object({
+  start: z.iso.date('Date de début invalide.'),
+  end: z.iso.date('Date de fin invalide.'),
 });
+/** Année scolaire : des trimestres qui se suivent, à l'intérieur de l'année. */
+export const schoolYearSchema = yearPeriod
+  .extend({
+    /** Année à modifier ; absent = nouvelle année. */
+    id: z.string().optional(),
+    label: z.string().trim().min(1),
+    terms: z
+      .array(
+        yearPeriod.extend({ name: z.string().trim().min(1), coefficient: z.number().positive() }),
+      )
+      .min(1)
+      .max(3),
+  })
+  .superRefine((year, ctx) => {
+    const issue = (message: string) => ctx.addIssue({ code: 'custom', path: ['terms'], message });
+    if (year.end <= year.start) issue('L’année doit se terminer après son début.');
+    year.terms.forEach((term, index) => {
+      if (term.end <= term.start) issue(`${term.name} : la fin doit être après le début.`);
+      if (term.start < year.start || term.end > year.end)
+        issue(`${term.name} : les dates sortent de l’année scolaire.`);
+      if (index && term.start <= year.terms[index - 1]!.end)
+        issue(`${term.name} commence avant la fin du trimestre précédent.`);
+    });
+  });
 
 export const classInputSchema = z.object({
   level: z.enum(['Primaire', 'Collège', 'Lycée']),

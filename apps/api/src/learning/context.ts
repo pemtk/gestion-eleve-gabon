@@ -12,7 +12,7 @@ import {
   teachers,
 } from '../db/schema.js';
 
-/** Fiche élève liée au compte connecté (classe, école) ; absente tant que le compte n'est pas relié à une fiche. */
+/** Fiche de l'élève connecté (classe, école) ; absente si le compte n'est relié à aucune fiche ou si l'élève est parti. */
 export async function studentOf(db: Db, user: AuthUser) {
   const [s] = await db
     .select()
@@ -20,7 +20,7 @@ export async function studentOf(db: Db, user: AuthUser) {
     .where(
       and(eq(students.userId, user.sub), eq(students.schoolId, schoolOf(user))),
     );
-  return s;
+  return s?.classId ? { ...s, classId: s.classId } : undefined;
 }
 
 export interface TeacherClass {

@@ -10,7 +10,13 @@ import {
   Post,
 } from '@nestjs/common';
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { dayFromIso, dueLabel, initials, taskInputSchema } from '@sge/shared';
+import {
+  dayFromIso,
+  dueLabel,
+  initials,
+  isoDay,
+  taskInputSchema,
+} from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -21,6 +27,7 @@ import {
 } from '../../common/auth.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { taskCompletions, tasks } from '../../db/schema.js';
+import { SchoolPolicy } from '../../school/school.policy.js';
 import { assertTeaches, teacherClasses } from '../context.js';
 import { TaskNotifierService } from './task-notifier.service.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
@@ -33,6 +40,7 @@ export class TeacherTasksController {
     @Inject(DB) private readonly db: Db,
     private readonly roster: TeacherRosterService,
     private readonly notifier: TaskNotifierService,
+    private readonly policy: SchoolPolicy,
   ) {}
 
   @Get('tasks')
@@ -79,6 +87,7 @@ export class TeacherTasksController {
     @Body({ schema: taskInputSchema }) body: z.infer<typeof taskInputSchema>,
   ) {
     const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
     // La matière est celle de l'affectation (celle demandée si l'enseignant l'enseigne dans cette classe, sinon sa première).
     const all = await teacherClasses(this.db, user);
     const mine =
@@ -149,7 +158,9 @@ export class TeacherTasksController {
       task: {
         id: t.id,
         title: t.title,
+        description: t.description,
         due: dueLabel(t.due),
+        dueOn: isoDay(t.due),
         className: cls.className,
       },
       rows,

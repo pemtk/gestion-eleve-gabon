@@ -2,9 +2,11 @@ import {
   BadRequestException,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { countryOfPhone } from '@sge/shared';
+import { IncidentsService } from '../incidents/incidents.service.js';
 import { smsProviderFromEnv } from './sms-config.js';
 import { SmsProviderError } from './sms-provider.js';
 import { toSmsText } from './sms-text.js';
@@ -32,8 +34,10 @@ export class SmsGateway {
   private readonly logger = new Logger('SMS');
   private readonly provider = smsProviderFromEnv();
   private outageUntil = 0;
+  /** Panne en cours : vrai au démarrage, pour clore un incident ouvert avant un redémarrage. */
+  private failing = true;
 
-  constructor() {
+  constructor(@Optional() private readonly incidents?: IncidentsService) {
     if (this.provider) this.logger.log(`Opérateur : ${this.provider.name}`);
     else if (process.env.NODE_ENV === 'production')
       this.logger.warn(
@@ -64,10 +68,17 @@ export class SmsGateway {
     }
     try {
       await this.provider.send({ to: phone, text });
+      if (this.failing) {
+        this.failing = false;
+        await this.incidents?.resolve('sms');
+      }
     } catch (e) {
       const known = e instanceof SmsProviderError;
-      if (!known || e.scope === 'service')
+      if (!known || e.scope === 'service') {
         this.outageUntil = Date.now() + OUTAGE_MS;
+        this.failing = true;
+        await this.incidents?.report('sms');
+      }
       this.logger.error(
         `Échec ${this.provider.name} vers ${masked(phone)} : ${known ? e.reason : 'erreur interne'}`,
       );

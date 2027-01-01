@@ -1,13 +1,29 @@
 import { eq } from 'drizzle-orm';
-import type { Plan } from '@sge/shared';
+import {
+  isSuspended,
+  subscriptionStatus,
+  type Plan,
+  type SubscriptionPeriod,
+} from '@sge/shared';
 import type { Db } from './db.module.js';
 import { organizations, orgSubscriptions } from './schema.js';
 
 export interface Subscription {
   plan: Plan;
+  /** Consultation seule : abonnement suspendu ou essai terminé. */
   suspended: boolean;
+  /** « Actif », « Essai · 12 j », « Essai terminé », « À renouveler » ou « Suspendu ». */
+  status: string;
+  /** Dernier jour couvert (AAAA-MM-JJ). */
+  endsOn: string | null;
   requestedPlan: Plan | null;
 }
+
+const NO_SUBSCRIPTION: SubscriptionPeriod = {
+  active: false,
+  trial: false,
+  endsOn: null,
+};
 
 /** Abonnement d'un établissement (une ligne par organisation). */
 export async function getSubscription(
@@ -18,12 +34,31 @@ export async function getSubscription(
     .select()
     .from(orgSubscriptions)
     .where(eq(orgSubscriptions.orgId, schoolId));
-  if (!row) return { plan: 'Essentiel', suspended: true, requestedPlan: null };
+  const period = row ?? NO_SUBSCRIPTION;
   return {
-    plan: row.plan as Plan,
-    suspended: !row.active,
-    requestedPlan: (row.requestedPlan as Plan | null) ?? null,
+    plan: (row?.plan ?? 'Essentiel') as Plan,
+    suspended: isSuspended(period),
+    status: subscriptionStatus(period),
+    endsOn: period.endsOn,
+    requestedPlan: (row?.requestedPlan as Plan | null) ?? null,
   };
+}
+
+const frenchDate = (day: string | null) =>
+  day ? day.split('-').reverse().join('/') : '';
+
+/** Organisations avec l'état de leur abonnement, calculé à la date du jour (jamais recopié en base). */
+export async function organizationsWithStatus(db: Db) {
+  const rows = await db
+    .select({ o: organizations, s: orgSubscriptions })
+    .from(organizations)
+    .leftJoin(orgSubscriptions, eq(orgSubscriptions.orgId, organizations.id))
+    .orderBy(organizations.id);
+  return rows.map(({ o, s }) => ({
+    ...o,
+    status: subscriptionStatus(s ?? NO_SUBSCRIPTION),
+    due: frenchDate(s?.endsOn ?? null),
+  }));
 }
 
 export async function setRequestedPlan(

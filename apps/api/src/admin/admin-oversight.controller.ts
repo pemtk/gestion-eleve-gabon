@@ -9,14 +9,18 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import { Roles } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
-import { files, incidents, visitReports } from '../db/schema.js';
+import { files, visitReports } from '../db/schema.js';
+import { IncidentsService } from '../incidents/incidents.service.js';
 import { toStored } from '../files/files.service.js';
 
 /** Supervision de la plateforme : comptes-rendus de visite et incidents techniques. */
 @Roles('admin')
 @Controller('admin')
 export class AdminOversightController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly incidents: IncidentsService,
+  ) {}
 
   /** Comptes-rendus de visite des agents (§8.3) : visibles de l'administrateur, avec leur pièce jointe. */
   @Get('reports')
@@ -32,18 +36,15 @@ export class AdminOversightController {
     }));
   }
 
+  /** Incidents ouverts par la plateforme, les plus récents d'abord. */
   @Get('incidents')
-  incidents() {
-    return this.db.select().from(incidents).orderBy(incidents.id);
+  listIncidents() {
+    return this.incidents.list();
   }
 
   @Post('incidents/:id/resolve')
   async resolve(@Param('id') id: string) {
-    const [incident] = await this.db
-      .update(incidents)
-      .set({ status: 'Résolu', tone: 'hi' })
-      .where(eq(incidents.id, id))
-      .returning();
+    const incident = await this.incidents.close(id);
     if (!incident) throw new NotFoundException();
     return incident;
   }

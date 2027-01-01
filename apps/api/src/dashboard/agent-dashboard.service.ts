@@ -57,6 +57,7 @@ export class AgentDashboardService {
     return stats.map((s) => {
       const m = measures(s);
       return {
+        id: s.id,
         name: s.name,
         active: spaced(m.accounts),
         completion: pctLabel(m.completion),

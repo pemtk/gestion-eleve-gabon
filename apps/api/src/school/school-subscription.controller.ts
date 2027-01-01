@@ -45,13 +45,13 @@ export class SchoolSubscriptionController {
   @AllowAnyAccess()
   @Get('subscription')
   async get(@CurrentUser() user: AuthUser) {
-    const { plan, suspended, requestedPlan } = await getSubscription(
-      this.db,
-      schoolOf(user),
-    );
+    const { plan, suspended, requestedPlan, status, endsOn } =
+      await getSubscription(this.db, schoolOf(user));
     return {
       plan,
       suspended,
+      status,
+      dueDate: endsOn && endsOn.split('-').reverse().join('/'),
       requestedPlan,
       features: planHas(plan),
       ...planFeatureList(plan),
@@ -67,15 +67,15 @@ export class SchoolSubscriptionController {
     };
   }
 
-  /** Échéance et organisation de rattachement (diocèse, réseau), si elles sont renseignées. */
+  /** Organisation de rattachement (diocèse, réseau), si elle est renseignée. */
   private async organization(id: string) {
     const parent = alias(organizations, 'parent');
     const [row] = await this.db
-      .select({ dueDate: organizations.due, network: parent.name })
+      .select({ network: parent.name })
       .from(organizations)
       .leftJoin(parent, eq(parent.id, organizations.parentId))
       .where(eq(organizations.id, id));
-    return { dueDate: row?.dueDate || null, network: row?.network ?? null };
+    return { network: row?.network ?? null };
   }
 
   @Post('subscription/request')

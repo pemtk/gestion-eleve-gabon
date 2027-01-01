@@ -1,13 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   NotFoundException,
   Param,
   Post,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { rewardSchema } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -60,6 +61,16 @@ export class ParentRewardsController {
         left: Math.max(0, r.threshold - points),
       })),
     };
+  }
+
+  @Delete('rewards/:id')
+  async removeReward(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    const [removed] = await this.db
+      .delete(rewards)
+      .where(and(eq(rewards.id, id), eq(rewards.ownerId, user.sub)))
+      .returning({ id: rewards.id });
+    if (!removed) throw new NotFoundException('Récompense introuvable.');
+    return removed;
   }
 
   @Post('rewards')

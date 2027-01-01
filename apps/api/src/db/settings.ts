@@ -13,6 +13,8 @@ import type { Db } from './db.module.js';
 import { settings } from './schema.js';
 
 export interface ReferentSetting {
+  /** Compte du référent ; absent pour un référent désigné avant ce lien. */
+  userId?: string;
   name: string;
   confirmed: boolean;
 }

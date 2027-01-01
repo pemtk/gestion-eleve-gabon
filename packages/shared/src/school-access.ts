@@ -21,6 +21,7 @@ export const SCHOOL_PERMISSIONS = {
   'hours.validate': 'Suivre les cours donnés et valider les heures',
   studies: 'Gérer classes, affectations, emplois du temps, absences et résultats',
   'users.manage': 'Gérer les comptes des élèves, enseignants et parents',
+  'cases.manage': 'Traiter les signalements confidentiels (référent vie scolaire)',
   communication: 'Envoyer des annonces et répondre aux messages de l’école',
 } as const;
 export type SchoolPermission = keyof typeof SCHOOL_PERMISSIONS;
@@ -77,6 +78,7 @@ export const SCHOOL_PROFILES = {
   Comptable: ['staff.read', 'salary.read', 'payroll.prepare', 'payments.write', 'loans.manage'],
   Censeur: ['hours.validate', 'studies'],
   'Responsable de campus': ['staff.read', 'staff.write', 'attendance.write', 'leave.request'],
+  'Référent vie scolaire': ['cases.manage'],
   Secrétariat: ['users.manage', 'communication'],
 } satisfies Record<string, SchoolPermission[]>;
 export type SchoolProfile = keyof typeof SCHOOL_PROFILES;
@@ -157,6 +159,7 @@ export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission | SchoolPe
   '/ecole/emplois-du-temps': 'studies',
   '/ecole/absences': 'studies',
   '/ecole/resultats': 'studies',
+  '/ecole/vie-scolaire': 'cases.manage',
   '/ecole/annonces': 'communication',
   '/ecole/messages': 'communication',
 };

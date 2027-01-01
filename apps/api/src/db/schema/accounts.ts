@@ -32,6 +32,8 @@ export const users = pgTable(
     locale: text('locale').notNull().default('fr'),
     /** Photo de profil (table `files`) ; sa visibilité suit `photoVisibility`. */
     avatarFileId: text('avatar_file_id'),
+    /** Compte fermé (départ, désactivation par l'administrateur) : plus aucune connexion, l'historique est conservé. */
+    disabledAt: timestamp('disabled_at', { withTimezone: true }),
   },
   (t) => [index('users_school_idx').on(t.schoolId)],
 );

@@ -4,6 +4,7 @@ import {
   Get,
   Inject,
   Ip,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -21,10 +22,12 @@ import { getSetting, setSetting } from '../../db/settings.js';
 import { AuditService } from '../../audit/audit.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { CasesService } from '../cases.service.js';
+import { Allow } from '../access/school-access.js';
+import { ReferentsService } from '../referents.service.js';
 import { SchoolPolicy } from '../school.policy.js';
 
 const referentSchema = z.object({
-  name: z.string().trim().min(1),
+  userId: z.string().min(1),
   confirmed: z.boolean(),
 });
 
@@ -35,6 +38,7 @@ const actionSchema = z.object({
 
 /** Vie scolaire (§7.10) : référent, signalements confidentiels et leur traitement, chaque accès étant tracé. */
 @Roles('etablissement')
+@Allow('cases.manage')
 @Controller('school')
 export class SchoolCasesController {
   constructor(
@@ -43,6 +47,7 @@ export class SchoolCasesController {
     private readonly cases: CasesService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    private readonly referents: ReferentsService,
   ) {}
 
   /** Trace l'accès (ou la tentative refusée) à un signalement confidentiel. */
@@ -70,6 +75,8 @@ export class SchoolCasesController {
     );
     return {
       referent,
+      /** Comptes qui peuvent être désignés : la direction et les accès « dossiers confidentiels ». */
+      candidates: await this.referents.candidates(sid),
       confidentialEnabled: !!referent?.confirmed,
       delays: { acknowledgeHours: 4, evaluationHours: 24 },
       cases,
@@ -77,6 +84,8 @@ export class SchoolCasesController {
     };
   }
 
+  /** Désignation réservée à la direction : aucun droit délégué ne l'ouvre. */
+  @Allow()
   @Put('referent')
   async setReferent(
     @CurrentUser() user: AuthUser,
@@ -85,7 +94,15 @@ export class SchoolCasesController {
   ) {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
-    await setSetting(this.db, sid, 'referent', body);
+    const person = (await this.referents.candidates(sid)).find(
+      (candidate) => candidate.id === body.userId,
+    );
+    if (!person)
+      throw new NotFoundException(
+        'Ce compte n’a pas accès aux dossiers confidentiels de l’école.',
+      );
+    const referent = { ...body, name: person.name };
+    await setSetting(this.db, sid, 'referent', referent);
     await this.audit.record({
       action: 'case.referent.update',
       resourceType: 'setting',
@@ -93,7 +110,7 @@ export class SchoolCasesController {
       user,
       ip,
     });
-    return body;
+    return referent;
   }
 
   @Get('cases/:id')
@@ -114,7 +131,7 @@ export class SchoolCasesController {
     @Ip() ip: string,
   ) {
     const result = await this.trace(user, ip, 'case.acknowledge', id, () =>
-      this.cases.acknowledge(id, schoolOf(user)),
+      this.cases.acknowledge(id, schoolOf(user), user.name),
     );
     // Aucun détail du dossier dans la notification : elle s'affiche sur un écran verrouillé.
     await this.notifications.notify(
@@ -141,7 +158,7 @@ export class SchoolCasesController {
       ip,
       'case.evaluate',
       id,
-      () => this.cases.evaluate(id, schoolOf(user), body),
+      () => this.cases.evaluate(id, schoolOf(user), body, user.name),
       { gravity: body.gravity },
     );
   }
@@ -154,7 +171,7 @@ export class SchoolCasesController {
     @Ip() ip: string,
   ) {
     return this.trace(user, ip, 'case.action.add', id, () =>
-      this.cases.addAction(id, schoolOf(user), body.label, body.owner),
+      this.cases.addAction(id, schoolOf(user), body, user.name),
     );
   }
 
@@ -170,7 +187,8 @@ export class SchoolCasesController {
       ip,
       'case.action.toggle',
       id,
-      () => this.cases.toggleAction(id, schoolOf(user), Number(index)),
+      () =>
+        this.cases.toggleAction(id, schoolOf(user), Number(index), user.name),
       { index: Number(index) },
     );
   }
@@ -194,7 +212,7 @@ export class SchoolCasesController {
     @Ip() ip: string,
   ) {
     return this.trace(user, ip, 'case.close', id, () =>
-      this.cases.close(id, schoolOf(user), body),
+      this.cases.close(id, schoolOf(user), body, user.name),
     );
   }
 }

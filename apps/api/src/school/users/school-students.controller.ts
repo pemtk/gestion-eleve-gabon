@@ -5,10 +5,20 @@ import {
   Inject,
   NotFoundException,
   Param,
+  Patch,
   Post,
+  Query,
 } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
-import { formatCode, initials, longDate, newStudentSchema } from '@sge/shared';
+import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import {
+  formatCode,
+  initials,
+  longDate,
+  newStudentSchema,
+  studentDepartureSchema,
+  studentReturnSchema,
+  studentUpdateSchema,
+} from '@sge/shared';
 import { z } from 'zod';
 import {
   CurrentUser,
@@ -23,6 +33,7 @@ import { manualCodes } from '../../activation/manual-codes.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { code, codeExpiry } from './school-users.shared.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
+import { StudentMovesService } from './student-moves.service.js';
 import { Allow } from '../access/school-access.js';
 
 /** Élèves de l'école : liste, création manuelle, code parent et renvoi du SMS d'activation (§7.5). */
@@ -35,16 +46,23 @@ export class SchoolStudentsController {
     private readonly policy: SchoolPolicy,
     private readonly accounts: AccountsService,
     private readonly enrollment: StudentEnrollmentService,
+    private readonly moves: StudentMovesService,
   ) {}
 
+  /** Élèves inscrits ; `?left=1` : élèves partis, avec leur dernière classe. */
   @Get('students')
-  async students(@CurrentUser() user: AuthUser) {
+  async students(@CurrentUser() user: AuthUser, @Query('left') left?: string) {
     const sid = schoolOf(user);
     const rows = await this.db
       .select({ s: students, className: classes.name })
       .from(students)
-      .innerJoin(classes, eq(classes.id, students.classId))
-      .where(eq(students.schoolId, sid))
+      .leftJoin(classes, eq(classes.id, students.classId))
+      .where(
+        and(
+          eq(students.schoolId, sid),
+          left ? isNotNull(students.leftOn) : isNull(students.leftOn),
+        ),
+      )
       .orderBy(students.lastName, students.firstName);
     const parents = await this.db
       .select({ p: studentParents })
@@ -54,7 +72,7 @@ export class SchoolStudentsController {
       .orderBy(studentParents.id);
     return rows.map(({ s, className }) => ({
       ...s,
-      className,
+      className: className ?? s.lastClass ?? '',
       codeLabel: formatCode(s.code),
       codeValidUntil: longDate(s.codeExpiresAt),
       initials: initials(`${s.firstName} ${s.lastName}`),
@@ -81,6 +99,45 @@ export class SchoolStudentsController {
     const { student, account } = await this.enrollment.insertStudent(sid, body);
     const smsSent = sms && (await this.accounts.inviteStudent(account));
     return { student: { ...student, smsSent }, smsSent, smsIncluded: sms };
+  }
+
+  /** Corriger la fiche ou changer l'élève de classe. */
+  @Patch('students/:id')
+  async update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body({ schema: studentUpdateSchema })
+    body: z.infer<typeof studentUpdateSchema>,
+  ) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    return this.moves.update(sid, id, body);
+  }
+
+  @Post('students/:id/leave')
+  async leave(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body({ schema: studentDepartureSchema })
+    body: z.infer<typeof studentDepartureSchema>,
+  ) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    await this.moves.leave(sid, id, body);
+    return { left: true };
+  }
+
+  @Post('students/:id/return')
+  async return(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body({ schema: studentReturnSchema })
+    body: z.infer<typeof studentReturnSchema>,
+  ) {
+    const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
+    await this.moves.return(sid, id, body);
+    return { left: false };
   }
 
   @Post('students/:id/regenerate-code')

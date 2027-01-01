@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import {
   ATTENDANCE_SEED,
@@ -31,6 +32,8 @@ import {
   TEACHERS,
   TECH_INCIDENTS,
   VISIT_REPORTS,
+  addDays,
+  todayIso,
 } from '@sge/shared';
 import { dueToDate, initials, normalizePhone } from '@sge/shared';
 import { hashPassword } from '../auth/password.js';
@@ -71,6 +74,7 @@ const TABLES = [
   t.notificationReads,
   t.pushTokens,
   t.organizations,
+  t.subscriptionPayments,
   t.orgSubscriptions,
   t.institutionalUsers,
   t.incidents,
@@ -113,6 +117,13 @@ const DEMO_ALERT_KIND: Record<string, NoticeKind> = {
   'user-x': 'absence',
   award: 'grade_parent',
 };
+
+/** Essai en cours (« Essai · 12 j ») ou dernier jour payé (« 31/08/2027 ») d'une organisation de démonstration. */
+function periodOf({ status, due }: { status: string; due: string }) {
+  const days = /^Essai · (\d+) j/.exec(status)?.[1];
+  if (days) return { trial: true, endsOn: addDays(todayIso(), Number(days)) };
+  return { trial: false, endsOn: due.split('/').reverse().join('-') || null };
+}
 
 export async function truncateAll(db: Db) {
   const names = TABLES.map((tb) =>
@@ -180,8 +191,6 @@ export async function seedDemo(
         name: o.name,
         type: o.type,
         plan: o.plan,
-        status: o.status,
-        due: o.due,
         parentId: o.parentId ?? null,
         country: o.country ?? 'GA',
         province: o.province ?? null,
@@ -194,6 +203,7 @@ export async function seedDemo(
         plan: o.plan,
         period: 'annuelle',
         active: o.status !== 'Suspendu',
+        ...periodOf(o),
       })),
     );
 
@@ -316,7 +326,6 @@ export async function seedDemo(
         name: c.name,
         level: c.level,
         capacity: c.capacity,
-        studentCount: c.students,
         completion: c.completion,
         alert: c.alert ?? null,
       })),
@@ -370,6 +379,7 @@ export async function seedDemo(
       })),
     );
     await tx.insert(t.schoolYears).values({
+      id: randomUUID(),
       schoolId: S,
       label: SCHOOL_YEAR.label,
       start: SCHOOL_YEAR.start,
@@ -480,6 +490,7 @@ export async function seedDemo(
           schoolId: S,
           classId: '3b',
           subject: g.subject,
+          year: SCHOOL_YEAR.label,
           trimester: 'T1',
           label: n.label,
           coefficient: parseInt(coefLabel!.replace(/\D/g, ''), 10) || 1,
@@ -511,7 +522,11 @@ export async function seedDemo(
     await tx.insert(t.settings).values({
       schoolId: S,
       key: 'referent',
-      value: { name: 'Rosine Mba', confirmed: true },
+      value: {
+        userId: DEMO_USERS.etablissement.id,
+        name: DEMO_USERS.etablissement.name,
+        confirmed: true,
+      },
     });
 
     // Messagerie : de vraies conversations entre les comptes de démonstration (parent, élève, enseignant, direction).
@@ -687,7 +702,6 @@ export async function seedDemo(
         name: c.name,
         level: c.level,
         capacity: c.capacity,
-        studentCount: c.students,
         completion: c.completion,
       })),
     );
@@ -724,6 +738,7 @@ export async function seedDemo(
     await tx.insert(t.attendanceRecords).values({ ...D.absence, schoolId: B });
     await tx.insert(t.announcements).values({ ...D.announcement, schoolId: B });
     await tx.insert(t.schoolYears).values({
+      id: randomUUID(),
       schoolId: B,
       label: SCHOOL_YEAR.label,
       start: SCHOOL_YEAR.start,
@@ -753,7 +768,6 @@ export async function seedDemo(
           name: c.name,
           level: c.level,
           capacity: c.capacity,
-          studentCount: c.students,
           completion: c.completion,
         })),
       );
@@ -779,6 +793,7 @@ export async function seedDemo(
         userId: `u-${R.teacher.id}`,
       });
       await tx.insert(t.schoolYears).values({
+        id: randomUUID(),
         schoolId: E,
         label: SCHOOL_YEAR.label,
         start: SCHOOL_YEAR.start,
@@ -795,7 +810,6 @@ export async function seedDemo(
       name: JUNIOR.klass.name,
       level: JUNIOR.klass.level,
       capacity: JUNIOR.klass.capacity,
-      studentCount: JUNIOR.klass.students,
       completion: JUNIOR.klass.completion,
     });
     await tx.insert(t.students).values({

@@ -26,8 +26,6 @@ export const classes = pgTable(
     name: text('name').notNull(),
     level: text('level').notNull(),
     capacity: integer('capacity').notNull(),
-    /** Effectif affiché (les élèves non encore importés y sont comptés). */
-    studentCount: integer('student_count').notNull().default(0),
     completion: integer('completion').notNull().default(0),
     alert: text('alert'),
   },
@@ -46,7 +44,12 @@ export const students = pgTable(
     id: text('id').primaryKey(),
     firstName: text('first_name').notNull(),
     lastName: text('last_name').notNull(),
-    classId: text('class_id').notNull(),
+    /** Classe actuelle ; null après un départ : l'élève quitte ainsi les appels, listes et effectifs, et ses notes restent. */
+    classId: text('class_id'),
+    /** Départ : jour (AAAA-MM-JJ), motif et dernière classe fréquentée. */
+    leftOn: text('left_on'),
+    leftReason: text('left_reason'),
+    lastClass: text('last_class'),
     /** Compte de l'élève, une fois activé (ses points et son temps de travail y sont rattachés). */
     userId: text('user_id')
       .references(() => users.id)
@@ -107,6 +110,8 @@ export const teachers = pgTable(
     name: text('name').notNull(),
     phone: text('phone').notNull(),
     status: text('status').notNull(),
+    /** Jour du départ (AAAA-MM-JJ) ; null tant que l'enseignant est en poste. */
+    leftOn: text('left_on'),
   },
   (t) => [
     index('teachers_school_idx').on(t.schoolId),
@@ -129,20 +134,31 @@ export const linkRequests = pgTable('link_requests', {
   decision: text('decision'),
 });
 
-export const schoolYears = pgTable('school_years', {
-  schoolId: text('school_id')
-    .primaryKey()
-    .references(() => organizations.id, { onDelete: 'cascade' }),
-  label: text('label').notNull(),
-  start: text('start').notNull(),
-  end: text('end').notNull(),
-  active: boolean('active').notNull().default(false),
-  terms: jsonb('terms')
-    .$type<
-      { name: string; start: string; end: string; coefficient: number }[]
-    >()
-    .notNull(),
-});
+/** Années scolaires de l'école : toutes sont conservées, une seule est active. */
+export const schoolYears = pgTable(
+  'school_years',
+  {
+    id: text('id').primaryKey(),
+    schoolId: text('school_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    start: text('start').notNull(),
+    end: text('end').notNull(),
+    active: boolean('active').notNull().default(false),
+    terms: jsonb('terms')
+      .$type<
+        { name: string; start: string; end: string; coefficient: number }[]
+      >()
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex('school_years_school_label_uq').on(t.schoolId, t.label),
+    uniqueIndex('school_years_one_active_uq')
+      .on(t.schoolId)
+      .where(sql`${t.active}`),
+  ],
+);
 
 /** Affectation : un enseignant enseigne une matière dans une classe (de la même école, garanti par la base). */
 export const assignments = pgTable(

@@ -487,7 +487,7 @@ describe('Création des comptes (PostgreSQL)', () => {
     expect(net.rows[0].province).toBe('Estuaire');
     expect(net.rows[0].schools).toBe(2);
 
-    // Agent gabonais auquel on assigne l'école de Bangui : rien n'est résolu (hors pays).
+    // Agent gabonais auquel on voudrait assigner l'école de Bangui : refusé (hors pays).
     await c
       .api()
       .post('/admin/users/invite')
@@ -497,20 +497,11 @@ describe('Création des comptes (PostgreSQL)', () => {
         phone: '+241 07 44 55 66',
         role: 'agent',
         countries: ['GA'],
-        scopes: ['Collège Émile Gentil'],
+        scopes: ['o6'],
       })
-      .expect(201);
-    const agentGa = await activate('+241 07 44 55 66');
-    const gaSchools = (
-      await c
-        .api()
-        .get('/agent/schools')
-        .set(c.as(agentGa.accessToken))
-        .expect(200)
-    ).body;
-    expect(gaSchools).toHaveLength(0);
+      .expect(400);
 
-    // Agent centrafricain : la même école est bien dans son périmètre.
+    // Agent centrafricain : l'école est bien dans son périmètre.
     await c
       .api()
       .post('/admin/users/invite')
@@ -520,7 +511,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         phone: '+236 70 88 99 00',
         role: 'agent',
         countries: ['CF'],
-        scopes: ['Collège Émile Gentil'],
+        scopes: ['o6'],
       })
       .expect(201);
     const agentCf = await activate('+236 70 88 99 00');
@@ -580,7 +571,7 @@ describe('Création des comptes (PostgreSQL)', () => {
         phone: '07 77 00 01',
         role: 'agent',
         countries: ['GA'],
-        scopes: ['Lycée Léon Mba'],
+        scopes: ['o2'],
       })
       .expect(201);
     expect(sent().some((s) => s.phone === '+24107770001')).toBe(true);

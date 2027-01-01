@@ -5,7 +5,7 @@ import {
   Inject,
   Param,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { DASHBOARDS, ROLE_OF_SPACE, planHas, type WebSpace } from '@sge/shared';
 import { CurrentUser, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
@@ -109,7 +109,9 @@ export class DashboardController {
     const [year] = await this.db
       .select({ label: schoolYears.label })
       .from(schoolYears)
-      .where(eq(schoolYears.schoolId, schoolId));
+      .where(
+        and(eq(schoolYears.schoolId, schoolId), eq(schoolYears.active, true)),
+      );
     return year ? `année ${year.label}` : '';
   }
 

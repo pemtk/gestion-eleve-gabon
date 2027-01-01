@@ -1,5 +1,5 @@
 import { Inject, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, getTableColumns } from 'drizzle-orm';
 import { DB, type Db } from '../../db/db.module.js';
 import {
   classes,
@@ -17,7 +17,7 @@ export class ParentChildrenService {
   async kids(userId: string) {
     return this.db
       .select({
-        s: students,
+        s: { ...getTableColumns(students), classId: classes.id },
         className: classes.name,
         school: organizations.name,
       })
