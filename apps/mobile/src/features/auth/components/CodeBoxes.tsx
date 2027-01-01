@@ -26,7 +26,7 @@ export function CodeBoxes({ value, onChange }: { value: string; onChange: (v: st
             justifyContent: 'center',
           }}
         >
-          <H size={30} style={{ fontVariant: ['tabular-nums'] }}>
+          <H size={30} style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
             {value[i] ?? ''}
           </H>
         </View>

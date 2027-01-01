@@ -8,8 +8,8 @@ import { useClassPicker } from './use-class-picker';
 import { useRoll } from './use-roll';
 
 const COUNTERS = [
-  ['P', 'présents'],
-  ['A', 'absents'],
+  ['P', 'présent'],
+  ['A', 'absent'],
   ['R', 'en retard'],
 ] as const;
 
@@ -60,12 +60,15 @@ export function AttendanceScreen() {
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {COUNTERS.map(([status, label]) => (
-              <Card key={status} style={{ flex: 1, alignItems: 'center', padding: 10 }}>
-                <Num size={28}>{rows.filter((row) => row.status === status).length}</Num>
-                <Muted size={12}>{label}</Muted>
-              </Card>
-            ))}
+            {COUNTERS.map(([status, label]) => {
+              const count = rows.filter((row) => row.status === status).length;
+              return (
+                <Card key={status} style={{ flex: 1, alignItems: 'center', padding: 10 }}>
+                  <Num size={28}>{count}</Num>
+                  <Muted size={12}>{status !== 'R' && count > 1 ? `${label}s` : label}</Muted>
+                </Card>
+              );
+            })}
           </View>
           <Btn
             variant="secondary"

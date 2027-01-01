@@ -153,7 +153,9 @@ export function FollowUpScreen() {
             />
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Pill label={SV_LABEL[r.status]} />
+            <View>
+              <Pill label={SV_LABEL[r.status]} />
+            </View>
             <Muted size={12}>{r.time}</Muted>
             <View style={{ flex: 1 }} />
             {r.status === 'done' && (

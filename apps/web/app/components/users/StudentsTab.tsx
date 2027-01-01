@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router';
 import { Pagination } from '~/components/blocks';
 import { DialogForm, LinkButton, Section } from '~/components/ui';
 import { dateLabel } from '~/lib/date';
@@ -13,6 +15,12 @@ import type { UsersData } from './types';
 export function StudentsTab({ d }: { d: UsersData }) {
   const manualCodes = useManualCodes();
   const selected = d.selected;
+  // Sur téléphone la fiche est sous la liste : on y amène la personne qui vient de choisir un élève.
+  const chosen = useSearchParams()[0].get('eleve');
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (chosen) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [chosen]);
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -36,25 +44,27 @@ export function StudentsTab({ d }: { d: UsersData }) {
           <StudentTable students={d.students} selectedId={selected?.id} left={d.left} />
           <Pagination page={d.page} pages={d.pages} />
         </div>
-        {selected && !d.left && (
-          <StudentDetail key={selected.id} s={selected} sms={d.sms} classes={d.classes} />
-        )}
-        {selected && d.left && (
-          <Section
-            key={selected.id}
-            title={`${selected.firstName} ${selected.lastName}`}
-            className="flex flex-col gap-3"
-          >
-            <p className="text-[14px] text-neutral-700">
-              Parti le {dateLabel(selected.leftOn)}
-              {selected.className && `, dernière classe : ${selected.className}`}. Son compte est
-              fermé, ses notes et ses absences sont conservées.
-            </p>
-            <div>
-              <StudentReturn student={selected} classes={d.classes} />
-            </div>
-          </Section>
-        )}
+        <div ref={card} className="scroll-mt-20">
+          {selected && !d.left && (
+            <StudentDetail key={selected.id} s={selected} sms={d.sms} classes={d.classes} />
+          )}
+          {selected && d.left && (
+            <Section
+              key={selected.id}
+              title={`${selected.firstName} ${selected.lastName}`}
+              className="flex flex-col gap-3"
+            >
+              <p className="text-[14px] text-neutral-700">
+                Parti le {dateLabel(selected.leftOn)}
+                {selected.className && `, dernière classe : ${selected.className}`}. Son compte est
+                fermé, ses notes et ses absences sont conservées.
+              </p>
+              <div>
+                <StudentReturn student={selected} classes={d.classes} />
+              </div>
+            </Section>
+          )}
+        </div>
       </div>
     </>
   );

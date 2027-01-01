@@ -132,7 +132,7 @@ export default function Referent({ loaderData: d, actionData }: Route.ComponentP
               key={c.id}
               className="flex flex-wrap items-center gap-3 border-t border-divider py-3"
             >
-              <div className="min-w-0 flex-1 text-[14px]">
+              <div className="min-w-48 flex-1 text-[14px]">
                 <div className="font-semibold">
                   #{c.id} · {c.type}
                 </div>

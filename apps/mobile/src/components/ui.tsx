@@ -39,6 +39,7 @@ export const H = ({
         lineHeight: size * 1.08,
         color: color ?? C.text,
         letterSpacing: -0.015 * size,
+        fontVariant: ['lining-nums'],
       },
       style,
     ]}
@@ -97,7 +98,7 @@ export const Num = ({
         fontSize: size,
         lineHeight: size * 1.05,
         color: color ?? C.text,
-        fontVariant: ['tabular-nums'],
+        fontVariant: ['tabular-nums', 'lining-nums'],
       },
       style,
     ]}
@@ -548,7 +549,7 @@ export function Header({
         </H>
         {sub && <Muted size={12.5}>{sub}</Muted>}
       </View>
-      {right}
+      {right && <View>{right}</View>}
     </View>
   );
 }
