@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
+import { plural } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { B, Bar, Card, H, Kicker, ListRow, Loading, Muted, Pill, Screen } from '@/components/ui';
 import { LatestAnnouncements } from '@/features/announcements';
@@ -93,7 +94,7 @@ export function HomeScreen() {
               <Kicker>{d.mainClass.principal ? 'Classe principale' : 'Ma première classe'}</Kicker>
               <H size={30}>{d.mainClass.name}</H>
             </View>
-            <B color={C.a[800]}>{d.mainClass.students} élèves</B>
+            <B color={C.a[800]}>{plural(d.mainClass.students, 'élève')}</B>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {actions.map(([i, l, to]) => (
@@ -152,7 +153,8 @@ export function HomeScreen() {
             </H>
             <Bar pct={d.currentTask.total ? (d.currentTask.done / d.currentTask.total) * 100 : 0} />
             <Muted size={12.5}>
-              {d.currentTask.done}/{d.currentTask.total} terminé
+              {plural(d.currentTask.done, 'élève a', 'élèves ont')} terminé sur{' '}
+              {d.currentTask.total}
             </Muted>
             {d.currentTask.doubts > 0 && (
               <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -176,11 +178,13 @@ export function HomeScreen() {
                 {c.name}
               </H>
               <Muted>
-                {c.students} élèves · {c.subject}
+                {plural(c.students, 'élève')} · {c.subject}
               </Muted>
             </View>
-            <Bar pct={c.pct} />
-            <Muted size={12.5}>{c.pct} % des tâches faites</Muted>
+            {c.pct !== null && <Bar pct={c.pct} />}
+            <Muted size={12.5}>
+              {c.pct === null ? 'Aucune tâche publiée' : `${c.pct} % des tâches faites`}
+            </Muted>
           </Card>
         ))}
       </View>

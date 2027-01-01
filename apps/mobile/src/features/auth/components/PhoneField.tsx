@@ -52,6 +52,7 @@ export const PhoneField = ({
           autoComplete="tel"
           style={{
             flex: 1,
+            minWidth: 0,
             minHeight: 52,
             paddingHorizontal: 14,
             borderWidth: 1,

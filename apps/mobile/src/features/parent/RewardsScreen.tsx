@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { formatInt } from '@sge/shared';
+import { RemoveReward } from './components/RemoveReward';
 import { Icon } from '@/components/icon';
 import { B, Bar, Btn, Card, H, Header, Loading, Muted, Num, Screen, Chips } from '@/components/ui';
 import { useApi } from '@/lib/use-api';
@@ -68,9 +69,10 @@ export function RewardsScreen() {
             <B size={13} color={C.a[800]}>
               {r.reached
                 ? 'Seuil atteint : à vous de jouer !'
-                : `Encore ${formatInt(r.left)} points`}
+                : `Encore ${formatInt(r.left)} point${r.left > 1 ? 's' : ''}`}
             </B>
           </View>
+          <RemoveReward id={r.id} label={r.label} onRemoved={reload} />
         </Card>
       ))}
       <Card style={{ gap: 12 }}>

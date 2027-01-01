@@ -37,6 +37,14 @@ export function ReportScreen() {
       setError(errorMessage(e, 'Envoi impossible.'));
     }
   };
+  if (!studentId)
+    return (
+      <Screen gap={16}>
+        <Header title="Signaler une situation" close />
+        <B color={C.n[700]}>Choisissez d’abord l’élève dans le suivi d’une de vos tâches.</B>
+        <Btn label="Ouvrir le suivi" onPress={() => router.replace('/prof/suivi')} />
+      </Screen>
+    );
   return (
     <Screen gap={16}>
       <Header title="Signaler une situation" close />

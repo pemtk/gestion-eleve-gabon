@@ -5,7 +5,7 @@ import { formatTimer } from '@/lib/format';
 import { Icon } from '@/components/icon';
 import { B, Btn, Card, H, Header, Loading, Muted, Num, Pill, Ring, Screen } from '@/components/ui';
 import { useApi } from '@/lib/use-api';
-import { C, R } from '@/theme';
+import { C } from '@/theme';
 import type { Task } from './types';
 
 /** §4.3 — lire la consigne, lancer le minuteur, mettre en pause, terminer. */
@@ -17,7 +17,6 @@ export function TaskDetailScreen() {
       teacher: string | null;
       photoRequired: boolean;
       instructions: string;
-      resources: { kind: string; label: string; meta: string }[];
     }
   >(`/me/student/tasks/${id}`);
   const [sec, setSec] = useState(0);
@@ -48,27 +47,6 @@ export function TaskDetailScreen() {
         ))}
       </View>
       <B size={14.5}>{t.instructions}</B>
-      {t.resources.map((r) => (
-        <View
-          key={r.label}
-          style={{
-            flexDirection: 'row',
-            gap: 12,
-            alignItems: 'center',
-            padding: 12,
-            borderWidth: 1,
-            borderColor: C.divider,
-            borderRadius: R.lg,
-          }}
-        >
-          <Icon name={r.kind === 'pdf' ? 'file-text' : 'circle-play'} size={20} color={C.a[700]} />
-          <View style={{ flex: 1 }}>
-            <B size={14}>{r.label}</B>
-            <Muted size={12}>{r.meta}</Muted>
-          </View>
-          <Icon name={r.kind === 'pdf' ? 'download' : 'external-link'} size={18} color={C.n[600]} />
-        </View>
-      ))}
       <Card style={{ alignItems: 'center', gap: 16, paddingVertical: 20 }}>
         <Ring size={176} stroke={6} pct={sec / 1800}>
           <Num size={50}>{formatTimer(sec)}</Num>

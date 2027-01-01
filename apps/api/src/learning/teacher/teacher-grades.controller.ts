@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Inject,
   Post,
 } from '@nestjs/common';
@@ -38,6 +39,12 @@ export class TeacherGradesController {
     private readonly notifications: NotificationsService,
     private readonly policy: SchoolPolicy,
   ) {}
+
+  /** Année et trimestre en cours : proposés par défaut à la saisie des notes. */
+  @Get('period')
+  period(@CurrentUser() user: AuthUser) {
+    return currentPeriod(this.db, schoolOf(user));
+  }
 
   /**
    * Publication des notes d'une évaluation (classe × matière × trimestre × libellé) : l'élève et le parent les voient aussitôt.

@@ -32,6 +32,7 @@ export function MessagesScreen() {
         <Btn
           variant="secondary"
           size="md"
+          style={{ width: 'auto' }}
           label="Nouveau"
           icon="plus"
           onPress={() => router.push(`${prefix}/nouveau-message` as '/')}

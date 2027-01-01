@@ -7,3 +7,4 @@ export { ReportScreen } from './ReportScreen';
 export { AnnouncementScreen } from './AnnouncementScreen';
 export { ParentCodesScreen } from './ParentCodesScreen';
 export { TimetableScreen } from './TimetableScreen';
+export { EditTaskScreen } from './EditTaskScreen';

@@ -13,7 +13,7 @@ import {
 export { adoptLegacyOutbox, type FailedAction, type QueuedAction } from './outbox-storage';
 
 export type SendAction = <T = unknown>(
-  method: 'POST' | 'PUT',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   hint?: string,

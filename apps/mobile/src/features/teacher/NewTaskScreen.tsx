@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { dueToDate, isoDay, TASK_TYPES, type TaskType } from '@sge/shared';
+import { addDays, TASK_TYPES, todayIso, type TaskType } from '@sge/shared';
+import { DayPicker } from '@/components/day-picker';
 import { Icon } from '@/components/icon';
 import {
   B,
@@ -22,6 +23,7 @@ import { ClassPicker } from './components/ClassPicker';
 import { useClassPicker } from './use-class-picker';
 import { NoClassNotice } from './components/NoClassNotice';
 import { errorMessage } from './format';
+import { TYPE_HELP } from './task-help';
 import { ErrorNote } from './components/Notices';
 
 /** Publier une tâche (exercice, cours ou devoir) pour une classe. */
@@ -32,7 +34,7 @@ export function NewTaskScreen() {
   const [type, setType] = useState<TaskType>('Exercice');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
-  const [due, setDue] = useState('Demain');
+  const [due, setDue] = useState(addDays(todayIso(), 1));
   const [est, setEst] = useState<string | null>('30');
   const [photo, setPhoto] = useState(false);
   const [graded, setGraded] = useState(true);
@@ -52,7 +54,7 @@ export function NewTaskScreen() {
           type,
           title,
           description: desc,
-          due: isoDay(dueToDate(due) ?? new Date()),
+          due,
           estimateMinutes: est ? Number(est) : undefined,
           requirePhoto: photo,
           graded: type === 'Devoir' && graded,
@@ -89,17 +91,7 @@ export function NewTaskScreen() {
         placeholder="Ex. Fractions : exercices 4 à 9"
       />
       <Field label={h.desc} value={desc} onChangeText={setDesc} multiline />
-      <View style={{ gap: 8 }}>
-        <Muted size={13}>{h.due}</Muted>
-        <Chips
-          options={['Aujourd’hui', 'Demain', 'Vendredi', 'Lundi'].map((d) => ({
-            key: d,
-            label: d,
-          }))}
-          value={due}
-          onChange={setDue}
-        />
-      </View>
+      <DayPicker label={h.due} value={due} onChange={setDue} />
       <View style={{ gap: 8 }}>
         <Muted size={13}>{h.est} · facultatif</Muted>
         <Chips
@@ -143,30 +135,3 @@ export function NewTaskScreen() {
     </Screen>
   );
 }
-
-const TYPE_HELP: Record<
-  TaskType,
-  { hint: string; icon: string; desc: string; due: string; est: string }
-> = {
-  Cours: {
-    hint: 'Support à lire ou à regarder. L’élève le marque comme lu ; ni note ni preuve demandée.',
-    icon: 'book-open',
-    desc: 'Résumé du cours',
-    due: 'À lire avant',
-    est: 'Durée de lecture',
-  },
-  Exercice: {
-    hint: 'Entraînement : l’élève lance le minuteur, puis s’auto-évalue (« J’ai compris » / « J’ai des doutes »).',
-    icon: 'pencil',
-    desc: 'Consigne',
-    due: 'À faire pour',
-    est: 'Temps estimé',
-  },
-  Devoir: {
-    hint: 'Travail à rendre : photo du devoir et, si vous le souhaitez, une note sur 20.',
-    icon: 'file-check',
-    desc: 'Sujet du devoir',
-    due: 'À rendre le',
-    est: 'Temps estimé',
-  },
-};
