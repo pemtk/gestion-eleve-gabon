@@ -41,6 +41,7 @@ import * as t from './schema.js';
 
 const TABLES = [
   t.users,
+  t.twoStep,
   t.otpCodes,
   t.settings,
   t.classes,

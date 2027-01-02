@@ -9,7 +9,7 @@ import { AuthThrottleService } from './auth-throttle.service.js';
 import { UserLookupService } from './user-lookup.service.js';
 import { OtpService } from './otp.service.js';
 import { SignupService } from './signup.service.js';
-import { AuthSessionService } from './auth-session.service.js';
+import { TwoStepLoginService } from './two-step/two-step-login.service.js';
 import { toSessionUser, isProd } from './auth.shared.js';
 
 /** Haché factice : vérifié quand le numéro n'a pas de compte, pour que le temps de réponse ne révèle pas son existence. */
@@ -23,7 +23,7 @@ export class AuthService {
     private readonly throttle: AuthThrottleService,
     private readonly users: UserLookupService,
     private readonly otp: OtpService,
-    private readonly sessions: AuthSessionService,
+    private readonly twoStep: TwoStepLoginService,
     private readonly signups: SignupService,
   ) {}
 
@@ -63,7 +63,7 @@ export class AuthService {
         throw new UnauthorizedException('Numéro ou mot de passe incorrect.');
       return r;
     });
-    return this.sessions.session(toSessionUser(record));
+    return this.twoStep.open(toSessionUser(record));
   }
 
   async verifyOtp(
@@ -92,12 +92,12 @@ export class AuthService {
       .update(students)
       .set({ activated: true })
       .where(eq(students.userId, record.id));
-    return this.sessions.session(toSessionUser(record));
+    return this.twoStep.open(toSessionUser(record));
   }
 
   /** Connexion de démonstration (désactivée en production). */
   async demo(role: Role) {
     if (isProd()) throw new UnauthorizedException();
-    return this.sessions.session(await this.users.me(DEMO_USERS[role].phone));
+    return this.twoStep.open(await this.users.me(DEMO_USERS[role].phone));
   }
 }

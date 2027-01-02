@@ -16,6 +16,7 @@ export default [
       index('routes/mon-dossier/file.tsx', { id: 'personnel-dossier' }),
       route('bulletin/:slipId', 'routes/mon-dossier/payslip.tsx', { id: 'personnel-bulletin' }),
       route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'personnel-notices' }),
+      route('securite', 'routes/shared/security.tsx', { id: 'personnel-security' }),
     ]),
   ]),
 
@@ -36,6 +37,7 @@ export default [
         id: 'enseignant-bulletin',
       }),
       route('notifications', 'routes/mon-dossier/notifications.tsx', { id: 'enseignant-notices' }),
+      route('securite', 'routes/shared/security.tsx', { id: 'enseignant-security' }),
     ]),
   ]),
 
@@ -78,6 +80,7 @@ export default [
       route('acces', 'routes/ecole/access.tsx'),
       route('reseau', 'routes/ecole/network.tsx'),
       route('abonnement', 'routes/ecole/subscription.tsx'),
+      route('securite', 'routes/shared/security.tsx', { id: 'ecole-security' }),
     ]),
     route('bulletins.pdf', 'routes/ecole/payslips-pdf.ts'),
     route('exemple.pdf', 'routes/ecole/branding-sample.ts'),
@@ -92,6 +95,7 @@ export default [
       route('comptes-rendus', 'routes/agent/reports.tsx'),
       route('ecole', 'routes/agent/school.tsx'),
       route('alertes', 'routes/agent/alerts.tsx'),
+      route('securite', 'routes/shared/security.tsx', { id: 'agent-security' }),
     ]),
   ]),
 
@@ -102,6 +106,7 @@ export default [
       route('regions', 'routes/partenaire/regions.tsx'),
       route('signalements', 'routes/partenaire/reports.tsx'),
       route('exports', 'routes/partenaire/exports.tsx'),
+      route('securite', 'routes/shared/security.tsx', { id: 'partenaire-security' }),
     ]),
     route('export.csv', 'routes/partenaire/export-csv.ts'),
   ]),
@@ -117,6 +122,7 @@ export default [
       route('codes', 'routes/shared/activation-codes.tsx', { id: 'admin-codes' }),
       route('utilisateurs', 'routes/admin/users.tsx'),
       route('incidents', 'routes/admin/incidents.tsx'),
+      route('securite', 'routes/shared/security.tsx', { id: 'admin-security' }),
     ]),
     route('licence/:id', 'routes/admin/license-file.ts'),
   ]),
