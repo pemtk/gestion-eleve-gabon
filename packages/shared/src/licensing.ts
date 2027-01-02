@@ -139,7 +139,7 @@ export function licenseNotice(
 /** Module qui contient ce droit ; null = compris dans toute licence. */
 export function moduleOfPermission(permission: SchoolPermission): LicenseModule | null {
   if (permission === 'recruitment.manage') return 'recrutement';
-  if (/^(payroll|payments|loans)\./.test(permission)) return 'paie';
+  if (/^(payroll|payments|loans|bank)\./.test(permission)) return 'paie';
   return /^(staff|salary|contracts|attendance|leave|hours)\./.test(permission) ? 'personnel' : null;
 }
 

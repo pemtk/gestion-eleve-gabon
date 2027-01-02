@@ -87,6 +87,9 @@ export const staff = pgTable(
     userId: text('user_id')
       .unique()
       .references(() => users.id, { onDelete: 'set null' }),
+    photoFileId: text('photo_file_id').references(() => files.id, {
+      onDelete: 'set null',
+    }),
     leftOn: date('left_on', { mode: 'string' }),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -203,6 +206,29 @@ export const staffDocuments = pgTable(
       columns: [t.staffId, t.schoolId],
       foreignColumns: [staff.id, staff.schoolId],
       name: 'staff_documents_staff_same_school_fk',
+    }),
+  ],
+);
+
+/** Où verser le salaire d'une personne. À part du dossier : seul le droit « coordonnées bancaires » y donne accès. */
+export const staffBankDetails = pgTable(
+  'staff_bank_details',
+  {
+    staffId: text('staff_id').primaryKey(),
+    schoolId: schoolId(),
+    kind: text('kind').notNull(),
+    institution: text('institution').notNull(),
+    holder: text('holder').notNull(),
+    number: text('number').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.staffId, t.schoolId],
+      foreignColumns: [staff.id, staff.schoolId],
+      name: 'staff_bank_details_staff_same_school_fk',
     }),
   ],
 );

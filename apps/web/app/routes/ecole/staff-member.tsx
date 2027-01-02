@@ -4,19 +4,22 @@ import {
   type MemberLeaves,
   type SchoolPermission,
   type SchoolAccess,
+  type StaffBankDetails,
   type StaffContract,
   type StaffMember,
   type StaffStructure,
 } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
+import { BankTab } from '~/components/staff/BankTab';
 import { ContractsTab } from '~/components/staff/ContractsTab';
 import { MemberLeavesTab } from '~/components/leave/MemberLeavesTab';
 import { DepartureSection } from '~/components/staff/DepartureSection';
 import { DocumentsTab } from '~/components/staff/DocumentsTab';
 import { HistoryTab } from '~/components/staff/HistoryTab';
+import { PhotoSection } from '~/components/staff/PhotoSection';
 import { PortalSection } from '~/components/staff/PortalSection';
 import { StaffForm } from '~/components/staff/StaffForm';
-import { contractBody, staffBody } from '~/components/staff/form-data';
+import { bankBody, contractBody, staffBody } from '~/components/staff/form-data';
 import { ActionNotice, LinkButton, Tabs } from '~/components/ui';
 import { ApiError, run, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
@@ -25,10 +28,11 @@ import { leaveAction } from '~/lib/leave-actions.server';
 import { useSchoolAccess } from '~/lib/school-access';
 import type { Route } from './+types/staff-member';
 
-const TABS = ['dossier', 'contrats', 'conges', 'documents', 'historique'] as const;
+const TABS = ['dossier', 'contrats', 'banque', 'conges', 'documents', 'historique'] as const;
 /** Onglets réservés à un droit particulier. */
 const TAB_PERMISSIONS: Partial<Record<(typeof TABS)[number], SchoolPermission>> = {
   contrats: 'salary.read',
+  banque: 'bank.manage',
   conges: 'leave.request',
 };
 
@@ -44,14 +48,15 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const tab = allowed.find((name) => name === wanted) ?? 'dossier';
   const path = `/school/staff/${encodeURIComponent(params.staffId)}`;
   try {
-    const [member, structure, contracts, leaves, leaveSettings] = await Promise.all([
+    const [member, structure, contracts, bank, leaves, leaveSettings] = await Promise.all([
       api.get<StaffMember>(path),
       tab === 'dossier' ? api.get<StaffStructure>('/school/staff-structure') : null,
       tab === 'contrats' ? api.get<StaffContract[]>(`${path}/contracts`) : null,
+      tab === 'banque' ? api.get<{ details: StaffBankDetails | null }>(`${path}/bank`) : null,
       tab === 'conges' ? api.get<MemberLeaves>(`${path}/leaves`) : null,
       tab === 'conges' ? api.get<LeaveRules>('/school/leave-settings') : null,
     ]);
-    return { tab, member, structure, contracts, leaves, leaveSettings, today: todayIso() };
+    return { tab, member, structure, contracts, bank, leaves, leaveSettings, today: todayIso() };
   } catch (e) {
     if (e instanceof ApiError && e.status === 404)
       throw new Response('Dossier introuvable.', { status: 404 });
@@ -107,6 +112,18 @@ export async function action({ request, params }: Route.ActionArgs) {
           visibleToStaff: str(fd, 'visible') === 'on',
         });
       }, 'Document ajouté.');
+    case 'photo':
+      return run(async () => {
+        const fileId = await api.uploadIfAny(fd, 'photo', 'staff-photo');
+        if (!fileId) throw new ApiError(400, 'Choisissez une photo.');
+        await api.put(`${member}/photo`, { fileId });
+      }, 'Photo enregistrée.');
+    case 'removePhoto':
+      return run(() => api.put(`${member}/photo`, { fileId: null }), 'Photo retirée.');
+    case 'bank':
+      return run(() => api.put(`${member}/bank`, bankBody(fd)), 'Coordonnées enregistrées.');
+    case 'removeBank':
+      return run(() => api.del(`${member}/bank`), 'Coordonnées supprimées.');
     case 'shareDocument':
       return run(
         () =>
@@ -147,6 +164,7 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
   const tabs = [
     ['dossier', 'Dossier'],
     ['contrats', 'Contrats'],
+    ['banque', 'Banque'],
     ['conges', 'Congés'],
     ['documents', 'Documents'],
     ['historique', 'Historique'],
@@ -176,6 +194,7 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
       )}
       {d.tab === 'dossier' && d.structure && (
         <>
+          {editable && <PhotoSection key={member.photoFileId} member={member} />}
           {editable && can('salary.read') && <PortalSection member={member} />}
           <fieldset disabled={!editable} className="contents">
             <StaffForm
@@ -196,6 +215,9 @@ export default function StaffMemberPage({ loaderData: d, actionData }: Route.Com
           editable={active && can('contracts.write')}
           today={d.today}
         />
+      )}
+      {d.bank && (
+        <BankTab key={d.bank.details?.updatedAt} details={d.bank.details} editable={active} />
       )}
       {d.leaves && d.leaveSettings && (
         <MemberLeavesTab

@@ -89,6 +89,7 @@ const TABLES = [
   t.staffContracts,
   t.staffEvents,
   t.staffDocuments,
+  t.staffBankDetails,
   t.staffChangeRequests,
   t.schoolAccess,
   t.staffAttendance,
