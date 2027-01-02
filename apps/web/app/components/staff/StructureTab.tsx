@@ -50,15 +50,22 @@ export function StructureTab({ structure }: { structure: StaffStructure }) {
             <StructureRow
               key={campus.id}
               {...campus}
-              detail={[campus.city, campus.address, campus.phone].filter(Boolean).join(' · ')}
+              detail={[
+                campus.managerName && `Responsable : ${campus.managerName}`,
+                campus.city,
+                campus.address,
+                campus.phone,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               intent="removeCampus"
-              action={<CampusEditButton campus={campus} />}
+              action={<CampusEditButton campus={campus} managers={structure.managers} />}
             />
           ))}
         </ul>
         <Form method="post" key={structure.campuses.length} className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="intent" value="campus" />
-          <CampusFields />
+          <CampusFields managers={structure.managers} />
           <Button type="submit" icon="plus" className="sm:col-span-2">
             Ajouter le campus
           </Button>

@@ -95,19 +95,22 @@ export class StaffStructureController {
         .orderBy(asc(teachers.name)),
       getSetting(this.db, sid, 'staff'),
     ]);
+    const managers = people.map((person) => ({
+      id: person.id,
+      name: `${person.lastName} ${person.firstName}`.trim(),
+    }));
     return {
       campuses: sites.map(
         ({ campus: { schoolId: _s, ...campus }, staffCount }) => ({
           ...campus,
+          managerName:
+            managers.find(({ id }) => id === campus.managerId)?.name ?? null,
           staffCount,
         }),
       ),
       departments: services,
       contractAlertDays: setting.contractAlertDays,
-      managers: people.map((person) => ({
-        id: person.id,
-        name: `${person.lastName} ${person.firstName}`.trim(),
-      })),
+      managers,
       freeTeachers: scope.campusId ? [] : free,
     };
   }
@@ -119,6 +122,7 @@ export class StaffStructureController {
     body: z.infer<typeof campusInputSchema>,
   ) {
     const schoolId = await this.writable(user);
+    await this.assertManager(schoolId, body.managerId);
     const id = randomUUID();
     await this.guarded(() =>
       this.db.insert(campuses).values({ ...body, id, schoolId }),
@@ -134,6 +138,7 @@ export class StaffStructureController {
     body: z.infer<typeof campusInputSchema>,
   ) {
     const schoolId = await this.writable(user);
+    await this.assertManager(schoolId, body.managerId);
     const rows = await this.guarded(() =>
       this.db
         .update(campuses)
@@ -186,6 +191,22 @@ export class StaffStructureController {
     const schoolId = schoolOf(user);
     await this.policy.assertWritable(schoolId);
     return schoolId;
+  }
+
+  /** Le responsable d'un campus travaille dans l'école, sur ce campus ou un autre. */
+  private async assertManager(schoolId: string, managerId: string | null) {
+    if (!managerId) return;
+    const [person] = await this.db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(
+        and(
+          eq(staff.id, managerId),
+          eq(staff.schoolId, schoolId),
+          isNull(staff.archivedAt),
+        ),
+      );
+    if (!person) throw new NotFoundException('Responsable introuvable.');
   }
 
   private async removeUnused(

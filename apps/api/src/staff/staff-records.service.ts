@@ -188,6 +188,15 @@ export class StaffRecordsService {
         .update(staff)
         .set({ status: 'Parti', leftOn, archivedAt: new Date() })
         .where(eq(staff.id, id));
+      await tx
+        .update(campuses)
+        .set({ managerId: null })
+        .where(
+          and(
+            eq(campuses.managerId, id),
+            eq(campuses.schoolId, scope.schoolId),
+          ),
+        );
       await this.access.log(tx, user, before, [
         { label: 'Départ', to: leftOn, reason },
       ]);

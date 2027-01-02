@@ -22,7 +22,7 @@ jobs:
           LICENSE_PUBLIC_KEY: ${{ vars.LICENSE_PUBLIC_KEY }}
           VERSION: ${{ inputs.version }}
         run: deploy/preparer-local.sh "$VERSION" "$RUNNER_TEMP"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: scovia-local-${{ inputs.version }}
           path: ${{ runner.temp }}/scovia-local-*.tar.gz
