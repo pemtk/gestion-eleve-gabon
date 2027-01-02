@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Form } from 'react-router';
-import { Button, Field, Input } from '~/components/ui';
+import { Button, Field } from '~/components/ui';
 import { useManualCodes } from '~/lib/manual-codes';
+import { CodeInput } from './CodeInput';
 
 /** Attente avant de pouvoir redemander un code (limite appliquée par l'API). */
 const WAIT_SECONDS = 60;
@@ -37,15 +38,7 @@ export function OtpForm({
           label="Code à 6 chiffres"
           hint={manualCodes ? 'Pas de code ? Demandez-le à la direction.' : undefined}
         >
-          <Input
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            pattern="\d{6}"
-            required
-            className="tnum !min-h-13 text-center font-heading text-[28px] tracking-[.3em]"
-          />
+          <CodeInput />
         </Field>
         <Button type="submit" disabled={busy} className="!min-h-13 text-[19px]">
           Valider

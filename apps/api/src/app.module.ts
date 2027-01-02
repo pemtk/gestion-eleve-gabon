@@ -70,6 +70,11 @@ import { ParentLinkService } from './learning/parent/parent-link.service.js';
 import { AuthThrottleService } from './auth/auth-throttle.service.js';
 import { OtpService } from './auth/otp.service.js';
 import { AuthSessionService } from './auth/auth-session.service.js';
+import { TwoStepAccountsController } from './auth/two-step/two-step-accounts.controller.js';
+import { TwoStepController } from './auth/two-step/two-step.controller.js';
+import { TwoStepLoginService } from './auth/two-step/two-step-login.service.js';
+import { TwoStepService } from './auth/two-step/two-step.service.js';
+import { TwoStepVerifierService } from './auth/two-step/two-step-verifier.service.js';
 import { PasswordService } from './auth/password.service.js';
 import { AuthService } from './auth/authentication.service.js';
 import { ConversationsController } from './messaging/conversations.controller.js';
@@ -230,6 +235,8 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     AdminLicensesController,
     InstallationController,
     ActivationCodesController,
+    TwoStepController,
+    TwoStepAccountsController,
     PayItemsController,
     PayrollController,
     SalaryPaymentsController,
@@ -276,6 +283,9 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     OtpService,
     AuthSessionService,
     PasswordService,
+    TwoStepVerifierService,
+    TwoStepLoginService,
+    TwoStepService,
     AuthService,
     SmsGateway,
     AccountsService,

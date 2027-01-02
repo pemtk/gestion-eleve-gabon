@@ -194,8 +194,15 @@
     {
       "idx": 27,
       "version": "7",
+      "when": 1798792810052,
+      "tag": "0027_even_killmonger",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
       "when": 1798793319349,
-      "tag": "0027_school_life",
+      "tag": "0028_school_life",
       "breakpoints": true
     }
   ]

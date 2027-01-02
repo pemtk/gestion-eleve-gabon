@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -37,6 +38,23 @@ export const users = pgTable(
   },
   (t) => [index('users_school_idx').on(t.schoolId)],
 );
+
+/** Connexion en deux étapes d'un compte : sans date d'activation, la clé attend encore son premier code. */
+export const twoStep = pgTable('two_step', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  /** Clé de l'application d'authentification, chiffrée (voir `two-step-crypto.ts`). */
+  secret: text('secret').notNull(),
+  /** Dernier intervalle de 30 secondes utilisé : un code ne sert qu'une fois. */
+  lastStep: bigint('last_step', { mode: 'number' }).notNull().default(0),
+  /** Empreintes des codes de secours restants. */
+  recoveryHashes: jsonb('recovery_hashes')
+    .$type<string[]>()
+    .notNull()
+    .default([]),
+  enabledAt: timestamp('enabled_at', { withTimezone: true }),
+});
 
 export const otpCodes = pgTable('otp_codes', {
   phone: text('phone').primaryKey(),

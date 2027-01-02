@@ -19,6 +19,7 @@ import {
   phoneSchema,
   ROLES,
   signupSchema,
+  twoStepLoginSchema,
   type Role,
 } from '@sge/shared';
 import { z } from 'zod';
@@ -26,6 +27,7 @@ import { CurrentUser, Public, type AuthUser } from '../common/auth.js';
 import { AuthService } from './authentication.service.js';
 import { AuthSessionService } from './auth-session.service.js';
 import { PasswordService } from './password.service.js';
+import { TwoStepLoginService } from './two-step/two-step-login.service.js';
 import { SignupService } from './signup.service.js';
 import { UserLookupService } from './user-lookup.service.js';
 import { WithoutLicense } from '../licensing/license.guard.js';
@@ -48,6 +50,7 @@ export class AuthController {
     private readonly sessions: AuthSessionService,
     private readonly users: UserLookupService,
     private readonly signups: SignupService,
+    private readonly twoStep: TwoStepLoginService,
   ) {}
 
   @Public()
@@ -57,6 +60,17 @@ export class AuthController {
     @Ip() ip: string,
   ) {
     return this.auth.login(body, ip);
+  }
+
+  /** Seconde étape : le code de l'application (ou de secours) échange la preuve de la première contre une session. */
+  @Public()
+  @Post('two-step')
+  completeTwoStep(
+    @Body({ schema: twoStepLoginSchema })
+    body: z.infer<typeof twoStepLoginSchema>,
+    @Ip() ip: string,
+  ) {
+    return this.twoStep.complete(body.challenge, body.code, ip);
   }
 
   @Public()

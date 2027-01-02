@@ -38,6 +38,8 @@ export const LIMITS = {
   smsPhone: { max: 5, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
   smsIp: { max: 300, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
   smsAll: { max: 1000, windowMs: 60 * 60_000, blockMs: 10 * 60_000 },
+  /** Second code de la connexion en deux étapes, par compte. */
+  twoStep: { max: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
   passwordChange: { max: 5, windowMs: 15 * 60_000, blockMs: 15 * 60_000 },
   /** Code d'invitation parent : essais d'un compte (réussis ou non), et échecs depuis une même adresse. */
   linkCodeUser: { max: 10, windowMs: 60 * 60_000, blockMs: 60 * 60_000 },
