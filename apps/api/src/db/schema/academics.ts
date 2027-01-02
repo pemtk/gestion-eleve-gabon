@@ -1,7 +1,9 @@
+import type { ReportCardContent } from '@sge/shared';
 import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   real,
@@ -71,7 +73,7 @@ export const grades = pgTable(
   ],
 );
 
-/** Coefficient de chaque matière dans la moyenne générale (propre à l'école). */
+/** Coefficient de chaque matière dans la moyenne générale : valeur de l'école, pour toutes ses classes. */
 export const schoolSubjects = pgTable(
   'school_subjects',
   {
@@ -82,6 +84,82 @@ export const schoolSubjects = pgTable(
     coefficient: integer('coefficient').notNull().default(1),
   },
   (t) => [primaryKey({ columns: [t.schoolId, t.name] })],
+);
+
+/** Coefficient d'une matière propre à une classe ; il remplace celui de l'école. */
+export const classSubjects = pgTable(
+  'class_subjects',
+  {
+    schoolId: text('school_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    classId: text('class_id').notNull(),
+    subject: text('subject').notNull(),
+    coefficient: integer('coefficient').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.classId, t.subject] }),
+    index('class_subjects_school_idx').on(t.schoolId),
+    foreignKey({
+      columns: [t.classId, t.schoolId],
+      foreignColumns: [classes.id, classes.schoolId],
+      name: 'class_subjects_class_same_school_fk',
+    }).onDelete('cascade'),
+  ],
+);
+
+/** Appréciation d'un enseignant sur le trimestre d'un élève, dans sa matière. */
+export const subjectRemarks = pgTable(
+  'subject_remarks',
+  {
+    id: serial('id').primaryKey(),
+    schoolId: text('school_id')
+      .notNull()
+      .references(() => organizations.id),
+    studentId: text('student_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    year: text('year').notNull(),
+    trimester: text('trimester').notNull(),
+    subject: text('subject').notNull(),
+    text: text('text').notNull(),
+    teacherId: text('teacher_id'),
+  },
+  (t) => [
+    uniqueIndex('subject_remarks_student_term_subject_uq').on(
+      t.studentId,
+      t.year,
+      t.trimester,
+      t.subject,
+    ),
+  ],
+);
+
+/** Bulletin d'un élève pour un trimestre : l'appréciation se prépare, le contenu est figé à la publication. */
+export const reportCards = pgTable(
+  'report_cards',
+  {
+    id: text('id').primaryKey(),
+    schoolId: text('school_id')
+      .notNull()
+      .references(() => organizations.id),
+    studentId: text('student_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    year: text('year').notNull(),
+    trimester: text('trimester').notNull(),
+    appreciation: text('appreciation').notNull().default(''),
+    content: jsonb('content').$type<ReportCardContent>(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('report_cards_student_term_uq').on(
+      t.studentId,
+      t.year,
+      t.trimester,
+    ),
+    index('report_cards_school_idx').on(t.schoolId),
+  ],
 );
 
 export const gradeCorrections = pgTable('grade_corrections', {

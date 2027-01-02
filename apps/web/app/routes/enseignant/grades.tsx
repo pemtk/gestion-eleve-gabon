@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useActionData } from 'react-router';
 import { PageHeader } from '~/components/blocks';
 import { ClassPicker } from '~/components/teacher/ClassPicker';
+import { GradeTabs } from '~/components/teacher/GradeTabs';
 import { GradeSheet } from '~/components/teacher/GradeSheet';
 import { NoClass } from '~/components/teacher/NoClass';
 import type { ClassStudent } from '~/components/teacher/types';
@@ -67,6 +68,7 @@ export default function Grades({
   return (
     <>
       <PageHeader kicker="Enseignant" title="Notes" />
+      <GradeTabs active="notes" />
       {!selected ? (
         <NoClass />
       ) : (

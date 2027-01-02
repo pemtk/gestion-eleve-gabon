@@ -36,6 +36,12 @@ import { TeacherGradesController } from './learning/teacher/teacher-grades.contr
 import { TeacherReportsController } from './learning/teacher/teacher-reports.controller.js';
 import { TeacherAnnouncementsController } from './learning/teacher/teacher-announcements.controller.js';
 import { SchoolAbsencesController } from './school/life/school-absences.controller.js';
+import { CoefficientsController } from './report-cards/coefficients.controller.js';
+import { MyReportCardsController } from './report-cards/my-report-cards.controller.js';
+import { ReportCardBuilder } from './report-cards/report-card-builder.service.js';
+import { ReportCardsController } from './report-cards/report-cards.controller.js';
+import { ReportCardsService } from './report-cards/report-cards.service.js';
+import { TeacherRemarksController } from './report-cards/teacher-remarks.controller.js';
 import { SchoolResultsController } from './school/life/school-results.controller.js';
 import { SchoolAnnouncementsController } from './school/life/school-announcements.controller.js';
 import { SchoolCasesController } from './school/life/school-cases.controller.js';
@@ -48,6 +54,7 @@ import { SchoolLinkRequestsController } from './school/users/school-link-request
 import { ParentChildrenService } from './learning/parent/parent-children.service.js';
 import { ParentChildrenController } from './learning/parent/parent-children.controller.js';
 import { ParentAlertsController } from './learning/parent/parent-alerts.controller.js';
+import { ParentResultsController } from './learning/parent/parent-results.controller.js';
 import { ParentRewardsController } from './learning/parent/parent-rewards.controller.js';
 import { AdminOrganizationsController } from './admin/admin-organizations.controller.js';
 import { AdminSubscriptionsController } from './admin/admin-subscriptions.controller.js';
@@ -208,6 +215,10 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolYearsController,
     SchoolAbsencesController,
     SchoolResultsController,
+    CoefficientsController,
+    ReportCardsController,
+    MyReportCardsController,
+    TeacherRemarksController,
     SchoolAnnouncementsController,
     SchoolCasesController,
     SchoolPilotMetricsController,
@@ -245,6 +256,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     StudentController,
     ParentChildrenController,
     ParentAlertsController,
+    ParentResultsController,
     ParentRewardsController,
     TeacherClassesController,
     TeacherAttendanceController,
@@ -274,6 +286,8 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     IncidentsService,
     ReferentsService,
     RollLessonsService,
+    ReportCardBuilder,
+    ReportCardsService,
     StudentFileService,
     StudentMovesService,
     TeacherMovesService,

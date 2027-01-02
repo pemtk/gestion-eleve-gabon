@@ -15,7 +15,7 @@ import {
   write,
   type Pdf,
   type TextStyle,
-} from '../../payroll/pdf/pdf-kit.js';
+} from '../../branding/pdf-kit.js';
 
 /* Rapport en PDF : A4 en largeur, en-tête de colonnes répété et pages numérotées. */
 

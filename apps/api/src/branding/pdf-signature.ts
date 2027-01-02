@@ -1,5 +1,5 @@
 import { colors } from '@sge/design-tokens';
-import type { DocumentBrand } from '../../branding/document-brand.js';
+import type { DocumentBrand } from './document-brand.js';
 import { PAGE, write, type Pdf } from './pdf-kit.js';
 
 const WIDTH = 190;

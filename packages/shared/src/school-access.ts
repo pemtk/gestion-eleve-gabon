@@ -169,6 +169,7 @@ export const SCHOOL_PAGE_PERMISSIONS: Record<string, SchoolPermission | SchoolPe
   '/ecole/emplois-du-temps': 'studies',
   '/ecole/absences': 'studies',
   '/ecole/resultats': 'studies',
+  '/ecole/bulletins': 'studies',
   '/ecole/vie-scolaire': 'cases.manage',
   '/ecole/annonces': 'communication',
   '/ecole/messages': 'communication',

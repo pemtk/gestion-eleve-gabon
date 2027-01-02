@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { average, formatGrade, plural, type Trimester } from '@sge/shared';
@@ -13,6 +14,7 @@ import { ErrorNote, SuccessNote } from './components/Notices';
 
 /** Saisie des notes d'une évaluation, par classe et par trimestre. */
 export function GradesScreen() {
+  const router = useRouter();
   const { send } = useSession();
   const { classes, current, selected, select, error: classError } = useClassPicker();
   const { data: roster, error } = useApi<{ id: string; name: string; initials: string }[]>(
@@ -132,6 +134,12 @@ export function GradesScreen() {
         label="Publier les notes"
         onPress={publish}
         disabled={!filled.length || !label.trim() || roster.some((r) => bad(r.id))}
+      />
+      <Btn
+        variant="secondary"
+        icon="pencil"
+        label="Appréciations du bulletin"
+        onPress={() => router.push(`/prof/appreciations?classId=${current.id}`)}
       />
     </Screen>
   );

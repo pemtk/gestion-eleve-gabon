@@ -203,6 +203,16 @@ La direction donne à chaque collaborateur son propre accès (page « Accès »,
 - Un compte « établissement » sans ligne dans `school_access` est la direction d'origine : il garde tous les droits.
 - Création, modification, retrait et rétablissement sont inscrits au journal d'audit.
 
+## Notes, coefficients et bulletins
+
+- Une moyenne de matière pondère chaque note par le coefficient de son évaluation ; la moyenne générale pondère chaque matière
+  par son coefficient : celui de la classe, sinon celui de l'école, sinon 1 (Configuration, onglet « Coefficients »). Arrondi au centième.
+- Les calculs sont dans `packages/shared/src/report-cards.ts` ; l'application, le web et le PDF donnent donc la même moyenne.
+- Bulletin : l'enseignant écrit une appréciation par matière, l'école une appréciation générale, puis publie classe par classe.
+  Le contenu est **figé** à la publication ; si une note ou un coefficient change, le bulletin passe à « À republier ».
+  Les bulletins d'une année passée ne changent plus. La moyenne annuelle paraît au 3ème trimestre.
+- Ex æquo : même rang, le suivant est sauté (1, 2, 2, 4). Un élève sans note n'est pas classé.
+
 ## Vie courante de l'école
 
 - **Départ et retour** : un élève ou un enseignant parti n'est jamais effacé. Son compte est fermé (le numéro redevient libre), ses notes,

@@ -1,7 +1,8 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
-import { formatGrade } from '@sge/shared';
+import { formatGrade, weightedAverage } from '@sge/shared';
 import type { Db } from '../db/db.module.js';
-import { evaluations, grades, schoolSubjects } from '../db/schema.js';
+import { evaluations, grades } from '../db/schema.js';
+import { loadCoefficients } from '../report-cards/coefficients.js';
 
 export interface SubjectResult {
   subject: string;
@@ -57,25 +58,19 @@ export async function subjectResults(
       ),
     )
     .orderBy(asc(evaluations.heldOn), asc(evaluations.createdAt));
-  const coefs = new Map(
-    (
-      await db
-        .select()
-        .from(schoolSubjects)
-        .where(eq(schoolSubjects.schoolId, schoolId))
-    ).map((s) => [s.name, s.coefficient]),
-  );
+  const coefs = await loadCoefficients(db, schoolId);
   const bySubject = new Map<string, typeof rows>();
   for (const r of rows)
     bySubject.set(r.e.subject, [...(bySubject.get(r.e.subject) ?? []), r]);
   const out = [...bySubject.entries()].map(([subject, list]) => {
-    const weight = list.reduce((n, r) => n + r.e.coefficient, 0);
-    const average =
-      list.reduce((n, r) => n + r.g.value * r.e.coefficient, 0) / (weight || 1);
+    const average = weightedAverage(
+      list.map((r) => ({ value: r.g.value, coefficient: r.e.coefficient })),
+    );
     return {
       subject,
-      coefficient: coefs.get(subject) ?? 1,
-      average: Math.round(average * 10) / 10,
+      // Après un changement de classe, la dernière classe notée décide.
+      coefficient: coefs(list.at(-1)!.e.classId, subject),
+      average: average ?? 0,
       notes: list.map((r) => ({
         label: r.e.label,
         value: r.g.value,
@@ -122,13 +117,9 @@ export function recentGrades(subjects: SubjectResult[], limit = 2) {
 }
 
 export function overallAverage(subjects: SubjectResult[]): number | null {
-  const weight = subjects.reduce((n, s) => n + s.coefficient, 0);
-  return weight
-    ? Math.round(
-        (subjects.reduce((n, s) => n + s.average * s.coefficient, 0) / weight) *
-          10,
-      ) / 10
-    : null;
+  return weightedAverage(
+    subjects.map((s) => ({ value: s.average, coefficient: s.coefficient })),
+  );
 }
 
 export { formatGrade };

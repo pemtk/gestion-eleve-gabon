@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { createPdf } from '../payroll/pdf/pdf-kit.js';
+import { createPdf } from './pdf-kit.js';
 
 const MAX_SIDE = 4000;
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);

@@ -1,6 +1,6 @@
 import type { Payslip } from '@sge/shared';
 import type { DocumentBrand } from '../../branding/document-brand.js';
-import { createPdf } from './pdf-kit.js';
+import { createPdf } from '../../branding/pdf-kit.js';
 import { drawPayslip } from './payslip-page.js';
 
 /** Un ou plusieurs bulletins réunis dans un même fichier PDF. */

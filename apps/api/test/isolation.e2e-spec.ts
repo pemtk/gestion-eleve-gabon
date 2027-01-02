@@ -413,6 +413,45 @@ describe('Isolation entre établissements', () => {
     expect((await get('/school/years', b)).body[0].active).toBe(true);
   });
 
+  it('coefficients, appréciations et bulletins d’une autre école restent invisibles et intouchables', async () => {
+    const send = (token: string, method: 'put' | 'post', path: string) =>
+      c.api()[method](path).set(c.as(token));
+    const { year } = (await get('/school/report-cards?classId=3b', a)).body;
+    const period = { year, trimester: 'T1' };
+    const scope = `classId=3b&year=${encodeURIComponent(year)}&trimester=T1`;
+    await send(a, 'put', '/school/coefficients')
+      .send({
+        classId: '3b',
+        coefficients: [{ subject: 'Matière secrète', coefficient: 9 }],
+      })
+      .expect(200);
+    await send(a, 'post', '/school/report-cards/publish')
+      .send({ ...period, classId: '3b' })
+      .expect(201);
+
+    expect(
+      JSON.stringify((await get('/school/coefficients', b)).body),
+    ).not.toContain('Matière secrète');
+    for (const path of ['', '/pdf'])
+      await c
+        .api()
+        .get(`/school/report-cards${path}?${scope}`)
+        .set(c.as(b))
+        .expect(404);
+    await send(b, 'put', '/school/coefficients')
+      .send({
+        classId: '3b',
+        coefficients: [{ subject: 'Matière secrète', coefficient: 1 }],
+      })
+      .expect(404);
+    await send(b, 'post', '/school/report-cards/publish')
+      .send({ ...period, classId: '3b' })
+      .expect(404);
+    await send(b, 'put', '/school/report-cards/s1/appreciation')
+      .send({ ...period, text: 'x' })
+      .expect(404);
+  });
+
   it('les personnes à joindre et le matricule restent propres à chaque école', async () => {
     const create = (token: string, classId: string) =>
       c

@@ -26,7 +26,7 @@ import {
   teachers,
   workSessions,
 } from '../db/schema.js';
-import { currentPeriod } from '../school/school-years.js';
+import { termResults } from './term-results.js';
 import { RewardNotifierService } from './reward-notifier.service.js';
 import { GamificationService } from './gamification.service.js';
 import {
@@ -36,12 +36,7 @@ import {
   taskStatusOf,
   tasksOfClass,
 } from './context.js';
-import {
-  latestSubjectResults,
-  overallAverage,
-  recentGrades,
-  subjectResults,
-} from './results.js';
+import { latestSubjectResults, recentGrades } from './results.js';
 
 /** Seuil sous lequel une complétion est signalée à l'enseignant (§4.3 : peut être invalidée). */
 const MIN_SECONDS = 60;
@@ -248,23 +243,7 @@ export class StudentController {
     @Query('trimester') asked?: string,
   ) {
     const me = await studentOf(this.db, user);
-    const current = await currentPeriod(this.db, schoolOf(user));
-    const trimester = asked ?? current.trimester;
-    const subjects = me
-      ? await subjectResults(
-          this.db,
-          me.schoolId,
-          me.id,
-          current.year,
-          trimester,
-        )
-      : [];
-    return {
-      trimester,
-      year: current.year,
-      average: overallAverage(subjects),
-      subjects,
-    };
+    return termResults(this.db, schoolOf(user), me?.id, asked);
   }
 
   /** Points, série, badges (obtenus et en cours) et historique des points. */

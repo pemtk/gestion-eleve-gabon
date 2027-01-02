@@ -53,6 +53,22 @@ export const configActions: Record<string, (api: Api, fd: FormData) => ReturnTyp
     ),
   unassign: (api, fd) =>
     run(() => api.del(`/school/assignments/${str(fd, 'id')}`), 'Affectation retirée.'),
+  coefficients: (api, fd) => {
+    const classId = str(fd, 'classId');
+    return run(
+      () =>
+        api.put('/school/coefficients', {
+          classId: classId || null,
+          coefficients: [...fd.keys()]
+            .filter((key) => key.startsWith('coef-'))
+            .map((key) => ({
+              subject: key.slice('coef-'.length),
+              coefficient: str(fd, key).trim() ? Number(str(fd, key).replace(',', '.')) : null,
+            })),
+        }),
+      'Coefficients enregistrés : les moyennes sont recalculées tout de suite.',
+    );
+  },
   photos: (api, fd) =>
     run(
       () =>

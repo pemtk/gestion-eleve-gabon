@@ -98,6 +98,7 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
       '/ecole/emplois-du-temps',
       '/ecole/absences',
       '/ecole/resultats',
+      '/ecole/bulletins',
       '/ecole/configuration',
       '/ecole/notifications',
     ]);

@@ -18,6 +18,8 @@ export type NoticeKind =
   | 'late'
   | 'grade_student'
   | 'grade_parent'
+  | 'report_card_student'
+  | 'report_card_parent'
   | 'task_due_student'
   | 'task_due_parent'
   | 'inactive'
@@ -51,6 +53,8 @@ export const NOTICE_ICONS: Record<NoticeKind, string> = {
   late: 'user-x',
   grade_student: 'award',
   grade_parent: 'award',
+  report_card_student: 'file-text',
+  report_card_parent: 'file-text',
   task_due_student: 'clock',
   task_due_parent: 'clock',
   inactive: 'moon',
@@ -105,6 +109,8 @@ const fr: Record<NoticeKind, Template> = {
   late: (p) => `${p.firstName} a été signalé en retard le ${p.date}.`,
   grade_student: (p) => `Nouvelle note : ${p.subject}, publiée (${p.label}).`,
   grade_parent: (p) => `Nouvelle note pour ${p.firstName} : ${p.subject} (${p.label}).`,
+  report_card_student: (p) => `Ton bulletin est disponible (${p.label}).`,
+  report_card_parent: (p) => `Bulletin disponible pour ${p.firstName} (${p.label}).`,
   task_due_student: (p) => `« ${p.title} » (${p.subject}) est à rendre ${p.due}.`,
   task_due_parent: (p) => `${p.firstName} n’a pas encore fait « ${p.title} » (${p.due}).`,
   inactive: (p) => `${p.firstName} n’a eu aucune activité depuis 3 jours.`,
