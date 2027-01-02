@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { compareClassNames } from '@sge/shared';
 import type { AuthUser } from '../common/auth.js';
 import { schoolOf } from '../common/auth.js';
 import type { Db } from '../db/db.module.js';
@@ -48,8 +49,8 @@ export async function teacherClasses(
     .innerJoin(classes, eq(classes.id, assignments.classId))
     .where(
       and(eq(assignments.teacherId, teacher.id), eq(assignments.schoolId, sid)),
-    )
-    .orderBy(asc(classes.name));
+    );
+  rows.sort((a, b) => compareClassNames(a.className, b.className));
   const counts = rows.length
     ? await db
         .select({ classId: students.classId, n: count() })

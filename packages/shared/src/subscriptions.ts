@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayIso } from './staff.js';
+import { todayIso } from './format.js';
 
 /* Abonnement d'une organisation : essai de 30 jours, période payée, état affiché. */
 

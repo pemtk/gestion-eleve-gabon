@@ -177,6 +177,23 @@ export function ActivityScreen() {
         ))}
       </View>
       <Btn
+        icon="award"
+        label="Voir ses résultats et bulletins"
+        onPress={() => router.push(`/parent/resultats?kid=${d.kid.id}`)}
+      />
+      <Btn
+        variant="secondary"
+        icon="calendar-check"
+        label="Absences et retards"
+        onPress={() => router.push(`/parent/absences?kid=${d.kid.id}`)}
+      />
+      <Btn
+        variant="secondary"
+        icon="wallet"
+        label="Frais de scolarité"
+        onPress={() => router.push(`/parent/scolarite?kid=${d.kid.id}`)}
+      />
+      <Btn
         icon="message-circle"
         label="Écrire à l’enseignant"
         onPress={() => router.push('/parent/messages')}

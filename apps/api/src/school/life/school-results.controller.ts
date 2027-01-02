@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { and, desc, eq, inArray, or } from 'drizzle-orm';
-import { gradeCorrectionSchema } from '@sge/shared';
+import { gradeCorrectionSchema, trimesterLabel } from '@sge/shared';
 import { z } from 'zod';
 import {
   CurrentUser,
@@ -28,12 +28,6 @@ import {
 import { currentPeriod } from '../school-years.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { Allow } from '../access/school-access.js';
-
-const TERMS: Record<string, string> = {
-  T1: '1er trimestre',
-  T2: '2ème trimestre',
-  T3: '3ème trimestre',
-};
 
 /** Résultats de l'école et corrections de notes publiées, avec motif (§7.7). */
 @Roles('etablissement')
@@ -137,7 +131,7 @@ export class SchoolResultsController {
       evaluationId: e.id,
       className,
       subject: e.subject,
-      term: TERMS[e.trimester] ?? e.trimester,
+      term: trimesterLabel(e.trimester),
       evaluation: e.label,
       average: values.length
         ? values.reduce((x, y) => x + y, 0) / values.length

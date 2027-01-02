@@ -27,6 +27,7 @@ import {
   timetableEntries,
 } from '../db/schema.js';
 import { SchoolPolicy } from './school.policy.js';
+import { TimetableConflictsService } from './timetable-conflicts.service.js';
 import { TimetableService } from './timetable.service.js';
 import { Allow } from './access/school-access.js';
 
@@ -39,6 +40,7 @@ export class SchoolTimetableController {
     @Inject(DB) private readonly db: Db,
     private readonly policy: SchoolPolicy,
     private readonly timetable: TimetableService,
+    private readonly conflicts: TimetableConflictsService,
   ) {}
 
   /** Grille complète d'une classe : créneaux récurrents, créneaux datés et annulations. */
@@ -59,10 +61,7 @@ export class SchoolTimetableController {
     await this.policy.assertWritable(sid);
     await this.assertClass(sid, classId);
     await this.assertTeacher(sid, body.teacherId);
-    const id = randomUUID();
-    await this.db.insert(timetableEntries).values({
-      id,
-      schoolId: sid,
+    const entry = {
       classId,
       subject: body.subject,
       teacherId: body.teacherId ?? null,
@@ -71,7 +70,11 @@ export class SchoolTimetableController {
       startTime: body.startTime,
       endTime: body.endTime,
       room: body.room || null,
-    });
+    };
+    if (!body.force) await this.conflicts.assertFree(sid, entry);
+    await this.db
+      .insert(timetableEntries)
+      .values({ id: randomUUID(), schoolId: sid, ...entry });
     return this.timetable.entriesForClass(sid, classId);
   }
 
@@ -104,6 +107,14 @@ export class SchoolTimetableController {
     if ((next.dayOfWeek == null) === (next.date == null))
       throw new BadRequestException(
         'Le créneau doit être hebdomadaire ou daté, pas les deux.',
+      );
+    if (next.endTime <= next.startTime)
+      throw new BadRequestException('La fin doit être après le début.');
+    if (!body.force)
+      await this.conflicts.assertFree(
+        sid,
+        { ...next, classId: entry.classId },
+        entryId,
       );
     await this.db
       .update(timetableEntries)

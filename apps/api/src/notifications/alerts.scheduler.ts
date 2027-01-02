@@ -55,7 +55,10 @@ export class AlertsScheduler {
       const roster = await this.db
         .select()
         .from(students)
-        .where(eq(students.classId, task.classId));
+        // Un élève sans téléphone ne peut pas valider de tâche : ses parents ne sont pas relancés.
+        .where(
+          and(eq(students.classId, task.classId), isNotNull(students.phone)),
+        );
       const done = new Set(
         (
           await this.db

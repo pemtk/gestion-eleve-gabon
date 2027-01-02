@@ -1,55 +1,72 @@
-import { ConflictException, Inject, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import type { NewStudent } from '@sge/shared';
 import { DB, type Db } from '../../db/db.module.js';
 import { isUniqueViolation } from '../../db/errors.js';
 import { AccountsService } from '../../accounts/accounts.service.js';
 import { students } from '../../db/schema.js';
+import { StudentFileService } from './student-file.service.js';
 import { code, codeExpiry } from './school-users.shared.js';
-import { Injectable } from '@nestjs/common';
 
+/** Inscription d'un élève, et lecture de sa fiche tant qu'il est dans l'école. */
 @Injectable()
 export class StudentEnrollmentService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly accounts: AccountsService,
+    private readonly file: StudentFileService,
   ) {}
 
-  /** Fiche élève + compte (sans mot de passe, à activer par SMS) dans une même transaction, sans envoyer l'invitation ; le numéro est celui de l'élève. */
-  async insertStudent(
-    schoolId: string,
-    v: { firstName: string; lastName: string; classId: string; phone: string },
-  ) {
+  /**
+   * Fiche élève et, s'il a son propre téléphone, son compte (sans mot de passe, à activer par SMS) dans une même transaction,
+   * sans envoyer l'invitation. Sans téléphone, `account` est nul : l'école et les parents suivent l'élève, lui ne se connecte pas.
+   */
+  async insertStudent(schoolId: string, input: NewStudent) {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        const row = await this.db.transaction(async (tx) => {
-          const account = await this.accounts.create(
-            {
-              role: 'eleve',
-              name: `${v.firstName} ${v.lastName}`,
-              phone: v.phone,
-              schoolId,
-              title: 'Élève',
-            },
-            tx,
-          );
-          const r = {
+        return await this.db.transaction(async (tx) => {
+          const account = input.phone
+            ? await this.accounts.createStudent(
+                { ...input, phone: input.phone, schoolId },
+                tx,
+              )
+            : null;
+          const student = {
             id: randomUUID(),
             schoolId,
-            ...v,
-            phone: account.phone,
-            userId: account.id,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            classId: input.classId,
+            number: await this.file.number(tx, schoolId, input.number),
+            sex: input.sex ?? '',
+            birthDate: input.birthDate ?? '',
+            birthPlace: input.birthPlace ?? '',
+            address: input.address ?? '',
+            phone: account?.phone ?? null,
+            userId: account?.id ?? null,
             code: code(),
             codeExpiresAt: codeExpiry(),
             activated: false,
             smsSent: false,
           };
-          await tx.insert(students).values(r);
-          return { r, account };
+          await tx.insert(students).values(student);
+          await this.file.setContacts(
+            tx,
+            schoolId,
+            student.id,
+            input.contacts ?? [],
+          );
+          return { student, account };
         });
-        return { student: row.r, account: row.account };
       } catch (e) {
-        if (!isUniqueViolation(e)) throw e; // code parent déjà pris : nouveau tirage (un numéro déjà utilisé est un 409 de AccountsService)
+        // Code parent déjà pris : nouveau tirage (numéro ou matricule déjà utilisé : 409, renvoyé tel quel).
+        if (!isUniqueViolation(e)) throw e;
       }
     }
     throw new ConflictException('Impossible de générer un code parent unique.');

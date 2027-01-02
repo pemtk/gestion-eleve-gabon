@@ -122,17 +122,25 @@ export function HomeScreen() {
               </Pressable>
             ))}
           </View>
-          <Pressable
-            onPress={() => router.push(`/prof/codes?classId=${cid}`)}
-            accessibilityRole="button"
-            style={{ minHeight: 48, flexDirection: 'row', gap: 10, alignItems: 'center' }}
-          >
-            <Icon name="qr-code" size={19} color={C.a[800]} />
-            <B size={14} color={C.a[800]} style={{ flex: 1 }}>
-              Codes d’invitation des parents
-            </B>
-            <Icon name="chevron-right" size={18} color={C.a[800]} />
-          </Pressable>
+          {(
+            [
+              ['qr-code', 'Codes d’invitation des parents', `/prof/codes?classId=${cid}`],
+              ['flag', 'Signaler une situation', `/prof/signaler?classId=${cid}`],
+            ] as const
+          ).map(([icon, label, to]) => (
+            <Pressable
+              key={label}
+              onPress={() => router.push(to)}
+              accessibilityRole="button"
+              style={{ minHeight: 48, flexDirection: 'row', gap: 10, alignItems: 'center' }}
+            >
+              <Icon name={icon} size={19} color={C.a[800]} />
+              <B size={14} color={C.a[800]} style={{ flex: 1 }}>
+                {label}
+              </B>
+              <Icon name="chevron-right" size={18} color={C.a[800]} />
+            </Pressable>
+          ))}
         </Card>
       )}
       {d.currentTask && (
@@ -172,7 +180,7 @@ export function HomeScreen() {
           Mes classes
         </H>
         {d.classes.map((c) => (
-          <Card key={c.id} style={{ gap: 8 }}>
+          <Card key={`${c.id}|${c.subject}`} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <H size={20} semi>
                 {c.name}

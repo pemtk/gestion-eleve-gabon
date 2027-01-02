@@ -88,7 +88,24 @@ export function AbsenceLine({ row: r }: { row: AbsenceRow }) {
         data-label="Justification"
         className={r.justification ? 'px-2' : 'px-2 italic text-accent-800'}
       >
-        {r.justification ?? 'Non justifié'}
+        <div>
+          {r.justification ?? 'Non justifié'}
+          {!r.justification && r.parentReason && (
+            <Form
+              method="post"
+              preventScrollReset
+              className="text-[12.5px] text-neutral-700 not-italic"
+            >
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="status" value={r.status} />
+              <input type="hidden" name="justification" value={r.parentReason} />
+              Parent : {[r.parentReason, r.parentNote].filter(Boolean).join(', ')}
+              <Button type="submit" variant="ghost" className="!px-0">
+                Accepter ce motif
+              </Button>
+            </Form>
+          )}
+        </div>
       </div>
       <div className="px-1">
         <Button

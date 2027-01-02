@@ -17,7 +17,15 @@ import type { Executor } from '../accounts/accounts.service.js';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { isUniqueViolation } from '../db/errors.js';
-import { assignments, evaluations, schoolYears } from '../db/schema.js';
+import {
+  assignments,
+  evaluations,
+  fees,
+  reportCards,
+  schoolYears,
+  subjectRemarks,
+} from '../db/schema.js';
+import { syncStudentFees } from '../fees/sync-student-fees.js';
 import { Allow } from './access/school-access.js';
 import { SchoolPolicy } from './school.policy.js';
 
@@ -73,6 +81,8 @@ export class SchoolYearsController {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
     return this.db.transaction(async (tx) => {
+      // Ce qui reste dû pour l'année qui se termine est arrêté avant d'en changer.
+      await syncStudentFees(tx, sid);
       await tx
         .update(schoolYears)
         .set({ active: false })
@@ -132,5 +142,11 @@ export class SchoolYearsController {
       .where(
         and(eq(evaluations.schoolId, sid), inArray(evaluations.year, from)),
       );
+    // Bulletins, appréciations et tarifs suivent le libellé de leur année.
+    for (const table of [reportCards, subjectRemarks, fees])
+      await tx
+        .update(table)
+        .set({ year: to })
+        .where(and(eq(table.schoolId, sid), inArray(table.year, from)));
   }
 }

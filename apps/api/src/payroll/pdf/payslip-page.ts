@@ -9,7 +9,10 @@ import {
 } from '@sge/shared';
 import type { DocumentBrand } from '../../branding/document-brand.js';
 import { drawPayslipHeader } from './payslip-header.js';
-import { drawSignature, signatureHeight } from './payslip-signature.js';
+import {
+  drawSignature,
+  signatureHeight,
+} from '../../branding/pdf-signature.js';
 import {
   box,
   heightOf,
@@ -18,7 +21,7 @@ import {
   rule,
   write,
   type Pdf,
-} from './pdf-kit.js';
+} from '../../branding/pdf-kit.js';
 
 const { neutral } = colors;
 type Ramp = AccentPalette['ramp'];

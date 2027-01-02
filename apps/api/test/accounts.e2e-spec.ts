@@ -549,8 +549,8 @@ describe('Création des comptes (PostgreSQL)', () => {
     expect(
       res.skippedRows.map((r: { reason: string }) => r.reason).sort(),
     ).toEqual([
-      'Numéro déjà utilisé par un autre compte',
       'Numéro en double dans le fichier',
+      'Un compte existe déjà avec ce numéro.',
     ]);
     const rows = await dbOf(app)
       .select()

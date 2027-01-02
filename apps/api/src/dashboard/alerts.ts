@@ -100,7 +100,7 @@ export function alertsOf(
     out.push({
       icon: 'user-x',
       title: at('Comptes élèves peu activés'),
-      text: `${m.activation} % des comptes élèves activés (${m.t.activated} sur ${m.t.students}).`,
+      text: `${m.activation} % des comptes élèves activés (${m.t.activated} sur ${m.t.accounts}).`,
       cta: 'Voir les comptes',
       to: links.accounts,
     });

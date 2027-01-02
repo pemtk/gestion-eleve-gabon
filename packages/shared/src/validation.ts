@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { COUNTRIES, countryByCode, DEFAULT_COUNTRY, type CountryCode } from './countries.js';
+import { todayIso } from './format.js';
 import { SCHOOL_LEVELS } from './types.js';
 
 /** Seuil de confidentialité : une cellule de moins de 10 individus est masquée (§9.2). */
@@ -143,6 +144,11 @@ export const gradeInputSchema = z.object({
   trimester: z.enum(['T1', 'T2', 'T3']),
   label: z.string().min(1),
   coefficient: z.number().positive(),
+  /** Jour de l'évaluation ; celui de la saisie s'il manque. */
+  heldOn: z.iso
+    .date('Date invalide.')
+    .refine((day) => day <= todayIso(), 'La date de l’évaluation ne peut pas être à venir.')
+    .optional(),
   entries: z.array(
     z.object({
       studentId: z.string(),
@@ -160,7 +166,6 @@ export const gradeCorrectionSchema = z.object({
 export const ATTENDANCE_STATUSES = ['P', 'A', 'R'] as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 export const JUSTIFICATIONS = ['Maladie', 'Raison familiale', 'Transport', 'Autre'] as const;
-
 export const attendanceSchema = z.object({
   classId: z.string(),
   /** Jour de l'appel au format ISO (AAAA-MM-JJ). */
@@ -190,13 +195,6 @@ export const reportInputSchema = z.object({
   studentId: z.string(),
   kind: z.enum(REPORT_KINDS),
   description: z.string().trim().min(1),
-});
-
-export const newStudentSchema = z.object({
-  lastName: z.string().trim().min(1),
-  firstName: z.string().trim().min(1),
-  phone: phoneInputSchema,
-  classId: z.string(),
 });
 
 export const inviteSchema = z.object({

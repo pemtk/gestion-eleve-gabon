@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayIso } from './staff.js';
+import { todayIso } from './format.js';
 import { phoneInputSchema, taskInputSchema } from './validation.js';
 
 /* Vie courante de l'école : trimestre en cours, modification et départ d'un élève ou d'un enseignant, correction d'une tâche. */
@@ -16,6 +16,15 @@ export function currentTrimester(
   return TRIMESTERS[Math.min(Math.max(started, 1), TRIMESTERS.length) - 1]!;
 }
 
+/** Trimestres où l'on peut noter : ceux qui ont commencé. Sans dates enregistrées, tous. */
+export function openTrimesters(
+  terms: readonly { start: string }[],
+  today = todayIso(),
+): Trimester[] {
+  if (!terms.length) return [...TRIMESTERS];
+  return TRIMESTERS.slice(0, TRIMESTERS.indexOf(currentTrimester(terms, today)) + 1);
+}
+
 const notFuture = (message: string) =>
   z.iso.date('Date invalide.').refine((day) => day <= todayIso(), message);
 
@@ -27,13 +36,6 @@ export const DEPARTURE_REASONS = [
   'Autre',
 ] as const;
 
-/** Modification de la fiche d'un élève : identité, téléphone, classe (un changement de classe est un transfert). */
-export const studentUpdateSchema = z.object({
-  lastName: z.string().trim().min(1, 'Le nom est obligatoire.'),
-  firstName: z.string().trim().min(1, 'Le prénom est obligatoire.'),
-  phone: phoneInputSchema,
-  classId: z.string().min(1),
-});
 export const studentDepartureSchema = z.object({
   leftOn: notFuture('La date de départ ne peut pas être à venir.'),
   reason: z.enum(DEPARTURE_REASONS),

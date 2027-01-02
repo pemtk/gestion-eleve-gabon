@@ -21,14 +21,15 @@ export function TeachersTab({ d }: { d: UsersData }) {
           <Field label="Téléphone">
             <Input name="phone" inputMode="tel" placeholder="Ex. +236 70 12 34 56" required />
           </Field>
-          <Button type="submit" icon="send" disabled={!d.sms}>
-            {manualCodes ? 'Créer le compte' : 'Inviter par SMS'}
+          <Button type="submit" icon="send">
+            {manualCodes || !d.sms ? 'Créer le compte' : 'Inviter par SMS'}
           </Button>
         </Form>
         {!d.sms && (
           <div className="mt-3 flex items-center gap-2 text-[13px] text-accent-800">
-            <Icon name="lock" size={14} />
-            Invitations par SMS incluses à partir de la formule Standard.
+            <Icon name="info" size={14} className="flex-none" />
+            L’invitation par SMS commence à la formule Standard. Le compte est créé quand même :
+            l’enseignant l’active avec son numéro, en choisissant « Code SMS ».
           </div>
         )}
       </Section>
@@ -64,7 +65,7 @@ export function TeachersTab({ d }: { d: UsersData }) {
               </div>
               <div className="flex flex-wrap items-center px-2">
                 <TeacherMoves teacher={t} />
-                {t.status !== 'Activé' && !manualCodes && <ResendInviteButton id={t.id} />}
+                {t.status !== 'Activé' && !manualCodes && d.sms && <ResendInviteButton id={t.id} />}
               </div>
             </div>
           ))}

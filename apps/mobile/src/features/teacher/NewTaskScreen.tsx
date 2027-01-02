@@ -69,7 +69,7 @@ export function NewTaskScreen() {
   return (
     <Screen gap={16}>
       <Header title="Nouvelle tâche" sub={`${current.name} · ${current.subject}`} close />
-      <ClassPicker classes={classes} selected={selected} onSelect={select} />
+      <ClassPicker withSubject classes={classes} selected={selected} onSelect={select} />
       <Seg
         value={type}
         onChange={setType}

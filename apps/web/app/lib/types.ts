@@ -1,6 +1,13 @@
-import type { AttendanceStatus, Student, Teacher } from '@sge/shared';
+import type { AttendanceStatus, Student, Teacher, Sex, StudentContact } from '@sge/shared';
 
 export type StudentRow = Student & {
+  /** Renseignements facultatifs : chaîne vide quand ils ne sont pas saisis. */
+  number: string;
+  sex: '' | Sex;
+  birthDate: string;
+  birthPlace: string;
+  address: string;
+  contacts: StudentContact[];
   className: string;
   codeLabel: string;
   codeValidUntil: string;
@@ -37,10 +44,16 @@ export type AbsenceRow = {
   lesson: string;
   status: AttendanceStatus;
   justification: string | null;
+  /** Motif indiqué par un parent, à accepter ou non. */
+  parentReason: string | null;
+  parentNote: string;
 };
 export type SubscriptionInfo = {
   plan: import('@sge/shared').Plan;
   suspended: boolean;
+  /** « Actif », « Essai · 12 j », « Essai terminé », « À renouveler » ou « Suspendu ». */
+  status: string;
+  onTrial: boolean;
   requestedPlan: import('@sge/shared').Plan | null;
   features: { sms: boolean; stats: boolean; network: boolean; diocese: boolean };
   included: string[];

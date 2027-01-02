@@ -68,6 +68,7 @@ export async function action({ request }: Route.ActionArgs) {
     startTime: str(fd, 'startTime'),
     endTime: str(fd, 'endTime'),
     room: str(fd, 'room') || null,
+    force: str(fd, 'force') === '1',
   };
   if (intent === 'update')
     return run(() => api.patch(`/school/timetable/${id}`, body), 'Créneau modifié.');

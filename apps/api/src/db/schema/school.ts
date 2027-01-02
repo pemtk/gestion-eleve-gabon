@@ -44,6 +44,13 @@ export const students = pgTable(
     id: text('id').primaryKey(),
     firstName: text('first_name').notNull(),
     lastName: text('last_name').notNull(),
+    /** Matricule, propre à l'école (« E-0001 » s'il n'est pas saisi). */
+    number: text('number').notNull(),
+    /** « F » ou « M » ; vide = non renseigné, comme les champs suivants. */
+    sex: text('sex').notNull().default(''),
+    birthDate: text('birth_date').notNull().default(''),
+    birthPlace: text('birth_place').notNull().default(''),
+    address: text('address').notNull().default(''),
     /** Classe actuelle ; null après un départ : l'élève quitte ainsi les appels, listes et effectifs, et ses notes restent. */
     classId: text('class_id'),
     /** Départ : jour (AAAA-MM-JJ), motif et dernière classe fréquentée. */
@@ -54,6 +61,7 @@ export const students = pgTable(
     userId: text('user_id')
       .references(() => users.id)
       .unique(),
+    /** Téléphone de l'élève lui-même, s'il en a un : sans lui, pas de compte élève. */
     phone: text('phone'),
     /** Code d'invitation parent (8 chiffres), et date après laquelle il ne rattache plus sans l'accord de l'école. */
     code: text('code').notNull().unique(),
@@ -65,12 +73,34 @@ export const students = pgTable(
   },
   (t) => [
     index('students_school_idx').on(t.schoolId),
+    uniqueIndex('students_school_number_uq').on(t.schoolId, t.number),
     // La classe d'un élève doit appartenir à la même école que l'élève (garantie assurée par la base).
     foreignKey({
       columns: [t.classId, t.schoolId],
       foreignColumns: [classes.id, classes.schoolId],
       name: 'students_class_same_school_fk',
     }),
+  ],
+);
+
+/** Personnes à joindre pour un élève (père, mère, tuteur…), saisies par l'école. Ce ne sont pas des comptes : voir `student_parents`. */
+export const studentContacts = pgTable(
+  'student_contacts',
+  {
+    id: serial('id').primaryKey(),
+    schoolId: text('school_id')
+      .notNull()
+      .references(() => organizations.id),
+    studentId: text('student_id')
+      .notNull()
+      .references(() => students.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    relation: text('relation').notNull(),
+    phone: text('phone').notNull(),
+  },
+  (t) => [
+    index('student_contacts_student_idx').on(t.studentId),
+    index('student_contacts_school_phone_idx').on(t.schoolId, t.phone),
   ],
 );
 

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { addDays, todayIso } from '@sge/shared';
+import { addDays, compareClassNames, todayIso } from '@sge/shared';
 import { ABSENCE_COLUMNS, AbsenceLine, STATUS_LABEL } from '~/components/absences/AbsenceLine';
 import { Pagination, PeriodPicker, PageHeader } from '~/components/blocks';
 import { ActionNotice, Button, LinkButton, Section, Select, cx } from '~/components/ui';
@@ -31,7 +31,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     to,
     today,
     list: paginate(found, params.get('page'), PAGE_SIZE),
-    classNames: [...new Set(rows.map((r) => r.className))],
+    classNames: [...new Set(rows.map((r) => r.className))].sort(compareClassNames),
     classe,
     exportOk: sub.features.stats,
   };

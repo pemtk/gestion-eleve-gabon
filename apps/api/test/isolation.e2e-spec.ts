@@ -278,13 +278,23 @@ describe('Isolation entre établissements', () => {
 
   it('chaque école a son propre abonnement', async () => {
     const admin = await c.token('admin');
-    // B est en formule Essentiel : pas d'invitation SMS ; A (Standard) oui
+    // B est en formule Essentiel : l'enseignant a son compte, mais aucun SMS ne part ; A (Standard) l'invite par SMS
     expect(
       (
         await post('/school/teachers/invite', b, {
           name: 'Test B',
           phone: '07 00 00 01',
-        }).expect(403)
+        }).expect(201)
+      ).body,
+    ).toMatchObject({ smsIncluded: false, smsSent: false });
+    const own = (await get('/school/students', b).expect(200)).body as {
+      id: string;
+    }[];
+    expect(
+      (
+        await post(`/school/students/${own[0]!.id}/send-code`, b, {}).expect(
+          403,
+        )
       ).body.code,
     ).toBe('PLAN_REQUIRED');
     await post('/school/teachers/invite', a, {
@@ -411,6 +421,134 @@ describe('Isolation entre établissements', () => {
     await send('post', `/school/years/${yearA}/activate`).expect(404);
     expect((await get('/school/years', a)).body[0].active).toBe(true);
     expect((await get('/school/years', b)).body[0].active).toBe(true);
+  });
+
+  it('tarifs, comptes et encaissements d’une autre école restent invisibles et intouchables', async () => {
+    const day = todayIso();
+    const send = (
+      token: string,
+      method: 'get' | 'put' | 'post' | 'delete',
+      path: string,
+      body?: object,
+    ) => c.api()[method](path).set(c.as(token)).send(body);
+    const fee = { label: 'Tarif secret', amount: '9000', dueOn: day };
+    const feeId = (await send(a, 'post', '/school/fees', fee).expect(201)).body
+      .id as string;
+    const payment = { amount: '1000', paidOn: day, method: 'Espèces' };
+    const account = '/school/fee-accounts/s1';
+    const paymentId = (
+      await send(a, 'post', `${account}/payments`, payment).expect(201)
+    ).body.id as string;
+
+    for (const path of ['/school/fees', '/school/fee-accounts'])
+      expect(JSON.stringify((await get(path, b)).body)).not.toContain('secret');
+    expect(
+      (await get(`/school/fee-payments?month=${day.slice(0, 7)}`, b)).body,
+    ).toEqual([]);
+    for (const row of (await get('/school/fee-accounts', b)).body)
+      expect(row.due).toBe('0.00');
+    await send(b, 'put', `/school/fees/${feeId}`, fee).expect(404);
+    await send(b, 'delete', `/school/fees/${feeId}`).expect(404);
+    await send(b, 'post', '/school/fees', {
+      ...fee,
+      classIds: ['3b'],
+    }).expect(404);
+    await send(b, 'get', account).expect(404);
+    await send(b, 'post', `${account}/payments`, payment).expect(404);
+    await send(b, 'put', `${account}/discount`, {
+      feeId,
+      amount: '10',
+      reason: 'x',
+    }).expect(404);
+    await send(b, 'get', `/school/fee-payments/${paymentId}/pdf`).expect(404);
+    await send(b, 'post', `/school/fee-payments/${paymentId}/cancel`, {
+      reason: 'x',
+    }).expect(404);
+    expect(
+      (
+        await send(b, 'post', '/school/fee-reminders', {
+          studentIds: ['s1'],
+        }).expect(201)
+      ).body,
+    ).toEqual({ reminded: 0, unreachable: 0 });
+  });
+
+  it('coefficients, appréciations et bulletins d’une autre école restent invisibles et intouchables', async () => {
+    const send = (token: string, method: 'put' | 'post', path: string) =>
+      c.api()[method](path).set(c.as(token));
+    const { year } = (await get('/school/report-cards?classId=3b', a)).body;
+    const period = { year, trimester: 'T1' };
+    const scope = `classId=3b&year=${encodeURIComponent(year)}&trimester=T1`;
+    await send(a, 'put', '/school/coefficients')
+      .send({
+        classId: '3b',
+        coefficients: [{ subject: 'Matière secrète', coefficient: 9 }],
+      })
+      .expect(200);
+    await send(a, 'post', '/school/report-cards/publish')
+      .send({ ...period, classId: '3b' })
+      .expect(201);
+
+    expect(
+      JSON.stringify((await get('/school/coefficients', b)).body),
+    ).not.toContain('Matière secrète');
+    for (const path of ['', '/pdf'])
+      await c
+        .api()
+        .get(`/school/report-cards${path}?${scope}`)
+        .set(c.as(b))
+        .expect(404);
+    await send(b, 'put', '/school/coefficients')
+      .send({
+        classId: '3b',
+        coefficients: [{ subject: 'Matière secrète', coefficient: 1 }],
+      })
+      .expect(404);
+    await send(b, 'post', '/school/report-cards/publish')
+      .send({ ...period, classId: '3b' })
+      .expect(404);
+    await send(b, 'put', '/school/report-cards/s1/appreciation')
+      .send({ ...period, text: 'x' })
+      .expect(404);
+  });
+
+  it('les personnes à joindre et le matricule restent propres à chaque école', async () => {
+    const create = (token: string, classId: string) =>
+      c
+        .api()
+        .post('/school/students')
+        .set(c.as(token))
+        .send({
+          lastName: 'Contact',
+          firstName: 'Isolé',
+          classId,
+          number: 'MAT-1',
+          contacts: [
+            { name: 'Parent A', relation: 'Père', phone: '+24107990077' },
+          ],
+        })
+        .expect(201);
+    const ownClass = (await get('/school/classes', b)).body[0].id as string;
+    const created = (await create(a, '3b')).body.student.id as string;
+    const listB = (await get('/school/students', b)).body;
+    expect(JSON.stringify(listB)).not.toContain('Parent A');
+    // Le même matricule peut exister dans deux écoles.
+    await create(b, ownClass);
+    await c
+      .api()
+      .patch(`/school/students/${created}`)
+      .set(c.as(b))
+      .send({
+        lastName: 'X',
+        firstName: 'Y',
+        classId: ownClass,
+        contacts: [],
+      })
+      .expect(404);
+    const row = (await get('/school/students', a)).body.find(
+      (s: { id: string }) => s.id === created,
+    );
+    expect(row.contacts).toHaveLength(1);
   });
 
   it('le référent vie scolaire est propre à chaque école', async () => {

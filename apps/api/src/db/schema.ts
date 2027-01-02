@@ -18,3 +18,4 @@ export * from './schema/salary-payments.js';
 export * from './schema/recruitment.js';
 export * from './schema/branding.js';
 export * from './schema/licensing.js';
+export * from './schema/fees.js';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStudentCsv, parseStudentCsv, validateStudentRow } from './csv.js';
+import { buildStudentCsv, parseStudentCsv, studentOfRow, validateStudentRow } from './csv.js';
 
 const classes = ['3ème B', '4ème A'];
 
@@ -27,10 +27,7 @@ describe('parseStudentCsv', () => {
     expect(
       parseStudentCsv('nom;prénom;téléphone;classe\nA;B;07123456;3ème B', classes).rows[0]?.error,
     ).toBeUndefined();
-    expect(parseStudentCsv('nom;prénom\nA;B', classes).missingColumns).toEqual([
-      'téléphone',
-      'classe',
-    ]);
+    expect(parseStudentCsv('nom;prénom\nA;B', classes).missingColumns).toEqual(['classe']);
   });
 });
 
@@ -51,6 +48,54 @@ describe('validateStudentRow / buildStudentCsv', () => {
       { nom: 'Mba', prenom: 'Léa', phone: '07 12 34 56', classe: '3ème B' },
     ]);
     expect(parseStudentCsv(csv, classes).rows[0]?.error).toBeUndefined();
+  });
+});
+
+describe('fiche complète', () => {
+  const header =
+    'nom;prénom;classe;téléphone;sexe;date de naissance;parent;lien;téléphone du parent';
+  const parse = (...lines: string[]) =>
+    parseStudentCsv([header, ...lines].join('\n'), classes).rows;
+
+  it('accepte un élève sans téléphone, et deux enfants avec le même parent', () => {
+    const rows = parse(
+      'Ngaro;Petit;3ème B;;M;05/03/2015;Ruth Ngaro;Mère;75 00 00 01',
+      'Ngaro;Grand;4ème A;;garçon;;Ruth Ngaro;mere;75 00 00 01',
+    );
+    expect(rows.map((row) => row.error)).toEqual([undefined, undefined]);
+    expect(studentOfRow(rows[0]!, 'c1')).toMatchObject({
+      phone: '',
+      sex: 'M',
+      birthDate: '2015-03-05',
+      contacts: [{ name: 'Ruth Ngaro', relation: 'Mère', phone: '75 00 00 01' }],
+    });
+  });
+
+  it('explique ce qui ne va pas', () => {
+    const rows = parse(
+      'A;Un;3ème B;;X;;;;',
+      'B;Deux;3ème B;;;31/02/2015;;;',
+      'C;Trois;3ème B;;;;Ruth;Mère;',
+      'D;Quatre;3ème B;;;;Ruth;cousine;75 00 00 01',
+    );
+    expect(rows.map((row) => row.error)).toEqual([
+      'Sexe : écrivez F ou M',
+      'Date de naissance : écrivez JJ/MM/AAAA',
+      'Téléphone du parent manquant',
+      'Lien inconnu',
+    ]);
+  });
+
+  it('les lignes corrigées gardent toutes leurs colonnes', () => {
+    const [row] = parse('Ngaro;Petit;3ème B;;F;05/03/2015;Ruth; « Mère » ;75 00 00 01');
+    const fixed = { ...row!, lien: 'Mère' };
+    const [again] = parseStudentCsv(buildStudentCsv([fixed]), classes).rows;
+    expect(again?.error).toBeUndefined();
+    expect(again).toMatchObject({
+      sexe: 'F',
+      naissance: '05/03/2015',
+      contact: 'Ruth',
+    });
   });
 });
 

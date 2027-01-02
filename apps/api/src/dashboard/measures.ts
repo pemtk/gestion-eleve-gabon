@@ -9,7 +9,7 @@ export function measures(s: SchoolStats) {
   const t = totals(s.classes);
   return {
     t,
-    activation: pct(t.activated, t.students),
+    activation: pct(t.activated, t.accounts),
     parents: pct(t.withParent, t.students),
     completion: pct(t.done, t.expected),
     gradeEntry: pct(t.gradesEntered, t.gradesExpected),

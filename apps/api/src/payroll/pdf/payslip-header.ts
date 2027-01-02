@@ -1,7 +1,7 @@
 import { colors } from '@sge/design-tokens';
 import { longDate, monthLabel, todayIso, type Payslip } from '@sge/shared';
 import type { DocumentBrand } from '../../branding/document-brand.js';
-import { PAGE, write, type Pdf } from './pdf-kit.js';
+import { PAGE, write, type Pdf } from '../../branding/pdf-kit.js';
 
 const LOGO = { width: 74, height: 54 };
 const RIGHT = 230;

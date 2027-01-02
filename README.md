@@ -203,6 +203,35 @@ La direction donne à chaque collaborateur son propre accès (page « Accès »,
 - Un compte « établissement » sans ligne dans `school_access` est la direction d'origine : il garde tous les droits.
 - Création, modification, retrait et rétablissement sont inscrits au journal d'audit.
 
+## Notes, coefficients et bulletins
+
+- Une moyenne de matière pondère chaque note par le coefficient de son évaluation ; la moyenne générale pondère chaque matière
+  par son coefficient : celui de la classe, sinon celui de l'école, sinon 1 (Configuration, onglet « Coefficients »). Arrondi au centième.
+- Les calculs sont dans `packages/shared/src/report-cards.ts` ; l'application, le web et le PDF donnent donc la même moyenne.
+- Bulletin : l'enseignant écrit une appréciation par matière, l'école une appréciation générale, puis publie classe par classe.
+  Le contenu est **figé** à la publication ; si une note ou un coefficient change, le bulletin passe à « À republier ».
+  Les bulletins d'une année passée ne changent plus. La moyenne annuelle paraît au 3ème trimestre.
+- Ex æquo : même rang, le suivant est sauté (1, 2, 2, 4). Un élève sans note n'est pas classé.
+
+## Frais de scolarité
+
+- **Tarifs** : fixés pour l'année active, pour toute l'école ou certaines classes (`fees`, `fee_classes`). Chaque élève inscrit reçoit sa ligne dans
+  `student_fees` (`syncStudentFees`) ; un élève parti garde les frais échus avant son départ ; les années passées ne bougent plus.
+- **Encaissements** (`/ecole/scolarite`) : versement total ou partiel, réparti du frais le plus ancien au plus récent (`settleCharges`). Chaque versement
+  crée un reçu PDF numéroté par école (R-000001). Un encaissement ne s'efface pas : il s'annule avec un motif et son reçu reste dans l'historique.
+- **Impayés** : filtre « En retard », téléphone de la personne à joindre, relance des parents dans l'application (aucun SMS).
+- **Droits** : `fees.collect` pour encaisser et relancer, `fees.manage` pour les tarifs, les réductions et les annulations.
+- **Parents** (application, `/parent/scolarite`) : reste à payer, échéances et reçus. Le paiement se fait auprès de l'école.
+
+## Essai, emplois du temps et absences
+
+- **Essai** : une école en essai dispose des fonctions de la formule Standard (`openFeatures`). Un enseignant peut être ajouté dans toutes les formules ;
+  sans SMS inclus, il active son compte avec « Code SMS » et son numéro.
+- **Conflits d'horaire** (`TimetableConflictsService`) : classe, enseignant ou salle déjà pris. L'API répond 409 `TIMETABLE_CONFLICT` ; `force: true` garde
+  le créneau (classes regroupées, demi-groupes).
+- **Motif d'absence** : le parent le donne dans l'application (`/parent/absences`), l'école l'accepte ou non sur la page des absences.
+- **Notes** : chaque évaluation porte sa date ; un trimestre qui n'a pas commencé est refusé.
+
 ## Vie courante de l'école
 
 - **Départ et retour** : un élève ou un enseignant parti n'est jamais effacé. Son compte est fermé (le numéro redevient libre), ses notes,
@@ -225,7 +254,7 @@ Les tableaux de bord (école, agent, partenaire, administrateur, vue réseau) so
 
 | Indicateur | Calcul |
 | --- | --- |
-| Élèves actifs | comptes élèves activés (code SMS saisi) / élèves de l'école |
+| Élèves actifs | comptes élèves activés (code SMS saisi) / élèves qui ont un téléphone ; les autres, sans compte, sont comptés à part |
 | Parents rattachés | élèves ayant au moins un parent rattaché / élèves |
 | Complétion des tâches | tâches terminées et non invalidées / (tâches publiées sur la période × élèves de la classe) — 7 jours (école, agent, réseau), 30 jours (partenaire) |
 | Notes saisies | notes enregistrées / (évaluations × élèves de la classe) |
@@ -338,7 +367,7 @@ mot de passe : leur titulaire les active avec le **code SMS** (« Code SMS » + 
 | Direction d'une école | l'administrateur | lors de la création de l'école (champs « Direction »), SMS d'invitation |
 | Agent, partenaire | l'administrateur | « Utilisateurs institutionnels » ; l'agent n'accède qu'aux écoles de son périmètre |
 | Enseignant | la direction | « Inviter un enseignant » (formule Standard et plus), renvoi possible |
-| Élève | la direction | création manuelle ou import CSV : fiche + compte dans la même transaction, code parent à 8 chiffres, valable 180 jours |
+| Élève | la direction | création manuelle ou import CSV : fiche avec matricule et personnes à joindre ; un compte seulement si l'élève a son propre téléphone (ajouté plus tard, il ouvre le compte ; retiré, il le ferme et libère le numéro) ; code parent à 8 chiffres, valable 180 jours |
 | Parent | lui-même | inscription, puis rattachement à ses enfants avec le code parent |
 
 Une école neuve se met donc en service **sans base de démonstration** : `SEED_DEMO=false`, création de l'administrateur,

@@ -134,6 +134,28 @@ export class AccountsService {
     }
   }
 
+  /** Compte d'un élève qui a son propre téléphone. */
+  createStudent(
+    student: {
+      firstName: string;
+      lastName: string;
+      phone: string;
+      schoolId: string;
+    },
+    ex: Executor = this.db,
+  ) {
+    return this.create(
+      {
+        role: 'eleve',
+        name: `${student.firstName} ${student.lastName}`,
+        phone: student.phone,
+        schoolId: student.schoolId,
+        title: 'Élève',
+      },
+      ex,
+    );
+  }
+
   /**
    * SMS d'invitation : rien à retenir, la personne ouvre l'application et choisit « Code SMS » avec son numéro.
    * (Le code lui-même est envoyé à ce moment-là, à sa demande : il reste valable quelques minutes seulement.)

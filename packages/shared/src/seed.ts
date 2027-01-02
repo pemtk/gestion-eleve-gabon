@@ -500,7 +500,7 @@ export const ALERT_PREFS = [
   { id: 'a1', label: 'Une tâche non faite 24 h avant l’échéance', on: true },
   { id: 'a2', label: 'Aucune activité pendant 3 jours', on: true },
   { id: 'a3', label: 'Une absence ou un retard', on: true },
-  { id: 'a4', label: 'Une nouvelle note publiée', on: false },
+  { id: 'a4', label: 'Une nouvelle note publiée', on: true },
 ];
 
 /* ---- Enseignant ---- */
@@ -711,6 +711,8 @@ export const WEB_NAV: Record<WebSpace, NavItem[]> = {
     { icon: 'calendar-days', label: 'Emplois du temps', to: '/ecole/emplois-du-temps' },
     { icon: 'calendar-check', label: 'Absences', to: '/ecole/absences' },
     { icon: 'award', label: 'Résultats', to: '/ecole/resultats' },
+    { icon: 'scroll-text', label: 'Bulletins', to: '/ecole/bulletins' },
+    { icon: 'banknote', label: 'Frais de scolarité', to: '/ecole/scolarite' },
     { icon: 'megaphone', label: 'Annonces', to: '/ecole/annonces' },
     { icon: 'message-circle', label: 'Messages', to: '/ecole/messages' },
     { icon: 'shield', label: 'Vie scolaire', to: '/ecole/vie-scolaire' },

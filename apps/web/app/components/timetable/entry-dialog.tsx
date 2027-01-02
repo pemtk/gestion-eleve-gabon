@@ -27,8 +27,13 @@ export function EntryDialog({
   teachers: { id: string; name: string }[];
 }) {
   const [dated, setDated] = useState(false);
+  // Le résultat d'un créneau précédent ne s'affiche pas sur le suivant.
+  const [seen, setSeen] = useState<ActionResult>();
+  const failure = result !== seen && result && !result.ok ? result : null;
   useEffect(() => {
+    setSeen(result);
     if (target) setDated(target.mode === 'create' ? target.dated : target.entry.date != null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
   useEffect(() => {
     if (result?.ok) onClose();
@@ -100,11 +105,20 @@ export function EntryDialog({
         <Field label="Salle" hint="Facultatif">
           <Input name="room" defaultValue={editing?.room ?? ''} placeholder="Salle 12" />
         </Field>
-        {result && !result.ok && <p className="text-[13px] text-accent-800">{result.error}</p>}
-        <div className="flex justify-end gap-2">
+        {failure && (
+          <p role="alert" className="text-[13px] text-accent-800">
+            {failure.error}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             Annuler
           </Button>
+          {failure?.code === 'TIMETABLE_CONFLICT' && (
+            <Button type="submit" variant="secondary" name="force" value="1">
+              Garder quand même
+            </Button>
+          )}
           <Button type="submit">{editing ? 'Enregistrer' : 'Ajouter'}</Button>
         </div>
       </Form>

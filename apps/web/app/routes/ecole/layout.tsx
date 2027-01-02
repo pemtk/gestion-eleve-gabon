@@ -1,6 +1,5 @@
 import {
   canOpenPage,
-  planHas,
   type AppBranding,
   type LicenseNoticeView,
   type NavItem,
@@ -16,7 +15,9 @@ import type { Route } from './+types/layout';
 export async function loader({ request, url }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'ecole');
   const [sub, profile, nav, access, brand, license] = await Promise.all([
-    api.get<{ plan: Plan; suspended: boolean }>('/school/subscription'),
+    api.get<{ plan: Plan; suspended: boolean; features: { network: boolean } }>(
+      '/school/subscription',
+    ),
     api.get<{ name: string }>('/school/profile'),
     // Menu et pastilles viennent de l'API (compteurs de l'établissement connecté, jamais de valeurs figées).
     api.get<NavItem[]>('/nav'),
@@ -39,7 +40,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     showPlan: access.full && nav.some((item) => item.to === '/ecole/abonnement'),
     plan: sub.plan,
     suspended: sub.suspended,
-    lockedNav: planHas(sub.plan).network ? [] : ['Vue réseau'],
+    lockedNav: sub.features.network ? [] : ['Vue réseau'],
   };
 }
 

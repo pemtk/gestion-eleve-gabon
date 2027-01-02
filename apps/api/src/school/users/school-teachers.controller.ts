@@ -92,7 +92,8 @@ export class SchoolTeachersController {
   ) {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
-    await this.policy.require(sid, 'sms');
+    // Une école a besoin de ses enseignants dans toutes les formules ; seul l'envoi du SMS dépend de la formule.
+    const sms = (await this.policy.features(sid)).sms && !manualCodes();
     const { teacher, account } = await this.db.transaction(async (tx) => {
       const account = await this.accounts.create(
         {
@@ -112,18 +113,19 @@ export class SchoolTeachersController {
           userId: account.id,
           name: body.name,
           phone: account.phone,
-          status: 'Invitation envoyée',
+          status: sms || manualCodes() ? 'Invitation envoyée' : 'À activer',
         })
         .returning();
       return { teacher: teacher!, account };
     });
-    const smsSent = await this.inviteTeacher(teacher.id, account);
+    const smsSent = sms && (await this.inviteTeacher(teacher.id, account));
     const { userId: _u, ...rest } = teacher;
     return {
       ...rest,
-      status: invitationStatus(smsSent),
+      status: sms ? invitationStatus(smsSent) : teacher.status,
       assignments: '',
       smsSent,
+      smsIncluded: sms,
     };
   }
 

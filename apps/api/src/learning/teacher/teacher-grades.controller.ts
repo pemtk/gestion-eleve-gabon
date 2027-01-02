@@ -58,7 +58,11 @@ export class TeacherGradesController {
     const sid = schoolOf(user);
     await this.policy.assertWritable(sid);
     const mine = await assertTeaches(this.db, user, body.classId, body.subject);
-    const { year } = await currentPeriod(this.db, sid);
+    const { year, open } = await currentPeriod(this.db, sid);
+    if (!open.includes(body.trimester))
+      throw new BadRequestException(
+        'Ce trimestre n’a pas encore commencé : choisissez un trimestre en cours ou passé.',
+      );
     const ids = new Set(
       (await this.roster.roster(sid, body.classId)).map((s) => s.id),
     );
@@ -81,7 +85,7 @@ export class TeacherGradesController {
           trimester: body.trimester,
           label: body.label,
           coefficient: body.coefficient,
-          heldOn: todayIso(),
+          heldOn: body.heldOn ?? todayIso(),
           teacherId: mine.teacherId,
         })
         .onConflictDoNothing();

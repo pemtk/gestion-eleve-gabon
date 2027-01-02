@@ -143,7 +143,7 @@ export class SalaryPaymentsController {
     );
   }
 
-  @Allow('loans.manage')
+  @Allow('loans.manage', 'fees.collect')
   @Get('payment-settings')
   settings(@CurrentUser() user: AuthUser) {
     return getSetting(this.db, schoolOf(user), 'payments');

@@ -12,6 +12,7 @@ import type {
 } from '~/lib/types';
 import { useSchoolName } from '~/lib/school';
 import { paginate, searchable } from '~/lib/paginate';
+import { studentFile } from '~/lib/student-file.server';
 import { moveActions } from '~/lib/user-moves.server';
 import type { Route } from './+types/users';
 import { StudentsTab } from '../../components/users/StudentsTab';
@@ -39,9 +40,9 @@ export async function loader({ request }: Route.LoaderArgs) {
   const found = students.filter(
     (student) =>
       (!classId || student.classId === classId) &&
-      searchable(`${student.lastName} ${student.firstName} ${student.lastName}`).includes(
-        searchable(search),
-      ),
+      searchable(
+        `${student.lastName} ${student.firstName} ${student.lastName} ${student.number}`,
+      ).includes(searchable(search)),
   );
   const { rows, page, pages } = paginate(found, url.searchParams.get('page'), PAGE_SIZE);
   return {
@@ -71,21 +72,18 @@ export async function action({ request }: Route.ActionArgs) {
     case 'student':
       return run(
         () =>
-          api.post<{ smsSent: boolean; smsIncluded: boolean }>('/school/students', {
-            lastName: str(fd, 'lastName'),
-            firstName: str(fd, 'firstName'),
-            phone: str(fd, 'phone'),
-            classId: str(fd, 'classId'),
-          }),
+          api.post<{ smsSent: boolean; smsIncluded: boolean }>('/school/students', studentFile(fd)),
         (r) =>
-          r.smsSent
-            ? 'Élève créé. SMS d’activation envoyé ; code parent généré.'
-            : r.smsIncluded
-              ? 'Élève créé, mais le SMS n’est pas parti. Renvoyez l’invitation depuis sa fiche.'
-              : invited(
-                  'Élève créé, code parent généré.',
-                  'Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
-                ),
+          !str(fd, 'phone').trim()
+            ? 'Élève inscrit, sans compte. Son code parent est sur sa fiche.'
+            : r.smsSent
+              ? 'Élève créé. SMS d’activation envoyé ; code parent généré.'
+              : r.smsIncluded
+                ? 'Élève créé, mais le SMS n’est pas parti. Renvoyez l’invitation depuis sa fiche.'
+                : invited(
+                    'Élève créé, code parent généré.',
+                    'Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
+                  ),
       );
     case 'regenerate':
       return run(
@@ -108,7 +106,7 @@ export async function action({ request }: Route.ActionArgs) {
     case 'invite':
       return run(
         () =>
-          api.post<{ smsSent: boolean }>('/school/teachers/invite', {
+          api.post<{ smsSent: boolean; smsIncluded: boolean }>('/school/teachers/invite', {
             name: str(fd, 'name'),
             phone: str(fd, 'phone'),
           }),
@@ -117,7 +115,9 @@ export async function action({ request }: Route.ActionArgs) {
             'Compte créé.',
             r.smsSent
               ? 'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.'
-              : 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.',
+              : r.smsIncluded
+                ? 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.'
+                : 'Demandez à l’enseignant d’ouvrir Scovia et de choisir « Code SMS » avec son numéro.',
           ),
       );
     case 'resend':

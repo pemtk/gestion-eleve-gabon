@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import {
   isSuspended,
+  openFeatures,
   subscriptionStatus,
   type Plan,
   type SubscriptionPeriod,
@@ -17,6 +18,8 @@ export interface Subscription {
   /** Dernier jour couvert (AAAA-MM-JJ). */
   endsOn: string | null;
   requestedPlan: Plan | null;
+  /** Fonctions ouvertes (l'essai ouvre celles de la formule Standard). */
+  features: ReturnType<typeof openFeatures>;
 }
 
 const NO_SUBSCRIPTION: SubscriptionPeriod = {
@@ -35,8 +38,10 @@ export async function getSubscription(
     .from(orgSubscriptions)
     .where(eq(orgSubscriptions.orgId, schoolId));
   const period = row ?? NO_SUBSCRIPTION;
+  const plan = (row?.plan ?? 'Essentiel') as Plan;
   return {
-    plan: (row?.plan ?? 'Essentiel') as Plan,
+    plan,
+    features: openFeatures(plan, period.trial),
     suspended: isSuspended(period),
     status: subscriptionStatus(period),
     endsOn: period.endsOn,

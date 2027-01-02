@@ -64,7 +64,7 @@ export class ParentChildrenController {
         const absence = unjustified.find((a) => a.studentId === s.id);
         let status = 'Aucune activité enregistrée pour l’instant.';
         if (absence)
-          status = `Absent le ${dateLabel(absence.date).replace(/\.$/, '')}. Justifiez ou écrivez à l’école.`;
+          status = `Absent le ${dateLabel(absence.date).replace(/\.$/, '')}. ${absence.parentReason ? 'Votre motif attend la réponse de l’école.' : 'Donnez le motif depuis sa fiche.'}`;
         else {
           const l = await this.gamification.stats(s.id);
           status = `Tout va bien. ${l.doneToday} tâche${l.doneToday > 1 ? 's' : ''} faite${l.doneToday > 1 ? 's' : ''} aujourd’hui.`;

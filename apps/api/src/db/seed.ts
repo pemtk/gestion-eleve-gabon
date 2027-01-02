@@ -35,7 +35,12 @@ import {
   addDays,
   todayIso,
 } from '@sge/shared';
-import { dueToDate, initials, normalizePhone } from '@sge/shared';
+import {
+  dueToDate,
+  initials,
+  normalizePhone,
+  studentNumber,
+} from '@sge/shared';
 import { hashPassword } from '../auth/password.js';
 import type { Db } from './db.module.js';
 import { seedRecruitment } from './seed-recruitment.js';
@@ -50,6 +55,7 @@ const TABLES = [
   t.classes,
   t.students,
   t.studentParents,
+  t.studentContacts,
   t.teachers,
   t.linkRequests,
   t.schoolYears,
@@ -58,6 +64,13 @@ const TABLES = [
   t.grades,
   t.gradeCorrections,
   t.schoolSubjects,
+  t.classSubjects,
+  t.subjectRemarks,
+  t.reportCards,
+  t.fees,
+  t.feeClasses,
+  t.studentFees,
+  t.feePayments,
   t.announcements,
   t.cases,
   t.tasks,
@@ -333,8 +346,9 @@ export async function seedDemo(
       })),
     );
     await tx.insert(t.students).values(
-      STUDENTS.map((s) => ({
+      STUDENTS.map((s, index) => ({
         id: s.id,
+        number: studentNumber(index + 1),
         schoolId: S,
         firstName: s.firstName,
         lastName: s.lastName,
@@ -708,8 +722,9 @@ export async function seedDemo(
       })),
     );
     await tx.insert(t.students).values(
-      D.students.map((s) => ({
+      D.students.map((s, index) => ({
         id: s.id,
+        number: studentNumber(index + 1),
         schoolId: B,
         firstName: s.firstName,
         lastName: s.lastName,
@@ -774,8 +789,9 @@ export async function seedDemo(
         })),
       );
       await tx.insert(t.students).values(
-        R.students.map((s) => ({
+        R.students.map((s, index) => ({
           id: s.id,
+          number: studentNumber(index + 1),
           schoolId: E,
           firstName: s.firstName,
           lastName: s.lastName,
@@ -816,6 +832,7 @@ export async function seedDemo(
     });
     await tx.insert(t.students).values({
       ...JUNIOR.student,
+      number: studentNumber(1),
       schoolId: THIRD_SCHOOL_ID,
       phone: null,
       activated: false,

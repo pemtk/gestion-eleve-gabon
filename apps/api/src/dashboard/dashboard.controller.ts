@@ -6,7 +6,7 @@ import {
   Param,
 } from '@nestjs/common';
 import { eq, and } from 'drizzle-orm';
-import { DASHBOARDS, ROLE_OF_SPACE, planHas, type WebSpace } from '@sge/shared';
+import { DASHBOARDS, ROLE_OF_SPACE, type WebSpace } from '@sge/shared';
 import { CurrentUser, schoolOf, type AuthUser } from '../common/auth.js';
 import { DB, type Db } from '../db/db.module.js';
 import { schoolYears } from '../db/schema.js';
@@ -50,7 +50,7 @@ export class DashboardController {
     const data = DASHBOARDS[space];
     if (space === 'ecole') {
       const sid = schoolOf(user);
-      const { plan, suspended } = await getSubscription(this.db, sid);
+      const { plan, suspended, features } = await getSubscription(this.db, sid);
       const { body } = await this.schoolDashboard.school(sid);
       // L'en-tête porte le nom de l'établissement connecté (pas celui du jeu de démonstration).
       const head = {
@@ -65,7 +65,7 @@ export class DashboardController {
         head,
         plan,
         suspended,
-        statsLocked: !planHas(plan).stats,
+        statsLocked: !features.stats,
       };
     }
     if (space === 'agent') {
@@ -119,7 +119,7 @@ export class DashboardController {
   async network(@CurrentUser() user: AuthUser) {
     if (user.role !== 'etablissement') throw new ForbiddenException();
     const sid = schoolOf(user);
-    if (!planHas((await getSubscription(this.db, sid)).plan).network) {
+    if (!(await getSubscription(this.db, sid)).features.network) {
       throw new ForbiddenException({
         code: 'PLAN_REQUIRED',
         feature: 'network',

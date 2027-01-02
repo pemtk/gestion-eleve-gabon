@@ -1,9 +1,9 @@
 import { useFetcher } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
-import { formatPhone } from '@sge/shared';
 import { Avatar, Button, Notice, Section } from '~/components/ui';
 import { useManualCodes } from '~/lib/manual-codes';
 import type { ClassRow, StudentRow } from '~/lib/types';
+import { StudentIdentity } from './StudentIdentity';
 import { StudentMoves } from './StudentMoves';
 
 /** Fiche d'un élève : code parent à imprimer, parents rattachés, corrections et départ. */
@@ -42,7 +42,7 @@ export function StudentDetail({
             {s.firstName} {s.lastName}
           </div>
           <div className="text-[12.5px] text-neutral-700">
-            {s.className} · {s.phone ? formatPhone(s.phone) : 'pas de téléphone'}
+            {s.className} · {s.number}
           </div>
         </div>
       </div>
@@ -71,8 +71,12 @@ export function StudentDetail({
         >
           Imprimer la fiche
         </Button>
-        {!manualCodes && act('sendCode', 'Renvoyer l’invitation', 'message-square', !sms)}
+        {!manualCodes &&
+          s.phone &&
+          !s.activated &&
+          act('sendCode', 'Renvoyer l’invitation', 'message-square', !sms)}
       </div>
+      <StudentIdentity student={s} />
       <div>
         <div className="mb-1 text-[11px] tracking-[.1em] text-accent-700 uppercase">
           Parents rattachés
