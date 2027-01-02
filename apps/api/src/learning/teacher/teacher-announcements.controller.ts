@@ -11,6 +11,7 @@ import {
 import { AnnouncementsService } from '../../announcements/announcements.service.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { announcements } from '../../db/schema.js';
+import { SchoolPolicy } from '../../school/school.policy.js';
 import { assertTeaches } from '../context.js';
 
 const announceSchema = z.object({
@@ -26,6 +27,7 @@ export class TeacherAnnouncementsController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly delivery: AnnouncementsService,
+    private readonly policy: SchoolPolicy,
   ) {}
 
   @Get('announcement-templates')
@@ -40,6 +42,7 @@ export class TeacherAnnouncementsController {
     @Body({ schema: announceSchema }) body: z.infer<typeof announceSchema>,
   ) {
     const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
     const cls = await assertTeaches(this.db, user, body.classId);
     const [a] = await this.db
       .insert(announcements)

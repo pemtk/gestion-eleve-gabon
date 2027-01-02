@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, ilike, ne, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, ilike, ne, or, type SQL, isNull } from 'drizzle-orm';
 import type { ActivationAccount, ActivationCode } from '@sge/shared';
 import { OtpService } from '../auth/otp.service.js';
 import { schoolOf, type AuthUser } from '../common/auth.js';
@@ -40,6 +40,7 @@ export class ActivationCodesService {
                   : undefined,
               )
             : eq(users.activated, false),
+          isNull(users.disabledAt),
         ),
       )
       .orderBy(asc(users.name), asc(users.id))

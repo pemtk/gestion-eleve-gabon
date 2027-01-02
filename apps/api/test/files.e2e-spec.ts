@@ -849,7 +849,7 @@ describe('Fichiers (PostgreSQL)', () => {
         'application/pdf',
       );
       const body = {
-        schoolId: 'Lycée Léon Mba',
+        schoolId: 'o2',
         date: '12 nov.',
         observations: 'Visite',
       };

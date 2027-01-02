@@ -35,6 +35,7 @@ export function ReportTable({ report }: { report: StaffReport }) {
     values.map((value, index) => (
       <td
         key={index}
+        data-label={index ? columns[index]!.label : undefined}
         className={cx('px-2 py-2.5', isRight(columns[index]!) && 'text-right whitespace-nowrap')}
       >
         {text(value, columns[index]!)}
@@ -43,7 +44,7 @@ export function ReportTable({ report }: { report: StaffReport }) {
   return (
     <Section title={report.title} note={plural(rows.length, 'ligne')} className="overflow-x-auto">
       <p className="mb-3 text-[13px] text-neutral-700">{report.scope}</p>
-      <table className="tnum w-full min-w-[640px] text-[13.5px]">
+      <table className="tnum data-table w-full sm:min-w-[640px] text-[13.5px]">
         <thead>
           <tr className="border-b border-accent-400 text-left text-[12px] text-neutral-700">
             {columns.map((column) => (

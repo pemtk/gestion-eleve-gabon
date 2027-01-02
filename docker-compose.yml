@@ -20,11 +20,21 @@ services:
       # Obligatoire (fichier .env) : l'API refuse de démarrer sans clé. Générer : openssl rand -hex 32
       JWT_SECRET: ${JWT_SECRET:-}
       CORS_ORIGIN: http://localhost:5173
+      # Adresse du site, citée dans les SMS d'invitation
+      WEB_URL: ${WEB_URL:-http://localhost:5173}
       # true = charge les comptes de démonstration (mot de passe connu) dans une base vide. Jamais pour une école réelle.
       SEED_DEMO: ${SEED_DEMO:-false}
       # Sans démo : crée le premier administrateur au démarrage (voir README « Comptes »).
       BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Opérateur SMS (voir .env.example) ; vide = aucun SMS ne part.
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      SMS_SENDER: ${SMS_SENDER:-Scovia}
+      D7_API_TOKEN: ${D7_API_TOKEN:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BUDGETSMS_USERNAME: ${BUDGETSMS_USERNAME:-}
+      BUDGETSMS_USERID: ${BUDGETSMS_USERID:-}
+      BUDGETSMS_HANDLE: ${BUDGETSMS_HANDLE:-}
       # Fichiers téléversés : volume local par défaut ; FILES_DRIVER=s3 (+ FILES_S3_*) pour un stockage objet.
       FILES_DRIVER: ${FILES_DRIVER:-local}
     volumes: ['files:/data/files']

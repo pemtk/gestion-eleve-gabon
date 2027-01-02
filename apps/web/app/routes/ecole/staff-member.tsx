@@ -134,10 +134,15 @@ export async function action({ request, params }: Route.ActionArgs) {
       );
     case 'portalOpen':
       return run(
-        () => api.post<{ invited: boolean }>(`${member}/portal/open`),
+        () => api.post<{ invited: boolean; smsSent: boolean }>(`${member}/portal/open`),
         (r) =>
           r.invited
-            ? invited('« Mon dossier » est ouvert.', 'Un SMS d’invitation est envoyé.')
+            ? invited(
+                '« Mon dossier » est ouvert.',
+                r.smsSent
+                  ? 'Un SMS d’invitation est envoyé.'
+                  : 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.',
+              )
             : '« Mon dossier » est ouvert dans l’espace habituel de cette personne.',
       );
     case 'portalClose':

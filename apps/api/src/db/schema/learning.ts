@@ -121,7 +121,7 @@ export const alertPrefs = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.id] })],
 );
 
-/** Appel : une ligne par élève, classe et jour. Source unique des absences et retards (vue de l'école comprise). */
+/** Appel : une ligne par élève, classe, jour et cours. Source unique des absences et retards (vue de l'école comprise). */
 export const attendanceRecords = pgTable(
   'attendance_records',
   {
@@ -135,6 +135,9 @@ export const attendanceRecords = pgTable(
       .references(() => students.id, { onDelete: 'cascade' }),
     /** Jour de l'appel, au format ISO (AAAA-MM-JJ). */
     date: text('date').notNull(),
+    /** Cours de l'emploi du temps (« 08:00 – 10:00 ») ; vide = appel de la journée, quand la classe n'a pas de cours planifié ce jour-là. */
+    lesson: text('lesson').notNull().default(''),
+    subject: text('subject'),
     /** P présent, A absent, R en retard. */
     status: text('status').notNull(),
     justification: text('justification'),
@@ -144,6 +147,7 @@ export const attendanceRecords = pgTable(
     uniqueIndex('attendance_class_date_student_uq').on(
       t.classId,
       t.date,
+      t.lesson,
       t.studentId,
     ),
     index('attendance_school_date_idx').on(t.schoolId, t.date),

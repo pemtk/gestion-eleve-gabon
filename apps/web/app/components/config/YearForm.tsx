@@ -1,17 +1,17 @@
 import { Form } from 'react-router';
-import { Button, Field, Input, Section, Tag } from '~/components/ui';
-import type { Year } from './types';
+import { Button, Field, Input, Section } from '~/components/ui';
+import type { YearDraft } from './types';
 
-export function YearForm({ year }: { year: Year }) {
+/** Création ou modification d'une année scolaire et de ses trois trimestres. */
+export function YearForm({ year, onCancel }: { year: YearDraft; onCancel?: () => void }) {
   return (
     <Form method="post" className="flex flex-col gap-5">
-      <Section
-        title="Nouvelle année scolaire"
-        note={year.active ? <Tag tone="hi">Active</Tag> : <Tag>Brouillon</Tag>}
-      >
+      <input type="hidden" name="intent" value="saveYear" />
+      <input type="hidden" name="id" value={year.id ?? ''} />
+      <Section title={year.id ? `Modifier ${year.label}` : 'Nouvelle année scolaire'}>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Libellé">
-            <Input name="label" defaultValue={year.label} required />
+            <Input name="label" defaultValue={year.label} placeholder="Ex. 2027–2028" required />
           </Field>
           <Field label="Date de début">
             <Input name="start" type="date" defaultValue={year.start} required />
@@ -27,7 +27,7 @@ export function YearForm({ year }: { year: Year }) {
       >
         <div className="flex flex-col gap-3">
           {year.terms.map((t, i) => (
-            <div key={t.name} className="grid items-end gap-3 sm:grid-cols-[1.2fr_1fr_1fr_.6fr]">
+            <div key={i} className="grid items-end gap-3 sm:grid-cols-[1.2fr_1fr_1fr_.6fr]">
               <Field label={i === 0 ? 'Trimestre' : ''}>
                 <Input
                   name={`t${i}-name`}
@@ -69,11 +69,13 @@ export function YearForm({ year }: { year: Year }) {
         </div>
       </Section>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="submit" name="intent" value="saveYear" variant="secondary">
-          Créer en brouillon
-        </Button>
-        <Button type="submit" name="intent" value="activateYear" icon="power">
-          Activer
+        {onCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Fermer
+          </Button>
+        )}
+        <Button type="submit" icon="save">
+          Enregistrer
         </Button>
       </div>
     </Form>

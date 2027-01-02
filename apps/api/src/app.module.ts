@@ -1,3 +1,4 @@
+import './common/timezone.js';
 import { Global, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { StandardSchemaValidationPipe } from '@nestjs/common';
@@ -19,7 +20,7 @@ import {
   RefreshTokens,
 } from './auth/refresh-tokens.service.js';
 import { RateLimiter } from './common/rate-limiter.js';
-import { SmsGateway } from './auth/sms.gateway.js';
+import { SmsGateway } from './sms/sms.gateway.js';
 import { AuthGuard, RolesGuard } from './common/auth.js';
 import { DbModule } from './db/db.module.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';
@@ -92,6 +93,16 @@ import { AlertsScheduler } from './notifications/alerts.scheduler.js';
 import { PartnerController } from './partner/partner.controller.js';
 import { PartnerService } from './partner/partner.service.js';
 import { CasesService } from './school/cases.service.js';
+import { SchoolClassesController } from './school/school-classes.controller.js';
+import { SchoolYearsController } from './school/school-years.controller.js';
+import { ReferentsService } from './school/referents.service.js';
+import { StudentMovesService } from './school/users/student-moves.service.js';
+import { TeacherMovesService } from './school/users/teacher-moves.service.js';
+import { AccountLifecycleService } from './accounts/account-lifecycle.service.js';
+import { IncidentsService } from './incidents/incidents.service.js';
+import { RollLessonsService } from './learning/teacher/roll-lessons.service.js';
+import { TeacherTaskEditController } from './learning/teacher/teacher-task-edit.controller.js';
+import { AdminPaymentsController } from './admin/admin-payments.controller.js';
 import { SchoolConfigController } from './school/school-config.controller.js';
 import { SchoolTimetableController } from './school/school-timetable.controller.js';
 import { TimetableService } from './school/timetable.service.js';
@@ -192,6 +203,8 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolTeachersController,
     SchoolLinkRequestsController,
     SchoolConfigController,
+    SchoolClassesController,
+    SchoolYearsController,
     SchoolAbsencesController,
     SchoolResultsController,
     SchoolAnnouncementsController,
@@ -235,6 +248,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     TeacherClassesController,
     TeacherAttendanceController,
     TeacherTasksController,
+    TeacherTaskEditController,
     TeacherGradesController,
     TeacherReportsController,
     TeacherAnnouncementsController,
@@ -248,12 +262,19 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     PartnerController,
     AdminOrganizationsController,
     AdminSubscriptionsController,
+    AdminPaymentsController,
     AdminUsersController,
     AdminOversightController,
     AuditController,
     FilesController,
   ],
   providers: [
+    AccountLifecycleService,
+    IncidentsService,
+    ReferentsService,
+    RollLessonsService,
+    StudentMovesService,
+    TeacherMovesService,
     GamificationService,
     UserLookupService,
     AuthThrottleService,

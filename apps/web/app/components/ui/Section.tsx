@@ -23,7 +23,12 @@ export function Section({
       )}
     >
       {(title || note) && (
-        <div className="mb-3 flex items-baseline justify-between gap-3">
+        <div
+          className={cx(
+            'mb-3 flex flex-wrap items-baseline justify-between gap-x-3',
+            className?.includes('!px-0') && 'px-5',
+          )}
+        >
           {title && <h2 className="text-[21px]">{title}</h2>}
           {note && <div className="text-[12px] text-neutral-600">{note}</div>}
         </div>

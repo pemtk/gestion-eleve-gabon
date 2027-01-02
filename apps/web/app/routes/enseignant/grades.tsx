@@ -18,7 +18,9 @@ export async function loader({ request }: Route.LoaderArgs) {
         `/me/teacher/classes/${encodeURIComponent(selected.id)}/students`,
       )
     : [];
-  return { classes, selected, students };
+  // Trimestre en cours, proposé par défaut.
+  const { trimester } = await api.get<{ trimester: string }>('/me/teacher/period');
+  return { classes, selected, students, trimester };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -58,10 +60,10 @@ export async function action({ request }: Route.ActionArgs) {
 
 /** Saisie des notes d'une évaluation pour la classe choisie. */
 export default function Grades({
-  loaderData: { classes, selected, students },
+  loaderData: { classes, selected, students, trimester: current },
 }: Route.ComponentProps) {
   const result = useActionData<typeof action>();
-  const [trimester, setTrimester] = useState('T1');
+  const [trimester, setTrimester] = useState(current);
   return (
     <>
       <PageHeader kicker="Enseignant" title="Notes" />

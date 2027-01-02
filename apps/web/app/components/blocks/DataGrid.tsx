@@ -1,6 +1,6 @@
 import { Section, Tag, toneOf } from '../ui';
 
-/** Tableau à colonnes en grille (même gabarit que le design : en-têtes en petites capitales). */
+/** Tableau à colonnes en grille (en-têtes en petites capitales) ; sur téléphone, une fiche par ligne. */
 export function DataGrid({
   title,
   note,
@@ -18,11 +18,11 @@ export function DataGrid({
 }) {
   return (
     <Section title={title} note={note} className="overflow-x-auto pb-2">
-      <div role="table" className="min-w-[560px]" aria-label={title}>
+      <div role="table" className="sm:min-w-[560px]" aria-label={title}>
         <div
           role="row"
-          className="grid border-b border-divider text-[11px] tracking-[.08em] text-neutral-700 uppercase"
-          style={{ gridTemplateColumns: columns }}
+          className="data-head border-b border-divider text-[11px] tracking-[.08em] text-neutral-700 uppercase"
+          style={{ '--cols': columns } as React.CSSProperties}
         >
           {head.map((h, i) => (
             <div role="columnheader" key={`${h}-${i}`} className="px-2 py-2.5">
@@ -34,11 +34,16 @@ export function DataGrid({
           <div
             role="row"
             key={i}
-            className="grid border-b border-divider text-[13.5px] hover:bg-neutral-100"
-            style={{ gridTemplateColumns: columns }}
+            className="data-row border-b border-divider text-[13.5px] hover:bg-neutral-100"
+            style={{ '--cols': columns } as React.CSSProperties}
           >
             {row.map((cell, j) => (
-              <div role="cell" key={j} className="tnum flex items-center px-2 py-2.5">
+              <div
+                role="cell"
+                key={j}
+                data-label={j ? head[j] : undefined}
+                className="tnum flex items-center px-2 py-2.5"
+              >
                 {cell}
               </div>
             ))}

@@ -2,11 +2,12 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Inject,
   Post,
 } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
-import { gradeInputSchema } from '@sge/shared';
+import { gradeInputSchema, todayIso } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -24,7 +25,8 @@ import {
 } from '../../db/schema.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { assertTeaches } from '../context.js';
-import { todayIso } from './teacher.shared.js';
+import { SchoolPolicy } from '../../school/school.policy.js';
+import { currentPeriod } from '../../school/school-years.js';
 import { TeacherRosterService } from './teacher-roster.service.js';
 
 /** Saisie et publication des notes d'une évaluation. */
@@ -35,7 +37,14 @@ export class TeacherGradesController {
     @Inject(DB) private readonly db: Db,
     private readonly roster: TeacherRosterService,
     private readonly notifications: NotificationsService,
+    private readonly policy: SchoolPolicy,
   ) {}
+
+  /** Année et trimestre en cours : proposés par défaut à la saisie des notes. */
+  @Get('period')
+  period(@CurrentUser() user: AuthUser) {
+    return currentPeriod(this.db, schoolOf(user));
+  }
 
   /**
    * Publication des notes d'une évaluation (classe × matière × trimestre × libellé) : l'élève et le parent les voient aussitôt.
@@ -47,7 +56,9 @@ export class TeacherGradesController {
     @Body({ schema: gradeInputSchema }) body: z.infer<typeof gradeInputSchema>,
   ) {
     const sid = schoolOf(user);
+    await this.policy.assertWritable(sid);
     const mine = await assertTeaches(this.db, user, body.classId, body.subject);
+    const { year } = await currentPeriod(this.db, sid);
     const ids = new Set(
       (await this.roster.roster(sid, body.classId)).map((s) => s.id),
     );
@@ -66,6 +77,7 @@ export class TeacherGradesController {
           schoolId: sid,
           classId: body.classId,
           subject: body.subject,
+          year,
           trimester: body.trimester,
           label: body.label,
           coefficient: body.coefficient,
@@ -80,6 +92,7 @@ export class TeacherGradesController {
           and(
             eq(evaluations.classId, body.classId),
             eq(evaluations.subject, body.subject),
+            eq(evaluations.year, year),
             eq(evaluations.trimester, body.trimester),
             eq(evaluations.label, body.label),
           ),

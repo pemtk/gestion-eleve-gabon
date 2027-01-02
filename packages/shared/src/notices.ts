@@ -28,6 +28,8 @@ export type NoticeKind =
   | 'link_refused'
   | 'reward_reached'
   | 'case_received'
+  | 'case_new'
+  | 'absence_corrected'
   | 'staff_leave_requested'
   | 'staff_leave_decided'
   | 'staff_absence'
@@ -59,6 +61,8 @@ export const NOTICE_ICONS: Record<NoticeKind, string> = {
   link_refused: 'circle-x',
   reward_reached: 'gift',
   case_received: 'shield',
+  case_new: 'shield',
+  absence_corrected: 'user-check',
   staff_leave_requested: 'calendar-off',
   staff_leave_decided: 'calendar-off',
   staff_absence: 'user-x',
@@ -113,6 +117,9 @@ const fr: Record<NoticeKind, Template> = {
     `L’école a refusé votre rattachement à ${p.child}. Contactez-la si c’est une erreur.`,
   reward_reached: (p) => `${p.firstName} a atteint l’objectif de la récompense « ${p.title} ».`,
   case_received: () => 'Votre signalement a été reçu : l’école le prend en charge.',
+  case_new: () => 'Un nouveau signalement confidentiel attend votre accusé de réception.',
+  absence_corrected: (p) =>
+    `L’école a corrigé l’appel du ${p.date} : ${p.firstName} est noté ${p.status}${p.label ? ` (${p.label.toLowerCase()})` : ''}.`,
   staff_leave_requested: (p) => `${p.person} demande un congé (${p.date}).`,
   staff_leave_decided: (p) => `Votre congé (${p.date}) est au statut « ${p.status} ».`,
   staff_absence: (p) => `Vous êtes noté absent le ${p.date}, sans justificatif.`,

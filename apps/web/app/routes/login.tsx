@@ -23,7 +23,14 @@ import type { Route } from './+types/login';
 
 type Session = { accessToken: string; refreshToken: string; user: SessionUser };
 type Step = 'login' | 'otp' | 'two-step';
-type StepState = { step: Step; phone: string; challenge?: string; error: string | null };
+type StepState = {
+  step: Step;
+  phone: string;
+  /** Instant de l'envoi du code ; absent quand la réponse n'est pas un envoi. */
+  sentAt?: number;
+  challenge?: string;
+  error: string | null;
+};
 const TITLES: Record<Step, string> = {
   login: 'Bonjour !',
   otp: 'Code de vérification',
@@ -52,7 +59,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 /** Étape à reprendre après un refus : la même, sauf si le délai de la seconde est dépassé. */
 const retryStep = (intent: string, code?: string): Step =>
-  intent === 'verify'
+  intent === 'verify' || intent === 'resend'
     ? 'otp'
     : intent === 'two-step' && code !== 'two_step_expired'
       ? 'two-step'
@@ -77,8 +84,11 @@ export async function action({ request }: Route.ActionArgs): Promise<StepState |
       });
     } else {
       // Sélecteur pays (indicatif) + saisie nationale → numéro international E.164.
-      const phone = `+${str(fd, 'dial')}${str(fd, 'phone').replace(/\D/g, '')}`;
-      const mode = str(fd, 'mode') === 'otp' ? 'otp' : 'password';
+      const resend = intent === 'resend';
+      const phone = resend
+        ? str(fd, 'phone')
+        : `+${str(fd, 'dial')}${str(fd, 'phone').replace(/\D/g, '')}`;
+      const mode = resend || str(fd, 'mode') === 'otp' ? 'otp' : 'password';
       const res = await publicApi.post<Session | TwoStepChallenge | { otpRequired: true }>(
         '/auth/login',
         {
@@ -87,7 +97,7 @@ export async function action({ request }: Route.ActionArgs): Promise<StepState |
           password: str(fd, 'password'),
         },
       );
-      if ('otpRequired' in res) return { step: 'otp', phone, error: null };
+      if ('otpRequired' in res) return { step: 'otp', phone, sentAt: Date.now(), error: null };
       session = res;
     }
     if ('twoStepRequired' in session)
@@ -149,7 +159,7 @@ export default function Login({ loaderData, actionData }: Route.ComponentProps) 
           {step === 'two-step' ? (
             <TwoStepForm challenge={actionData!.challenge!} busy={busy} />
           ) : step === 'otp' ? (
-            <OtpForm phone={actionData!.phone} busy={busy} />
+            <OtpForm phone={actionData!.phone} sentAt={actionData!.sentAt ?? 0} busy={busy} />
           ) : (
             <PhoneForm busy={busy} />
           )}

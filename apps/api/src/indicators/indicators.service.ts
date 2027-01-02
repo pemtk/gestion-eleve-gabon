@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
+import { todayIso } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 
 export interface ClassStats {
@@ -79,7 +80,7 @@ export class IndicatorsService {
   async schools(ids: string[], days: number): Promise<SchoolStats[]> {
     if (!ids.length) return [];
     const since = new Date(Date.now() - days * 86_400_000);
-    const sinceDay = since.toISOString().slice(0, 10);
+    const sinceDay = todayIso(since);
     const [
       orgs,
       students,
@@ -121,7 +122,10 @@ export class IndicatorsService {
         WHERE t.school_id IN (${list(ids)}) AND t.created_at >= ${since} AND tc.status = 'done' AND tc.invalidated_at IS NULL GROUP BY t.class_id`),
       this.rows<{ class_id: string; evaluations: number; entered: number }>(sql`
         SELECT e.class_id, count(DISTINCT e.id)::int AS evaluations, count(g.id)::int AS entered
-        FROM evaluations e LEFT JOIN grades g ON g.evaluation_id = e.id WHERE e.school_id IN (${list(ids)}) GROUP BY e.class_id`),
+        FROM evaluations e LEFT JOIN grades g ON g.evaluation_id = e.id 
+        WHERE e.school_id IN (${list(ids)})
+          AND e.year = COALESCE((SELECT y.label FROM school_years y WHERE y.school_id = e.school_id AND y.active), '')
+        GROUP BY e.class_id`),
       this.rows<{
         class_id: string;
         records: number;
@@ -137,7 +141,7 @@ export class IndicatorsService {
                max(date) AS last
         FROM attendance_records WHERE school_id IN (${list(ids)}) GROUP BY class_id`),
       this.rows<{ school_id: string; total: number; active: number }>(
-        sql`SELECT school_id, count(*)::int AS total, count(*) FILTER (WHERE status = 'Activé')::int AS active FROM teachers WHERE school_id IN (${list(ids)}) GROUP BY school_id`,
+        sql`SELECT school_id, count(*)::int AS total, count(*) FILTER (WHERE status = 'Activé')::int AS active FROM teachers WHERE left_on IS NULL AND school_id IN (${list(ids)}) GROUP BY school_id`,
       ),
       this.rows<{ school_id: string; total: number }>(
         sql`SELECT school_id, count(*)::int AS total FROM cases WHERE school_id IN (${list(ids)}) AND kind = 'confidentiel' AND step = 1 GROUP BY school_id`,

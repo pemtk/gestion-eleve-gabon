@@ -1,5 +1,6 @@
+import { todayIso } from '@sge/shared';
 import { Controller, Get, Inject, Query } from '@nestjs/common';
-import { and, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import {
   CurrentUser,
   Roles,
@@ -50,7 +51,7 @@ export class SchoolPilotMetricsController {
     const since = new Date(Date.now() - days * 86_400_000)
       .toISOString()
       .slice(0, 10);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const sinceTs = new Date(`${since}T00:00:00Z`);
 
     // --- Effectifs de référence ---
@@ -66,7 +67,7 @@ export class SchoolPilotMetricsController {
       this.db
         .select({ id: students.id })
         .from(students)
-        .where(eq(students.schoolId, sid)),
+        .where(and(eq(students.schoolId, sid), isNull(students.leftOn))),
     ]);
 
     // --- A : adoption enseignants ---
@@ -127,7 +128,11 @@ export class SchoolPilotMetricsController {
       .from(studentParents)
       .innerJoin(students, eq(students.id, studentParents.studentId))
       .where(
-        and(eq(students.schoolId, sid), isNotNull(studentParents.parentUserId)),
+        and(
+          eq(students.schoolId, sid),
+          isNull(students.leftOn),
+          isNotNull(studentParents.parentUserId),
+        ),
       );
 
     const linkedStudents = new Set(linked.map((r) => r.studentId)).size;

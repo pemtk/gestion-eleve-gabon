@@ -78,7 +78,7 @@ export class ConversationContactsService {
       const kids = await this.db
         .select({
           schoolId: students.schoolId,
-          classId: students.classId,
+          classId: classes.id,
           className: classes.name,
         })
         .from(studentParents)
@@ -109,7 +109,7 @@ export class ConversationContactsService {
       }
     } else if (user.role === 'eleve' && user.schoolId) {
       const [me] = await this.db
-        .select({ classId: students.classId, className: classes.name })
+        .select({ classId: classes.id, className: classes.name })
         .from(students)
         .innerJoin(classes, eq(classes.id, students.classId))
         .where(

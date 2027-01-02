@@ -43,7 +43,7 @@ export interface Teacher {
   name: string;
   phone: string;
   assignments: string;
-  status: 'Activé' | 'Invitation envoyée' | 'Invitation expirée';
+  status: 'Activé' | 'Invitation envoyée' | 'Invitation non envoyée' | 'Invitation expirée';
 }
 
 export type TaskStatus = 'todo' | 'doing' | 'done';

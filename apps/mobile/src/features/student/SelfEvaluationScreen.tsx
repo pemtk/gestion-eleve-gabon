@@ -52,7 +52,7 @@ export function SelfEvaluationScreen() {
       router.replace({
         pathname: '/eleve/bravo',
         params: {
-          gained: String(res.data?.gained ?? 20),
+          gained: String(res.data?.gained ?? ''),
           points: String(res.data?.points ?? ''),
           streak: String(res.data?.streak ?? ''),
           badges: (res.data?.newBadges ?? []).map((b) => b.label).join('|'),

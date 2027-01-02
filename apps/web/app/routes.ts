@@ -117,6 +117,7 @@ export default [
       index('routes/admin/dashboard.tsx'),
       route('organisations', 'routes/admin/organizations.tsx'),
       route('abonnements', 'routes/admin/subscriptions.tsx'),
+      route('abonnements/:orgId', 'routes/admin/payments.tsx'),
       route('licences', 'routes/admin/licenses.tsx'),
       route('installation', 'routes/admin/installation.tsx'),
       route('codes', 'routes/shared/activation-codes.tsx', { id: 'admin-codes' }),

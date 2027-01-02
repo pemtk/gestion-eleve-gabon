@@ -1,6 +1,9 @@
-import { SCHOOL_YEAR } from '@sge/shared';
+import type { SCHOOL_YEAR } from '@sge/shared';
 
-export type Year = typeof SCHOOL_YEAR;
+/** Année scolaire enregistrée ; une seule est active. */
+export type Year = typeof SCHOOL_YEAR & { id: string };
+/** Valeurs de départ du formulaire ; sans identifiant pour une nouvelle année. */
+export type YearDraft = Omit<Year, 'id' | 'active'> & { id?: string };
 
 export type Assignment = {
   id: string;

@@ -11,3 +11,4 @@ export * from './Notice';
 export * from './Dialog';
 export * from './Avatar';
 export * from './ProgressBar';
+export * from './DialogForm';

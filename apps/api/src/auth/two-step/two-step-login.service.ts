@@ -40,7 +40,7 @@ export class TwoStepLoginService {
       .select()
       .from(users)
       .where(eq(users.id, userId));
-    if (!record?.activated) throw this.expired();
+    if (!record?.activated || record.disabledAt) throw this.expired();
     if (recovery)
       await this.audit.record({
         action: 'auth.two_step.recovery',

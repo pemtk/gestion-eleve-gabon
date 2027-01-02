@@ -3,8 +3,9 @@ import { Icon } from '~/components/icon';
 import { Button, Input, Section, Tag, cx } from '~/components/ui';
 import { ReviewFilter } from './ReviewFilter';
 
-const COLUMNS = 'grid-cols-[.45fr_1fr_1fr_1.5fr_.9fr_2.2fr]';
+const COLUMNS = '[--cols:.45fr_1fr_1fr_1.5fr_.9fr_2.2fr]';
 const EDITABLE = ['nom', 'prenom', 'phone', 'classe'] as const;
+const LABELS = { nom: 'Nom', prenom: 'Prénom', phone: 'Téléphone', classe: 'Classe' };
 const PAGE_SIZE = 50;
 
 interface Props {
@@ -30,10 +31,10 @@ export function ReviewTable({
   return (
     <Section className="overflow-x-auto !p-0">
       <ReviewFilter errors={errors} onlyErrors={onlyErrors} onChange={onOnlyErrorsChange} />
-      <div className="min-w-[760px]">
+      <div className="sm:min-w-[760px]">
         <div
           className={cx(
-            'grid border-y border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase',
+            'data-head border-y border-divider px-2 text-[11px] tracking-[.08em] text-neutral-700 uppercase',
             COLUMNS,
           )}
         >
@@ -47,12 +48,15 @@ export function ReviewTable({
           <div
             key={row.line}
             className={cx(
-              'grid items-center border-b border-divider px-2 py-2 text-[13.5px]',
+              'data-row items-center border-b border-divider px-2 py-2 text-[13.5px]',
               COLUMNS,
               row.error && 'bg-accent-100/60',
             )}
           >
-            <div className="tnum px-2 text-neutral-600">{row.line}</div>
+            <div className="tnum px-2 text-neutral-600">
+              <span className="sm:hidden">Ligne </span>
+              {row.line}
+            </div>
             {fixing === row.line ? (
               <EditableRow row={row} onFix={onFix} onDone={() => onFixing(null)} />
             ) : (
@@ -87,9 +91,9 @@ function EditableRow({
   return (
     <>
       {EDITABLE.map((field) => (
-        <div key={field} className="px-1">
+        <div key={field} data-label={LABELS[field]} className="px-2 sm:px-1">
           <Input
-            aria-label={field}
+            aria-label={LABELS[field]}
             value={row[field]}
             onChange={(event) => onFix(row.line, { [field]: event.target.value })}
             className="!min-h-8 !px-2 !text-[13px]"
@@ -108,10 +112,18 @@ function EditableRow({
 function ReadOnlyRow({ row, onEdit }: { row: CsvStudentRow; onEdit: () => void }) {
   return (
     <>
-      <div className="px-2">{row.nom || '—'}</div>
-      <div className="px-2">{row.prenom || '—'}</div>
-      <div className="tnum px-2 whitespace-nowrap">{row.phone}</div>
-      <div className="px-2">{row.classe}</div>
+      <div data-label="Nom" className="px-2">
+        {row.nom || '—'}
+      </div>
+      <div data-label="Prénom" className="px-2">
+        {row.prenom || '—'}
+      </div>
+      <div data-label="Téléphone" className="tnum px-2 whitespace-nowrap">
+        {row.phone}
+      </div>
+      <div data-label="Classe" className="px-2">
+        {row.classe}
+      </div>
       <div className="flex items-center gap-2 px-2">
         {row.error ? (
           <>

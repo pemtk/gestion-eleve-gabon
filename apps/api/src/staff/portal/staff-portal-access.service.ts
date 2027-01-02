@@ -44,7 +44,7 @@ export class StaffPortalAccessService {
     user: AuthUser,
     scope: StaffScope,
     staffId: string,
-  ): Promise<{ invited: boolean }> {
+  ): Promise<{ invited: boolean; smsSent: boolean }> {
     this.assertSalary(scope);
     const { account, created } = await this.db.transaction(async (tx) => {
       const member = await this.access.lockActive(tx, scope, staffId);
@@ -74,8 +74,8 @@ export class StaffPortalAccessService {
       ]);
       return { account: linked, created: !found };
     });
-    if (created) this.accounts.invite(account);
-    return { invited: created };
+    const smsSent = created && (await this.accounts.invite(account));
+    return { invited: created, smsSent };
   }
 
   /** Ouvre d'un coup le dossier de chaque enseignant en poste qui a déjà un compte. */
@@ -141,7 +141,7 @@ export class StaffPortalAccessService {
       throw new ConflictException(
         'Cette personne n’a pas d’invitation en attente.',
       );
-    this.accounts.invite(account);
+    await this.accounts.reinvite(account);
   }
 
   private assertSalary(scope: StaffScope) {

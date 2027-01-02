@@ -1,10 +1,15 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import { manualCodes } from '../activation/manual-codes.js';
 import { DB, type Db } from '../db/db.module.js';
 import { otpCodes } from '../db/schema.js';
-import { SmsGateway } from './sms.gateway.js';
+import { SmsGateway } from '../sms/sms.gateway.js';
 import { isProd } from './auth.shared.js';
 
 const OTP_TTL_MS = 5 * 60_000;
@@ -14,25 +19,62 @@ const MANUAL_TTL_MS = 48 * 3_600_000;
 
 const MAX_ATTEMPTS = 5;
 
+/** Réponse d'une demande de code, identique que le numéro ait un compte ou non. */
+export const otpAnswer = () =>
+  manualCodes()
+    ? { sent: false, manual: true as const, resendInSeconds: 60 }
+    : { sent: true, resendInSeconds: 60 };
+
 const randomCode = () => String(randomInt(100000, 1000000));
 
 /** Code de vérification à 6 chiffres envoyé par SMS : émission, expiration et nombre d'essais. */
 @Injectable()
 export class OtpService {
+  private readonly logger = new Logger(OtpService.name);
+
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly sms: SmsGateway,
   ) {}
 
-  /** Hors production le code est fixe (123456) pour faciliter les démonstrations. */
+  /** À appeler avant tout : refuse si aucun SMS ne peut partir, que le numéro ait un compte ou non. */
+  assertAvailable(phone: string) {
+    if (!manualCodes()) this.sms.assertAvailable(phone);
+  }
+
+  /**
+   * Émet un code et attend que l'opérateur ait accepté le SMS : en cas d'échec, l'utilisateur est prévenu.
+   * Sans SMS, demander un code n'en crée pas : la direction le remet, et celui déjà remis reste valable.
+   */
   async requestOtp(phone: string) {
-    // Sans SMS, demander un code n'en crée pas : la direction le remet, et celui déjà remis reste valable.
-    if (manualCodes())
-      return { sent: false, manual: true as const, resendInSeconds: 60 };
+    if (!manualCodes()) await this.deliver(phone, await this.issue(phone));
+    return otpAnswer();
+  }
+
+  /**
+   * Émet un code sans attendre l'opérateur : la durée de la réponse ne révèle pas si le numéro a un compte.
+   * Une panne est signalée à la demande suivante, par `assertAvailable`.
+   */
+  async requestOtpDiscreetly(phone: string) {
+    if (manualCodes()) return;
+    const code = await this.issue(phone);
+    this.deliver(phone, code).catch(() =>
+      this.logger.warn('Code non envoyé (voir le journal SMS).'),
+    );
+  }
+
+  private async deliver(phone: string, code: string) {
+    await this.sms.send(
+      phone,
+      `Scovia : votre code est ${code}. Valable 5 minutes. Ne le donnez à personne.`,
+    );
+  }
+
+  /** Hors production le code est fixe (123456) pour faciliter les démonstrations. */
+  private async issue(phone: string): Promise<string> {
     const code = isProd() ? randomCode() : '123456';
     await this.store(phone, code, OTP_TTL_MS);
-    this.sms.send(phone, `Votre code de vérification : ${code}`);
-    return { sent: true, resendInSeconds: 60 };
+    return code;
   }
 
   /** Code remis en main propre ; il remplace le précédent. */

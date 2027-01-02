@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { plural } from '@sge/shared';
 import { formatGrade } from '@/lib/format';
 import { Icon } from '@/components/icon';
 import { B, Card, H, Loading, Muted, Num, Screen } from '@/components/ui';
@@ -8,8 +9,8 @@ import { C, R } from '@/theme';
 
 /** Résultats de l'élève par trimestre et par matière. */
 export function ResultsScreen() {
-  const [trim, setTrim] = useState('T1');
-  const [open, setOpen] = useState<string | null>('Mathématiques');
+  const [asked, setAsked] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const { data: d, error } = useApi<{
     average: number | null;
     subjects: {
@@ -18,7 +19,10 @@ export function ResultsScreen() {
       coefficient: number;
       notes: { label: string; value: number; meta: string; comment: string }[];
     }[];
-  }>(`/me/student/results?trimester=${trim}`);
+    /** Trimestre affiché : celui en cours tant que l'élève n'en choisit pas un autre. */
+    trimester: string;
+  }>(`/me/student/results${asked ? `?trimester=${asked}` : ''}`);
+  const trim = asked ?? d?.trimester;
   return (
     <Screen gap={16}>
       <H size={34}>Mes résultats</H>
@@ -34,7 +38,7 @@ export function ResultsScreen() {
         {TRIMS.map((o, i) => (
           <Pressable
             key={o.k}
-            onPress={() => setTrim(o.k)}
+            onPress={() => setAsked(o.k)}
             accessibilityRole="tab"
             accessibilityState={{ selected: trim === o.k }}
             style={{
@@ -84,7 +88,7 @@ export function ResultsScreen() {
               <H size={20} semi>
                 Moyenne générale
               </H>
-              <Muted size={12}>{d.subjects.length} matières · notes publiées</Muted>
+              <Muted size={12}>{plural(d.subjects.length, 'matière')} · notes publiées</Muted>
             </View>
             <Num size={40} color={C.a[800]}>
               {formatGrade(d.average)}
@@ -118,7 +122,7 @@ export function ResultsScreen() {
                     {s.subject}
                   </H>
                   <Muted size={12}>
-                    {s.notes.length} notes · coef. {s.coefficient}
+                    {plural(s.notes.length, 'note')} · coef. {s.coefficient}
                   </Muted>
                 </View>
                 <Num size={26}>{formatGrade(s.average)}</Num>
@@ -148,9 +152,11 @@ export function ResultsScreen() {
                       </Num>
                     </View>
                     <Muted size={12}>{n.meta}</Muted>
-                    <B size={13} italic color={C.n[800]}>
-                      « {n.comment} »
-                    </B>
+                    {!!n.comment && (
+                      <B size={13} italic color={C.n[800]}>
+                        « {n.comment} »
+                      </B>
+                    )}
                   </View>
                 ))}
             </View>

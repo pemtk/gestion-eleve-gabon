@@ -125,6 +125,7 @@ export function HomeScreen() {
           action="Toutes mes tâches"
           onAction={() => router.push('/eleve/taches')}
         />
+        {!d.todayTasks.length && <Muted>Aucune tâche pour aujourd’hui.</Muted>}
         {d.todayTasks.map((t) => (
           <TaskRow key={t.id} task={t} />
         ))}
@@ -137,6 +138,9 @@ export function HomeScreen() {
           onAction={() => router.push('/eleve/resultats')}
         />
         <View style={{ borderTopWidth: 1, borderTopColor: C.divider }}>
+          {!d.lastGrades.length && (
+            <Muted style={{ paddingVertical: 12 }}>Aucune note publiée pour l’instant.</Muted>
+          )}
           {d.lastGrades.map((g) => (
             <View
               key={g.subject}
@@ -151,9 +155,11 @@ export function HomeScreen() {
             >
               <View style={{ flex: 1 }}>
                 <B>{g.subject}</B>
-                <B size={12.5} italic color={C.n[700]}>
-                  « {g.comment} »
-                </B>
+                {!!g.comment && (
+                  <B size={12.5} italic color={C.n[700]}>
+                    « {g.comment} »
+                  </B>
+                )}
               </View>
               <Num size={28}>
                 {formatGrade(g.value)}

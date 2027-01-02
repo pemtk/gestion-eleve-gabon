@@ -7,7 +7,6 @@ import { pendingSignups, users } from '../db/schema.js';
 import { AuthThrottleService } from './auth-throttle.service.js';
 import { OtpService } from './otp.service.js';
 import { hashPassword } from './password.js';
-import { UserLookupService } from './user-lookup.service.js';
 
 /** Le temps de recevoir le SMS et d'en redemander un. */
 const SIGNUP_TTL_MS = 60 * 60_000;
@@ -21,13 +20,17 @@ export class SignupService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly throttle: AuthThrottleService,
-    private readonly users: UserLookupService,
     private readonly otp: OtpService,
   ) {}
 
   async start(input: SignupInput, ip?: string) {
-    if (await this.users.findByPhone(input.phone))
+    const [taken] = await this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.phone, input.phone));
+    if (taken)
       throw new ConflictException('Un compte existe déjà avec ce numéro.');
+    this.otp.assertAvailable(input.phone);
     await this.throttle.smsQuota(input.phone, ip);
     await this.db
       .delete(pendingSignups)

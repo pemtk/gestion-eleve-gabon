@@ -79,14 +79,14 @@ export class AgentController {
   }
 
   /** §8.2 — tableau de bord d'engagement d'une école du périmètre. */
-  @Get('schools/:name')
-  async school(@CurrentUser() user: AuthUser, @Param('name') name: string) {
-    const org = (await this.scope(user)).find((o) => o.name === name);
+  @Get('schools/:id')
+  async school(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    const org = (await this.scope(user)).find((o) => o.id === id);
     if (!org)
       throw new NotFoundException('École introuvable dans votre périmètre.');
     const [stat] = await this.indicators.schools([org.id], 7);
     return {
-      name,
+      name: org.name,
       ...(await this.dashboards.agentSchool(stat!)),
       reports: await this.reportRows(eq(visitReports.schoolId, org.id)),
     };
@@ -106,9 +106,7 @@ export class AgentController {
     @Body({ schema: visitReportSchema })
     body: z.infer<typeof visitReportSchema>,
   ) {
-    const org = (await this.scope(user)).find(
-      (o) => o.name === body.schoolId || o.id === body.schoolId,
-    );
+    const org = (await this.scope(user)).find((o) => o.id === body.schoolId);
     if (!org)
       throw new NotFoundException('École introuvable dans votre périmètre.');
     return this.db.transaction(async (tx) => {

@@ -1,5 +1,4 @@
 import { redirect, useActionData } from 'react-router';
-import { dueToDate, isoDay } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { classKey } from '~/components/teacher/class-selection';
 import { NoClass } from '~/components/teacher/NoClass';
@@ -29,7 +28,7 @@ export async function action({ request }: Route.ActionArgs) {
       type: str(fd, 'type'),
       title: str(fd, 'title'),
       description: str(fd, 'description'),
-      due: isoDay(dueToDate(str(fd, 'due')) ?? new Date()),
+      due: str(fd, 'due'),
       estimateMinutes: estimate > 0 ? estimate : undefined,
       requirePhoto: flag(fd, 'requirePhoto'),
       graded: flag(fd, 'graded'),

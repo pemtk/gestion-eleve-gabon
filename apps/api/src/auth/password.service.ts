@@ -16,7 +16,8 @@ import { hashPassword, verifyPassword } from './password.js';
 import { RefreshTokens } from './refresh-tokens.service.js';
 import { AuthThrottleService } from './auth-throttle.service.js';
 import { UserLookupService } from './user-lookup.service.js';
-import { OtpService } from './otp.service.js';
+import { markRecordsActivated } from './account-activation.js';
+import { otpAnswer, OtpService } from './otp.service.js';
 
 /** Mots de passe : oubli et réinitialisation par SMS, changement, premier mot de passe d'un compte créé par l'école. */
 @Injectable()
@@ -31,10 +32,12 @@ export class PasswordService {
   ) {}
 
   async forgot(phone: string, ip?: string) {
+    this.otp.assertAvailable(phone);
     await this.throttle.smsQuota(phone, ip);
     // Réponse identique que le compte existe ou non (pas d'énumération de numéros).
-    if (await this.users.findByPhone(phone)) await this.otp.requestOtp(phone);
-    return { sent: true, resendInSeconds: 60 };
+    if (await this.users.findByPhone(phone))
+      await this.otp.requestOtpDiscreetly(phone);
+    return otpAnswer();
   }
 
   async reset(phone: string, code: string, password: string, ip?: string) {
@@ -53,6 +56,7 @@ export class PasswordService {
       .where(eq(users.phone, phone))
       .returning({ id: users.id, schoolId: users.schoolId });
     if (!done) throw new UnauthorizedException('Aucun compte avec ce numéro.');
+    await markRecordsActivated(this.db, done.id);
     // Mot de passe oublié = appareils peut-être compromis : toutes les sessions sont fermées.
     await this.refresh.revokeAll(done.id);
     await this.audit.record({

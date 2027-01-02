@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { COUNTRIES, countryOfPhone } from '@sge/shared';
+import { COUNTRIES, countryByCode, countryOfPhone, LAUNCH_COUNTRY } from '@sge/shared';
 import { B, Muted } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { C, F, R } from '@/theme';
@@ -14,7 +14,7 @@ export const PhoneField = ({
   onChange: (v: string) => void;
 }) => {
   const [open, setOpen] = useState(false);
-  const country = countryOfPhone(value) ?? COUNTRIES[0];
+  const country = countryOfPhone(value) ?? countryByCode(LAUNCH_COUNTRY);
   const national = countryOfPhone(value) ? value.slice(country.dialCode.length + 1) : value;
   const emit = (code: string, nat: string) => onChange(`+${code}${nat.replace(/\D/g, '')}`);
   return (
@@ -52,6 +52,7 @@ export const PhoneField = ({
           autoComplete="tel"
           style={{
             flex: 1,
+            minWidth: 0,
             minHeight: 52,
             paddingHorizontal: 14,
             borderWidth: 1,

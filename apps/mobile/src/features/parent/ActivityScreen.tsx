@@ -145,7 +145,9 @@ export function ActivityScreen() {
             </View>
             <Bar pct={(d.reward.points / d.reward.threshold) * 100} />
             <B size={13} color={C.a[800]}>
-              Plus que {formatInt(d.reward.left)} points. Nous vous préviendrons.
+              {d.reward.left > 0
+                ? `Plus que ${formatInt(d.reward.left)} point${d.reward.left > 1 ? 's' : ''}. Nous vous préviendrons.`
+                : 'Seuil atteint : à vous de jouer !'}
             </B>
           </Card>
         </View>
@@ -154,6 +156,7 @@ export function ActivityScreen() {
         <H size={22} semi style={{ marginBottom: 6 }}>
           Dernières notes
         </H>
+        {!d.lastGrades.length && <Muted>Aucune note publiée pour l’instant.</Muted>}
         {d.lastGrades.map((g) => (
           <View
             key={g.subject}

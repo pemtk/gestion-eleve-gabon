@@ -7,3 +7,4 @@ export * from './LockedCard';
 export * from './SuspendedBanner';
 export * from './EmptyState';
 export * from './PeriodPicker';
+export * from './Pagination';

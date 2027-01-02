@@ -15,14 +15,14 @@ const STATUS: Record<FollowUpRow['status'], { label: string; tone: Tone }> = {
 export function FollowUpTable({ rows }: { rows: FollowUpRow[] }) {
   return (
     <Section className="overflow-x-auto !p-0">
-      <table className="w-full min-w-[720px] text-[14px]">
+      <table className="data-table w-full sm:min-w-[720px] text-[14px]">
         <thead>
           <tr className="border-b border-divider text-left text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             <th className="px-5 py-2.5 font-normal">Élève</th>
-            <th className="px-3 py-2.5 font-normal">Statut</th>
-            <th className="px-3 py-2.5 font-normal">Temps</th>
-            <th className="px-3 py-2.5 font-normal">Auto-évaluation</th>
-            <th className="px-3 py-2.5 font-normal">Preuve</th>
+            <th className="px-5 sm:px-3 py-2.5 font-normal">Statut</th>
+            <th className="px-5 sm:px-3 py-2.5 font-normal">Temps</th>
+            <th className="px-5 sm:px-3 py-2.5 font-normal">Auto-évaluation</th>
+            <th className="px-5 sm:px-3 py-2.5 font-normal">Preuve</th>
             <th className="px-5 py-2.5" />
           </tr>
         </thead>
@@ -48,11 +48,13 @@ function FollowUpLine({ row }: { row: FollowUpRow }) {
           {row.name}
         </span>
       </td>
-      <td className="px-3 py-2.5">
+      <td data-label="Statut" className="px-5 sm:px-3 py-2.5">
         <Tag tone={status.tone}>{status.label}</Tag>
       </td>
-      <td className="tnum px-3 py-2.5 text-neutral-700">{row.time}</td>
-      <td className="px-3 py-2.5">
+      <td data-label="Temps" className="tnum px-5 sm:px-3 py-2.5 text-neutral-700">
+        {row.time}
+      </td>
+      <td data-label="Auto-évaluation" className="px-5 sm:px-3 py-2.5">
         {row.evaluation === 'doubt' ? (
           <Tag tone="warn">J’ai des doutes</Tag>
         ) : row.evaluation ? (
@@ -61,7 +63,7 @@ function FollowUpLine({ row }: { row: FollowUpRow }) {
           '—'
         )}
       </td>
-      <td className="px-3 py-2.5">
+      <td data-label="Preuve" className="px-5 sm:px-3 py-2.5">
         {row.proofFileId ? (
           <a
             href={`/fichiers/${row.proofFileId}`}

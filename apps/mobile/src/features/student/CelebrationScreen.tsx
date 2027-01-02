@@ -35,9 +35,11 @@ export function CelebrationScreen() {
         >
           <Icon name="trophy" size={54} color={C.a[700]} />
         </View>
-        <Num size={64} color={C.a[800]}>
-          +{p.gained}
-        </Num>
+        {p.gained ? (
+          <Num size={64} color={C.a[800]}>
+            +{p.gained}
+          </Num>
+        ) : null}
         <H size={28}>Bravo, tâche terminée !</H>
         <B color={C.n[700]} style={{ textAlign: 'center' }}>
           {p.queued ? 'Enregistré sur ton téléphone : il partira dès le retour du réseau.' : p.note}

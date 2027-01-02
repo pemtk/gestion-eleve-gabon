@@ -35,12 +35,18 @@ export async function action({ request }: Route.ActionArgs) {
     case 'invite':
       return run(
         () =>
-          api.post('/school/accesses', {
+          api.post<{ smsSent: boolean }>('/school/accesses', {
             ...rights,
             name: str(fd, 'name'),
             phone: str(fd, 'phone'),
           }),
-        invited('Accès créé.', 'La personne l’active avec un code reçu par SMS.'),
+        (r) =>
+          invited(
+            'Accès créé.',
+            r.smsSent
+              ? 'La personne l’active avec un code reçu par SMS.'
+              : 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.',
+          ),
       );
     case 'update':
       return run(() => api.put(path, rights), 'Droits enregistrés : ils s’appliquent déjà.');

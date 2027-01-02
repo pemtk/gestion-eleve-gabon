@@ -66,7 +66,7 @@ export class SchoolAccessService {
   async invite(
     schoolId: string,
     { name, phone, ...access }: z.infer<typeof schoolAccessInviteSchema>,
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; smsSent: boolean }> {
     const account = await this.guarded(() =>
       this.db.transaction(async (tx) => {
         const created = await this.accounts.create(
@@ -85,8 +85,7 @@ export class SchoolAccessService {
         return created;
       }),
     );
-    this.accounts.invite(account);
-    return { id: account.id };
+    return { id: account.id, smsSent: await this.accounts.invite(account) };
   }
 
   async update(
@@ -147,7 +146,7 @@ export class SchoolAccessService {
       throw new ConflictException(
         'Cette personne n’a pas d’invitation en attente.',
       );
-    this.accounts.invite(account);
+    await this.accounts.reinvite(account);
   }
 
   /** Accès modifiable de l'école : ni celui d'une autre école, ni la direction d'origine, ni le sien. */

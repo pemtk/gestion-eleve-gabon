@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Form } from 'react-router';
-import { COUNTRIES } from '@sge/shared';
+import { COUNTRIES, countryByCode, LAUNCH_COUNTRY } from '@sge/shared';
 import { Button, Chips, Field, Input } from '~/components/ui';
 import { useManualCodes } from '~/lib/manual-codes';
 
@@ -10,7 +10,7 @@ export function PhoneForm({ busy }: { busy: boolean }) {
   const manualCodes = useManualCodes();
   const MODES = ['Mot de passe', manualCodes ? 'Code' : 'Code SMS'];
   const [mode, setMode] = useState(MODES[0]!);
-  const [dial, setDial] = useState<string>(COUNTRIES[0].dialCode);
+  const [dial, setDial] = useState<string>(countryByCode(LAUNCH_COUNTRY).dialCode);
   const country = COUNTRIES.find((c) => c.dialCode === dial) ?? COUNTRIES[0];
   return (
     <Form method="post" className="flex flex-col gap-4">

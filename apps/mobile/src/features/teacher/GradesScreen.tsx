@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { average, formatGrade } from '@sge/shared';
+import { average, formatGrade, plural, type Trimester } from '@sge/shared';
 import { Avatar, B, Btn, Chips, Field, Header, Loading, Muted, Screen, Seg } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
@@ -21,7 +21,10 @@ export function GradesScreen() {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [label, setLabel] = useState('Interrogation n°1');
   const [coef, setCoef] = useState<string | null>('1');
-  const [trim, setTrim] = useState<'T1' | 'T2' | 'T3'>('T1');
+  // Trimestre en cours tant que l'enseignant n'en choisit pas un autre.
+  const { data: period } = useApi<{ trimester: Trimester }>('/me/teacher/period');
+  const [chosen, setChosen] = useState<Trimester | null>(null);
+  const trim = chosen ?? period?.trimester ?? 'T1';
   const [saved, setSaved] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -29,7 +32,7 @@ export function GradesScreen() {
     setSaved(null);
   }, [selected]);
   if (classes && !classes.length) return <NoClassNotice />;
-  if (!roster || !current) return <Loading error={error ?? classError} />;
+  if (!roster || !current || !period) return <Loading error={error ?? classError} />;
   const num = (v?: string) => (v === undefined || v === '' ? NaN : parseFloat(v.replace(',', '.')));
   const bad = (id: string) =>
     vals[id] !== undefined && vals[id] !== '' && !(num(vals[id]) >= 0 && num(vals[id]) <= 20);
@@ -54,7 +57,6 @@ export function GradesScreen() {
         },
         `Notes « ${label.trim()} » · ${current.name}`,
       );
-      const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
       const published = res.data?.published ?? entries.length;
       const already = res.data?.alreadyPublished ?? 0;
       setSaved(
@@ -84,12 +86,12 @@ export function GradesScreen() {
       </View>
       <Seg
         value={trim}
-        onChange={setTrim}
+        onChange={setChosen}
         options={TRIMS.map((t) => ({ key: t.key, label: t.label }))}
       />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Muted>
-          {filled.length} notes saisies sur {roster.length}
+          {plural(filled.length, 'note saisie', 'notes saisies')} sur {roster.length}
         </Muted>
         <Muted>
           Moyenne <B semi>{avg === null ? '–' : formatGrade(avg)}</B>

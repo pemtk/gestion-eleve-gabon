@@ -8,7 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import { gradeCorrectionSchema } from '@sge/shared';
 import { z } from 'zod';
 import {
@@ -25,6 +25,7 @@ import {
   grades,
   students,
 } from '../../db/schema.js';
+import { currentPeriod } from '../school-years.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { Allow } from '../access/school-access.js';
 
@@ -52,13 +53,26 @@ export class SchoolResultsController {
   async results(
     @CurrentUser() user: AuthUser,
     @Query('evaluation') evaluationId?: string,
+    @Query('year') askedYear?: string,
   ) {
     const sid = schoolOf(user);
+    const current = await currentPeriod(this.db, sid);
+    const withGrades = await this.db
+      .selectDistinct({ year: evaluations.year })
+      .from(evaluations)
+      .where(eq(evaluations.schoolId, sid));
+    const years = [
+      ...new Set([current.year, ...withGrades.map((row) => row.year)]),
+    ]
+      .filter(Boolean)
+      .sort()
+      .reverse();
+    const year = askedYear ?? current.year;
     const all = await this.db
       .select({ e: evaluations, className: classes.name })
       .from(evaluations)
       .innerJoin(classes, eq(classes.id, evaluations.classId))
-      .where(eq(evaluations.schoolId, sid))
+      .where(and(eq(evaluations.schoolId, sid), eq(evaluations.year, year)))
       .orderBy(desc(evaluations.heldOn), desc(evaluations.createdAt));
     const list = all.map(({ e, className }) => ({
       id: e.id,
@@ -70,6 +84,8 @@ export class SchoolResultsController {
     const picked = all.find(({ e }) => e.id === evaluationId) ?? all[0];
     if (!picked)
       return {
+        years,
+        year,
         evaluations: list,
         evaluationId: null,
         className: '',
@@ -80,15 +96,27 @@ export class SchoolResultsController {
         rows: [],
       };
     const { e, className } = picked;
-    const roster = await this.db
-      .select()
-      .from(students)
-      .where(and(eq(students.schoolId, sid), eq(students.classId, e.classId)))
-      .orderBy(students.firstName, students.lastName);
     const given = await this.db
       .select()
       .from(grades)
       .where(eq(grades.evaluationId, e.id));
+    // Élèves de la classe, et tout élève noté même s'il a changé de classe ou quitté l'école depuis.
+    const graded = given.map((g) => g.studentId);
+    const roster = await this.db
+      .select()
+      .from(students)
+      .where(
+        and(
+          eq(students.schoolId, sid),
+          or(
+            graded.length ? inArray(students.id, graded) : undefined,
+            year === current.year
+              ? eq(students.classId, e.classId)
+              : inArray(students.id, ['']),
+          ),
+        ),
+      )
+      .orderBy(students.firstName, students.lastName);
     const corrections = given.length
       ? await this.db
           .select()
@@ -103,6 +131,8 @@ export class SchoolResultsController {
       : [];
     const values = given.map((g) => g.value);
     return {
+      years,
+      year,
       evaluations: list,
       evaluationId: e.id,
       className,

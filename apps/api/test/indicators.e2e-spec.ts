@@ -1,7 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { eq, notInArray } from 'drizzle-orm';
 import type { App } from 'supertest/types.js';
-import { DEMO_SCHOOL_ID, DEMO_USERS, PRIVACY_THRESHOLD } from '@sge/shared';
+import {
+  DEMO_SCHOOL_ID,
+  DEMO_USERS,
+  PRIVACY_THRESHOLD,
+  SCHOOL_YEAR,
+} from '@sge/shared';
 import {
   classes,
   evaluations,
@@ -146,7 +151,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
       const [cls] = await dbOf(app)
         .select()
         .from(classes)
-        .where(eq(classes.id, kid!.classId));
+        .where(eq(classes.id, kid!.classId!));
       const parentsOf = (d: Dash) =>
         Number(row(d, cls!.name)[2]!.split(' / ')[0]);
       await dbOf(app).insert(studentParents).values({
@@ -169,6 +174,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         schoolId: DEMO_SCHOOL_ID,
         classId: '3b',
         subject: 'Français',
+        year: SCHOOL_YEAR.label,
         trimester: 'T1',
         label: 'Dictée',
         heldOn: today,
@@ -403,12 +409,7 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
       const agent = await c.token('agent');
       const seenByAgent = JSON.stringify([
         (await get('/agent/alerts', agent).expect(200)).body,
-        (
-          await get(
-            '/agent/schools/Lyc%C3%A9e%20L%C3%A9on%20Mba',
-            agent,
-          ).expect(200)
-        ).body.alerts,
+        (await get('/agent/schools/o2', agent).expect(200)).body.alerts,
       ]);
       expect(seenByAgent).not.toMatch(/confidentiel|rattachement|signalement/i);
       const admin = await c.token('admin');
@@ -494,17 +495,11 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
           (r: { name: string }) => r.name,
         ),
       ).toEqual(['École Saint-Michel']);
-      await get('/agent/schools/Lyc%C3%A9e%20L%C3%A9on%20Mba', agent).expect(
-        404,
-      );
+      await get('/agent/schools/o2', agent).expect(404);
       await dbOf(app)
         .insert(userScopes)
         .values({ userId: DEMO_USERS.agent.id, orgId: DEMO_SCHOOL_ID });
-      const school = (
-        await get('/agent/schools/Lyc%C3%A9e%20L%C3%A9on%20Mba', agent).expect(
-          200,
-        )
-      ).body;
+      const school = (await get('/agent/schools/o2', agent).expect(200)).body;
       expect(school.kpis.map((k: { label: string }) => k.label)).toEqual([
         'Comptes activés',
         'Complétion',
@@ -529,7 +524,6 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         name: `École ${id}`,
         type: 'École',
         plan: 'Essentiel',
-        status: 'Actif',
         province,
         level,
       });
@@ -720,12 +714,13 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
           .expect(200)
       ).body;
       expect(org).toMatchObject({ province: 'Ngounié', level: 'Lycée' });
-      await c
+      const diocese = await c
         .api()
         .patch('/admin/organizations/o1')
         .set(c.as(admin))
         .send({ province: 'Ngounié' })
-        .expect(404); // un diocèse n'a pas de province
+        .expect(200);
+      expect(diocese.body.province).toBeNull(); // un diocèse n'a pas de province
       await c
         .api()
         .patch('/admin/organizations/o6')

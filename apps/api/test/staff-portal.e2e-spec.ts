@@ -158,6 +158,7 @@ describe('Portail du personnel (PostgreSQL)', () => {
     await open('demo-staff-1', rh.token).expect(403);
     expect((await open('demo-staff-1').expect(201)).body).toEqual({
       invited: true,
+      smsSent: true,
     });
     await open('demo-staff-1').expect(409);
     const member = await read<StaffMember>(
@@ -175,6 +176,7 @@ describe('Portail du personnel (PostgreSQL)', () => {
     await post('/school/staff/demo-staff-1/portal/close', school).expect(201);
     expect((await open('demo-staff-1').expect(201)).body).toEqual({
       invited: false,
+      smsSent: false,
     });
   });
 

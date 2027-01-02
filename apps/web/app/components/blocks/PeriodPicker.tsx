@@ -30,6 +30,7 @@ export function PeriodPicker({
             setParams(
               (params) => {
                 params.set(name, next);
+                params.delete('page');
                 return params;
               },
               { preventScrollReset: true },

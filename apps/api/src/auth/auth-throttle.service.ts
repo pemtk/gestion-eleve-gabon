@@ -46,11 +46,12 @@ export class AuthThrottleService {
     }
   }
 
-  /** Quota d'envoi de SMS (par numéro et par adresse IP) : la demande qui dépasse est refusée avant tout envoi. */
+  /** Quota d'envoi de SMS (par numéro, par adresse IP et pour toute la plateforme) : la demande qui dépasse est refusée avant tout envoi. */
   async smsQuota(phone: string, ip?: string) {
     const keys: [string, Limit][] = [
       [`sms:phone:${phone}`, LIMITS.smsPhone],
       ...(ip ? [[`sms:ip:${ip}`, LIMITS.smsIp] as [string, Limit]] : []),
+      ['sms:all', LIMITS.smsAll],
     ];
     await this.limiter.check(...keys.map(([k]) => k));
     for (const [key, limit] of keys) await this.limiter.hit(key, limit);

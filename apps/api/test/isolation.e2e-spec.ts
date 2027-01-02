@@ -369,6 +369,50 @@ describe('Isolation entre établissements', () => {
     ).expect(404); // A n'a rien demandé
   });
 
+  it('élèves, classes, enseignants, années et affectations d’une autre école ne se modifient pas', async () => {
+    const send = (
+      method: 'post' | 'patch' | 'put' | 'delete',
+      path: string,
+      body?: object,
+    ) => c.api()[method](path).set(c.as(b)).send(body);
+    const today = todayIso();
+    const ownClass = (await get('/school/classes', b)).body[0].id as string;
+    const yearA = (await get('/school/years', a)).body[0].id as string;
+    const student = { lastName: 'X', firstName: 'Y', phone: '+24107990001' };
+    await send('patch', '/school/students/s1', {
+      ...student,
+      classId: ownClass,
+    }).expect(404);
+    await send('patch', '/school/students/bs1', {
+      ...student,
+      classId: '3b',
+    }).expect(404);
+    await send('post', '/school/students/s1/leave', {
+      leftOn: today,
+      reason: 'Autre',
+    }).expect(404);
+    await send('post', '/school/students/s1/return', {
+      classId: ownClass,
+    }).expect(404);
+    await send('patch', '/school/teachers/t1', {
+      name: 'X',
+      phone: '+24107990002',
+    }).expect(404);
+    await send('post', '/school/teachers/t1/leave', { leftOn: today }).expect(
+      404,
+    );
+    await send('patch', '/school/classes/3b', {
+      name: 'Z',
+      level: 'Lycée',
+      capacity: 10,
+    }).expect(404);
+    await send('delete', '/school/classes/3b').expect(404);
+    await send('delete', '/school/assignments/a1').expect(404);
+    await send('post', `/school/years/${yearA}/activate`).expect(404);
+    expect((await get('/school/years', a)).body[0].active).toBe(true);
+    expect((await get('/school/years', b)).body[0].active).toBe(true);
+  });
+
   it('le référent vie scolaire est propre à chaque école', async () => {
     expect((await get('/school/referent', a)).body.confidentialEnabled).toBe(
       true,
@@ -381,13 +425,19 @@ describe('Isolation entre établissements', () => {
       .api()
       .put('/school/referent')
       .set(c.as(b))
-      .send({ name: 'Joël Mba', confirmed: true })
+      .send({ userId: DEMO_USERS.etablissement.id, confirmed: true })
+      .expect(404); // un compte d'une autre école ne peut pas être désigné
+    await c
+      .api()
+      .put('/school/referent')
+      .set(c.as(b))
+      .send({ userId: SECOND_SCHOOL_DIRECTOR.id, confirmed: true })
       .expect(200);
     expect((await get('/school/referent', a)).body.referent.name).toBe(
-      'Rosine Mba',
+      DEMO_USERS.etablissement.name,
     );
     expect((await get('/school/referent', b)).body.referent.name).toBe(
-      'Joël Mba',
+      SECOND_SCHOOL_DIRECTOR.name,
     );
   });
 
@@ -553,16 +603,14 @@ describe('Isolation entre établissements', () => {
       (s: { name: string }) => s.name,
     );
     expect(after).not.toContain('Collège de Nzeng-Ayong');
-    await get('/agent/schools/Coll%C3%A8ge%20de%20Nzeng-Ayong', agent).expect(
-      404,
-    );
+    await get('/agent/schools/o4', agent).expect(404);
     await post('/agent/reports', agent, {
-      schoolId: 'Collège de Nzeng-Ayong',
+      schoolId: 'o4',
       date: '2026-11-10',
       observations: 'hors périmètre',
     }).expect(404);
     await post('/agent/reports', agent, {
-      schoolId: 'Lycée Léon Mba',
+      schoolId: 'o2',
       date: '2026-11-10',
       observations: 'dans le périmètre',
     }).expect(201);

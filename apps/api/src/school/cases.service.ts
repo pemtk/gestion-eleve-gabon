@@ -9,15 +9,14 @@ import type { caseCloseSchema, caseEvaluationSchema } from '@sge/shared';
 import type { z } from 'zod';
 import { DB, type Db } from '../db/db.module.js';
 import { cases } from '../db/schema.js';
+import { dateTimeLabel } from '../notifications/when-label.js';
 
 type CaseRow = typeof cases.$inferSelect;
-const now = () =>
-  new Date().toLocaleTimeString('fr-FR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-const logEntry = (event: string) =>
-  sql`${cases.log} || ${JSON.stringify([{ at: now(), event }])}::jsonb`;
+/** Chaque étape du journal garde sa date, son heure et son auteur. */
+const logEntry = (event: string, by: string) =>
+  sql`${cases.log} || ${JSON.stringify([{ at: new Date().toISOString(), event, by }])}::jsonb`;
+const logLabel = (at: string) =>
+  /^\d{4}-/.test(at) ? dateTimeLabel(new Date(at)) : at;
 
 /** État d'un dossier tel que l'attend l'interface. */
 const toState = (c: CaseRow) => ({
@@ -29,7 +28,10 @@ const toState = (c: CaseRow) => ({
   informFamily: c.informFamily,
   actions: c.actions,
   summary: c.summary ?? undefined,
-  log: c.log,
+  log: c.log.map(({ at, event, by }) => ({
+    at: logLabel(at),
+    event: by ? `${event} · ${by}` : event,
+  })),
 });
 const toInfo = (c: CaseRow) => ({
   id: c.id,
@@ -43,7 +45,7 @@ const toInfo = (c: CaseRow) => ({
 
 /**
  * Traitement d'un signalement confidentiel (§11.2) :
- * accusé de réception (4 h) → première évaluation (24 h) → plan d'action → clôture avec la directrice.
+ * accusé de réception (4 h) → première évaluation (24 h) → plan d'action → clôture avec la direction.
  * Chaque transition est un UPDATE conditionnel sur l'étape courante : deux clics simultanés ne la passent qu'une fois.
  * Tous les accès sont limités à l'établissement de l'appelant : un dossier d'une autre école reste introuvable (404).
  */
@@ -128,10 +130,10 @@ export class CasesService {
     return row?.reporterId ?? null;
   }
 
-  acknowledge(id: string, schoolId: string) {
+  acknowledge(id: string, schoolId: string, by: string) {
     return this.transition(id, schoolId, 1, {
       step: 2,
-      log: logEntry('Accusé de réception · l’auteur est informé') as never,
+      log: logEntry('Accusé de réception, l’auteur est informé', by) as never,
     });
   }
 
@@ -139,6 +141,7 @@ export class CasesService {
     id: string,
     schoolId: string,
     input: z.infer<typeof caseEvaluationSchema>,
+    by: string,
   ) {
     const event = `Évaluation : gravité ${input.gravity.toLowerCase()}${input.informDirector ? ' · direction à informer' : ''}${input.informFamily ? ' · famille à prévenir' : ''}`;
     return this.transition(id, schoolId, 2, {
@@ -147,18 +150,23 @@ export class CasesService {
       measures: input.measures,
       informDirector: input.informDirector,
       informFamily: input.informFamily,
-      log: logEntry(event) as never,
+      log: logEntry(event, by) as never,
     });
   }
 
-  async addAction(id: string, schoolId: string, label: string, owner: string) {
+  async addAction(
+    id: string,
+    schoolId: string,
+    { label, owner }: { label: string; owner: string },
+    by: string,
+  ) {
     const action = { label, owner, due: 'sous 7 j', done: false };
     const [row] = await this.db
       .update(cases)
       .set({
         actions:
           sql`${cases.actions} || ${JSON.stringify([action])}::jsonb` as never,
-        log: logEntry(`Action ajoutée : ${label}`) as never,
+        log: logEntry(`Action ajoutée : ${label}`, by) as never,
       })
       .where(
         and(eq(cases.id, id), eq(cases.schoolId, schoolId), eq(cases.step, 3)),
@@ -173,7 +181,7 @@ export class CasesService {
     return toState(row);
   }
 
-  async toggleAction(id: string, schoolId: string, index: number) {
+  async toggleAction(id: string, schoolId: string, index: number, by: string) {
     const c = await this.get(id, schoolId);
     if (!c.actions[index]) throw new NotFoundException('Action introuvable.');
     const actions = c.actions.map((a, i) =>
@@ -181,7 +189,13 @@ export class CasesService {
     );
     const [row] = await this.db
       .update(cases)
-      .set({ actions })
+      .set({
+        actions,
+        log: logEntry(
+          `Action ${actions[index]!.done ? 'faite' : 'remise à faire'} : ${actions[index]!.label}`,
+          by,
+        ) as never,
+      })
       .where(and(eq(cases.id, id), eq(cases.schoolId, schoolId)))
       .returning();
     return toState(row!);
@@ -197,11 +211,19 @@ export class CasesService {
     return this.transition(id, schoolId, 3, { step: 4 });
   }
 
-  close(id: string, schoolId: string, input: z.infer<typeof caseCloseSchema>) {
+  close(
+    id: string,
+    schoolId: string,
+    input: z.infer<typeof caseCloseSchema>,
+    by: string,
+  ) {
     return this.transition(id, schoolId, 4, {
       step: 5,
       summary: input.summary,
-      log: logEntry('Signalement clos avec l’accord de la directrice') as never,
+      log: logEntry(
+        'Signalement clos avec l’accord de la direction',
+        by,
+      ) as never,
     });
   }
 }

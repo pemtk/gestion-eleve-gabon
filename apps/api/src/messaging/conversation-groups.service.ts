@@ -6,6 +6,7 @@ import { DB, type Db } from '../db/db.module.js';
 import {
   conversationMembers,
   conversations,
+  classes,
   studentParents,
   students,
 } from '../db/schema.js';
@@ -45,8 +46,9 @@ export class ConversationGroupsService {
     }
     if (user.role === 'eleve' && user.schoolId) {
       const [s] = await this.db
-        .select({ classId: students.classId })
+        .select({ classId: classes.id })
         .from(students)
+        .innerJoin(classes, eq(classes.id, students.classId))
         .where(
           and(
             eq(students.userId, user.sub),
@@ -66,9 +68,10 @@ export class ConversationGroupsService {
     }
     if (user.role === 'parent') {
       const kids = await this.db
-        .select({ schoolId: students.schoolId, classId: students.classId })
+        .select({ schoolId: students.schoolId, classId: classes.id })
         .from(studentParents)
         .innerJoin(students, eq(students.id, studentParents.studentId))
+        .innerJoin(classes, eq(classes.id, students.classId))
         .where(eq(studentParents.parentUserId, user.sub));
       const seen = new Set<string>();
       return kids

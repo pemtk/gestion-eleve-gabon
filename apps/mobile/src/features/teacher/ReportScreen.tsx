@@ -37,6 +37,14 @@ export function ReportScreen() {
       setError(errorMessage(e, 'Envoi impossible.'));
     }
   };
+  if (!studentId)
+    return (
+      <Screen gap={16}>
+        <Header title="Signaler une situation" close />
+        <B color={C.n[700]}>Choisissez d’abord l’élève dans le suivi d’une de vos tâches.</B>
+        <Btn label="Ouvrir le suivi" onPress={() => router.replace('/prof/suivi')} />
+      </Screen>
+    );
   return (
     <Screen gap={16}>
       <Header title="Signaler une situation" close />
@@ -121,7 +129,7 @@ export function ReportScreen() {
                 <Icon name={kind === 'confidentiel' ? 'lock' : 'eye'} size={17} color={C.a[800]} />
                 <B size={13} color={C.a[800]} style={{ flex: 1 }}>
                   {kind === 'confidentiel'
-                    ? 'Seuls le référent vie scolaire et le directeur verront le détail.'
+                    ? 'Seuls le référent vie scolaire et la direction verront le détail.'
                     : 'L’école verra ce signalement ; le parent selon les réglages de l’école.'}
                 </B>
               </Card>

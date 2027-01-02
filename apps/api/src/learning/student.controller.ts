@@ -26,6 +26,7 @@ import {
   teachers,
   workSessions,
 } from '../db/schema.js';
+import { currentPeriod } from '../school/school-years.js';
 import { RewardNotifierService } from './reward-notifier.service.js';
 import { GamificationService } from './gamification.service.js';
 import {
@@ -132,7 +133,6 @@ export class StudentController {
       teacher: row?.teacher ?? null,
       photoRequired: row?.task.type === 'Devoir' && row.task.requirePhoto,
       instructions: row?.task.description || 'Consigne à lire en classe.',
-      resources: [] as { kind: string; label: string; meta: string }[],
     };
   }
 
@@ -241,16 +241,30 @@ export class StudentController {
     return result;
   }
 
+  /** Notes de l'année en cours ; sans `?trimester=`, celles du trimestre en cours. */
   @Get('results')
   async results(
     @CurrentUser() user: AuthUser,
-    @Query('trimester') trimester = 'T1',
+    @Query('trimester') asked?: string,
   ) {
     const me = await studentOf(this.db, user);
+    const current = await currentPeriod(this.db, schoolOf(user));
+    const trimester = asked ?? current.trimester;
     const subjects = me
-      ? await subjectResults(this.db, me.schoolId, me.id, trimester)
+      ? await subjectResults(
+          this.db,
+          me.schoolId,
+          me.id,
+          current.year,
+          trimester,
+        )
       : [];
-    return { trimester, average: overallAverage(subjects), subjects };
+    return {
+      trimester,
+      year: current.year,
+      average: overallAverage(subjects),
+      subjects,
+    };
   }
 
   /** Points, série, badges (obtenus et en cours) et historique des points. */

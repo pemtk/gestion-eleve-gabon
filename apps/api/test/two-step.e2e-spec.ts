@@ -96,6 +96,16 @@ describe('Connexion en deux étapes', () => {
     expect(body.accessToken).toBeUndefined();
   });
 
+  it('un compte désactivé entre les deux étapes ne s’ouvre pas', async () => {
+    await enable();
+    const { challenge } = (await login().expect(201)).body;
+    await dbOf(app)
+      .update(users)
+      .set({ disabledAt: new Date() })
+      .where(eq(users.id, ID));
+    await second(challenge, await code(1)).expect(401);
+  });
+
   it('un code de secours sert une fois, même deux fois en même temps', async () => {
     const [first] = await enable();
     const { challenge } = (await login()).body;

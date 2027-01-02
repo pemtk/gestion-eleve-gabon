@@ -8,3 +8,7 @@ export const whenLabel = (d: Date, now = new Date()) => {
   if (sameDay(d, new Date(now.getTime() - DAY_MS))) return 'Hier';
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 };
+
+/** Date et heure complètes, pour un journal : « 2 janv. 2027, 10:05 ». */
+export const dateTimeLabel = (d: Date) =>
+  `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;

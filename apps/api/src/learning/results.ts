@@ -41,6 +41,7 @@ export async function subjectResults(
   db: Db,
   schoolId: string,
   studentId: string,
+  year: string,
   trimester: string,
 ): Promise<SubjectResult[]> {
   const rows = await db
@@ -51,6 +52,7 @@ export async function subjectResults(
       and(
         eq(grades.studentId, studentId),
         eq(evaluations.schoolId, schoolId),
+        eq(evaluations.year, year),
         eq(evaluations.trimester, trimester),
       ),
     )
@@ -97,7 +99,7 @@ export async function latestSubjectResults(
   studentId: string,
 ): Promise<SubjectResult[]> {
   const [last] = await db
-    .select({ trimester: evaluations.trimester })
+    .select({ year: evaluations.year, trimester: evaluations.trimester })
     .from(grades)
     .innerJoin(evaluations, eq(evaluations.id, grades.evaluationId))
     .where(
@@ -105,7 +107,9 @@ export async function latestSubjectResults(
     )
     .orderBy(desc(evaluations.heldOn), desc(evaluations.createdAt))
     .limit(1);
-  return last ? subjectResults(db, schoolId, studentId, last.trimester) : [];
+  return last
+    ? subjectResults(db, schoolId, studentId, last.year, last.trimester)
+    : [];
 }
 
 /** « Dernières notes » : la dernière note de chaque matière, les plus récentes d'abord. */

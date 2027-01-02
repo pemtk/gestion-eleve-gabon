@@ -11,11 +11,14 @@ import type {
   TeacherRow,
 } from '~/lib/types';
 import { useSchoolName } from '~/lib/school';
+import { paginate, searchable } from '~/lib/paginate';
+import { moveActions } from '~/lib/user-moves.server';
 import type { Route } from './+types/users';
 import { StudentsTab } from '../../components/users/StudentsTab';
 import { TeachersTab } from '../../components/users/TeachersTab';
 import { LinkRequestsTab } from '../../components/users/LinkRequestsTab';
 
+const PAGE_SIZE = 50;
 const TABS = ['eleves', 'profs', 'ratt'] as const;
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -23,22 +26,38 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const t = url.searchParams.get('tab');
   const tab = TABS.find((x) => x === t) ?? 'eleves';
+  const left = url.searchParams.get('etat') === 'partis';
+  const search = url.searchParams.get('q')?.trim() ?? '';
+  const classId = url.searchParams.get('classe') ?? '';
   const [students, teachers, requests, classes, sub] = await Promise.all([
-    api.get<StudentRow[]>('/school/students'),
+    api.get<StudentRow[]>(`/school/students${left ? '?left=1' : ''}`),
     api.get<TeacherRow[]>('/school/teachers'),
     api.get<LinkRequestRow[]>('/school/link-requests'),
     api.get<ClassRow[]>('/school/classes'),
     api.get<SubscriptionInfo>('/school/subscription'),
   ]);
-  const selected = students.find((s) => s.id === url.searchParams.get('eleve')) ?? students[0];
+  const found = students.filter(
+    (student) =>
+      (!classId || student.classId === classId) &&
+      searchable(`${student.lastName} ${student.firstName} ${student.lastName}`).includes(
+        searchable(search),
+      ),
+  );
+  const { rows, page, pages } = paginate(found, url.searchParams.get('page'), PAGE_SIZE);
   return {
     tab,
-    students,
+    left,
+    search,
+    classId,
+    found: found.length,
+    page,
+    pages,
+    students: rows,
     teachers,
     requests,
     classes,
     sms: sub.features.sms,
-    selected,
+    selected: rows.find((student) => student.id === url.searchParams.get('eleve')) ?? rows[0],
     pending: requests.filter((r) => !r.decision).length,
   };
 }
@@ -46,11 +65,13 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const api = await spaceApi(request, 'ecole');
   const fd = await request.formData();
+  const move = moveActions[str(fd, 'intent')];
+  if (move) return move(api, fd);
   switch (str(fd, 'intent')) {
     case 'student':
       return run(
         () =>
-          api.post<{ smsSent: boolean }>('/school/students', {
+          api.post<{ smsSent: boolean; smsIncluded: boolean }>('/school/students', {
             lastName: str(fd, 'lastName'),
             firstName: str(fd, 'firstName'),
             phone: str(fd, 'phone'),
@@ -59,10 +80,12 @@ export async function action({ request }: Route.ActionArgs) {
         (r) =>
           r.smsSent
             ? 'Élève créé. SMS d’activation envoyé ; code parent généré.'
-            : invited(
-                'Élève créé, code parent généré.',
-                'Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
-              ),
+            : r.smsIncluded
+              ? 'Élève créé, mais le SMS n’est pas parti. Renvoyez l’invitation depuis sa fiche.'
+              : invited(
+                  'Élève créé, code parent généré.',
+                  'Codes d’activation et parent à imprimer (relais SMS : formule Standard).',
+                ),
       );
     case 'regenerate':
       return run(
@@ -71,25 +94,44 @@ export async function action({ request }: Route.ActionArgs) {
       );
     case 'sendCode':
       return run(
-        () => api.post<{ sent: boolean }>(`/school/students/${str(fd, 'id')}/send-code`),
+        () =>
+          api.post<{ sent: boolean; activated: boolean }>(
+            `/school/students/${str(fd, 'id')}/send-code`,
+          ),
         (r) =>
           r.sent
             ? 'Invitation renvoyée par SMS au numéro de l’élève.'
-            : 'Ce compte est déjà activé : aucun SMS n’a été envoyé.',
+            : r.activated
+              ? 'Ce compte est déjà activé : aucun SMS n’a été envoyé.'
+              : 'Le SMS n’est pas parti. Réessayez dans quelques minutes.',
       );
     case 'invite':
       return run(
         () =>
-          api.post('/school/teachers/invite', { name: str(fd, 'name'), phone: str(fd, 'phone') }),
-        invited(
-          'Compte créé.',
-          'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.',
-        ),
+          api.post<{ smsSent: boolean }>('/school/teachers/invite', {
+            name: str(fd, 'name'),
+            phone: str(fd, 'phone'),
+          }),
+        (r) =>
+          invited(
+            'Compte créé.',
+            r.smsSent
+              ? 'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.'
+              : 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.',
+          ),
       );
     case 'resend':
       return run(
-        () => api.post(`/school/teachers/${str(fd, 'id')}/resend`),
-        'Invitation renvoyée.',
+        () =>
+          api.post<{ smsSent: boolean; activated: boolean }>(
+            `/school/teachers/${str(fd, 'id')}/resend`,
+          ),
+        (r) =>
+          r.smsSent
+            ? 'Invitation renvoyée.'
+            : r.activated
+              ? 'Ce compte est déjà activé : aucun SMS n’a été envoyé.'
+              : 'Le SMS n’est pas parti. Réessayez dans quelques minutes.',
       );
     case 'accept':
     case 'refuse':
@@ -122,7 +164,6 @@ export default function Users({ loaderData: d, actionData }: Route.ComponentProp
           {
             to: link('eleves'),
             label: 'Élèves',
-            badge: String(d.students.length),
             active: d.tab === 'eleves',
           },
           {

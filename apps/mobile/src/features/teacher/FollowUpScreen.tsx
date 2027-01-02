@@ -20,6 +20,7 @@ import { useApi } from '@/lib/use-api';
 import { useSession } from '@/lib/session';
 import { C } from '@/theme';
 import { errorMessage } from './format';
+import type { PublishedTask } from './types';
 import { ErrorNote, SuccessNote } from './components/Notices';
 
 /** Suivi d'une tâche : qui l'a faite, qui a des doutes, invalider ou signaler. */
@@ -30,7 +31,7 @@ export function FollowUpScreen() {
   const list = useApi<{ id: string }[]>('/me/teacher/tasks');
   const id = task ?? list.data?.[0]?.id ?? null;
   const { data, error, reload } = useApi<{
-    task: { id: string; title: string; due: string; className: string };
+    task: PublishedTask;
     rows: StudentFollowUp[];
     doubts: number;
   }>(id ? `/me/teacher/tasks/${id}/follow-up` : null);
@@ -79,7 +80,7 @@ export function FollowUpScreen() {
     <Screen gap={14}>
       <Header
         title={data.task.title}
-        sub={`${data.task.className} · à rendre ${data.task.due.toLowerCase()}`}
+        sub={`${data.task.className} · échéance : ${data.task.due.toLowerCase()}`}
       />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(
@@ -95,6 +96,13 @@ export function FollowUpScreen() {
           </Card>
         ))}
       </View>
+      <Btn
+        variant="secondary"
+        size="md"
+        icon="pencil"
+        label="Corriger la tâche"
+        onPress={() => router.push(`/prof/corriger?task=${data.task.id}`)}
+      />
       {data.doubts > 0 && (
         <Card tint style={{ flexDirection: 'row', gap: 10 }}>
           <Icon name="circle-help" size={18} color={C.a[800]} />
@@ -145,7 +153,9 @@ export function FollowUpScreen() {
             />
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Pill label={SV_LABEL[r.status]} />
+            <View>
+              <Pill label={SV_LABEL[r.status]} />
+            </View>
             <Muted size={12}>{r.time}</Muted>
             <View style={{ flex: 1 }} />
             {r.status === 'done' && (

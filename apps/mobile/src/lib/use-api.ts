@@ -1,19 +1,25 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api } from './api';
 
-/** Charge une ressource à chaque affichage de l'écran. */
+/**
+ * Charge une ressource à chaque affichage de l'écran. Quand l'adresse change (autre classe, autre jour), les données
+ * de la précédente ne sont plus renvoyées, et une réponse arrivée en retard est ignorée.
+ */
 export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null);
+  const [loaded, setLoaded] = useState<{ path: string | null; data: T } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const latest = useRef(path);
+  latest.current = path;
   const load = useCallback(async () => {
     if (!path) return;
     try {
       setError(null);
-      setData(await api.get<T>(path));
+      const data = await api.get<T>(path);
+      if (latest.current === path) setLoaded({ path, data });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Erreur');
+      if (latest.current === path) setError(e instanceof Error ? e.message : 'Erreur');
     } finally {
       setLoading(false);
     }
@@ -23,5 +29,12 @@ export function useApi<T>(path: string | null) {
       void load();
     }, [load]),
   );
-  return { data, error, loading, reload: load, setData };
+  const setData = useCallback((data: T) => setLoaded({ path, data }), [path]);
+  return {
+    data: loaded && loaded.path === path ? loaded.data : null,
+    error,
+    loading,
+    reload: load,
+    setData,
+  };
 }

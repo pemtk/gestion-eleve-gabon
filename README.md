@@ -203,6 +203,21 @@ La direction donne à chaque collaborateur son propre accès (page « Accès »,
 - Un compte « établissement » sans ligne dans `school_access` est la direction d'origine : il garde tous les droits.
 - Création, modification, retrait et rétablissement sont inscrits au journal d'audit.
 
+## Vie courante de l'école
+
+- **Départ et retour** : un élève ou un enseignant parti n'est jamais effacé. Son compte est fermé (le numéro redevient libre), ses notes,
+  absences et tâches restent ; un élève peut être réinscrit. Un changement de classe se fait depuis la fiche de l'élève.
+- **Années scolaires** : chaque année garde ses trimestres et ses notes (`evaluations.year`) ; une seule est active. L'activer reconduit
+  les affectations ; les notes des autres années se relisent dans « Résultats ». Le trimestre proposé est celui en cours.
+- **Appel par cours** : les cours viennent de l'emploi du temps ; sans emploi du temps, un appel par matière. Jamais pour un jour à venir.
+  Corriger une absence prévient les parents.
+- **Abonnement** : essai de 30 jours, puis consultation seule (`isSuspended` dans `packages/shared/src/subscriptions.ts`) ; une période
+  payée dépassée s'affiche « À renouveler » sans couper l'école. Dans une école suspendue, les enseignants consultent mais ne publient
+  plus (les signalements restent possibles). Les paiements reçus se saisissent dans « Abonnements › Paiements ».
+- **Incidents** : ouverts par la plateforme elle-même (SMS refusés, rappels automatiques en panne), fermés au retour à la normale.
+  `GET /api/health` vérifie la base et répond 503 si elle est injoignable.
+- **Heure** : l'API travaille à l'heure de Bangui et de Libreville (UTC+1, `apps/api/src/common/timezone.ts`) ; les rappels partent entre 7 h et 19 h.
+
 ## Indicateurs
 
 Les tableaux de bord (école, agent, partenaire, administrateur, vue réseau) sont **calculés à partir des données** et changent avec elles
@@ -229,8 +244,8 @@ province n'apparaît pas dans le tableau par région. La vue réseau regroupe le
 ## Sécurité
 
 - **Limitation des tentatives** (stockée en base, donc valable avec plusieurs instances) : 5 mots de passe faux par numéro en
-  15 min → blocage 15 min ; 30 échecs par adresse IP ; 10 mauvais codes SMS par numéro ; 5 demandes de SMS par numéro et par heure
-  (anti « SMS pumping ») ; 5 essais de mot de passe actuel. La réponse est un `429` avec `code: RATE_LIMITED` et `retryAfterSeconds`.
+  15 min → blocage 15 min ; 30 échecs par adresse IP ; 10 mauvais codes SMS par numéro ; 5 demandes de SMS par numéro et par heure,
+  300 par adresse IP, 1 000 pour toute la plateforme, et uniquement vers les pays couverts (anti « SMS pumping ») ; 5 essais de mot de passe actuel. La réponse est un `429` avec `code: RATE_LIMITED` et `retryAfterSeconds`.
   Derrière un proxy, définir `TRUST_PROXY` (nombre de proxys, ex. `1`) pour que l'adresse IP lue soit celle du client.
 - **Sessions** : jeton d'accès de **15 minutes** (`ACCESS_TOKEN_TTL_SECONDS`) + jeton de renouvellement opaque (haché en base, rotation à
   chaque usage, 14 jours, session limitée à 30 jours). Rejouer un jeton déjà remplacé révoque toute la session. Déconnexion
@@ -362,7 +377,10 @@ Production : `JWT_SECRET` (API) et `SESSION_SECRET` (web) sont **obligatoires** 
 
 - **Défense en profondeur** : le cloisonnement est appliqué par l'application et par des contraintes ; PostgreSQL
   *Row Level Security* (politiques sur `school_id`) pourrait s'y ajouter pour qu'un oubli de filtre soit sans effet.
-- **SMS** : `SmsGateway` journalise les messages ; brancher l'opérateur SMS (OTP, alertes, invitations).
-- **QR code** : l'écran « scanner » du parent est une maquette ; la saisie du code à 8 chiffres est fonctionnelle.
-- **Notifications push** : l'interrupteur est en place, l'envoi (Expo Push) reste à brancher.
+- **SMS** : l'opérateur se choisit avec `SMS_PROVIDER` (`brevo`, `d7`, `budgetsms`) et ses clés (`.env.example`). Sans lui, la production
+  démarre mais refuse les demandes de code (503). « Envoyé » signifie accepté par l'opérateur : les accusés de réception ne sont pas encore suivis.
+- **À vérifier sur de vrais téléphones** : le scanner de QR code du parent (caméra) et les notifications poussées (Expo Push) sont
+  programmés mais n'ont été essayés que dans un navigateur et par des tests automatiques.
+- **Dépendances** : `npm audit` signale encore `css-select`/`domutils`, tirés par `react-native-svg` pour lire du SVG avec feuille de
+  style (`react-native-svg/css`), une fonction que l'application n'utilise pas ; à revoir à la prochaine version de `react-native-svg`.
 

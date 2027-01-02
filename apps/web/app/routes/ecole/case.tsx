@@ -58,14 +58,14 @@ export async function action({ request, params }: Route.ActionArgs) {
             summary: str(fd, 'summary'),
             directorAgreement: flag(fd, 'directorAgreement'),
           }),
-        'Signalement clos avec l’accord de la directrice.',
+        'Signalement clos avec l’accord de la direction.',
       );
   }
   return null;
 }
 
 /** Délai ou précision de chaque étape du protocole (§11.2). */
-const STEP_HINTS = ['sous 4 h', 'sous 24 h', 'suivi des mesures', 'avec la directrice'];
+const STEP_HINTS = ['sous 4 h', 'sous 24 h', 'suivi des mesures', 'avec la direction'];
 
 /** Traitement d'un signalement confidentiel : une étape à la fois, chaque action est tracée par l'API. */
 export default function Case({ loaderData: { info, state } }: Route.ComponentProps) {
@@ -118,7 +118,7 @@ export default function Case({ loaderData: { info, state } }: Route.ComponentPro
               }
             />
           )}
-          {state.step === 5 && <Notice>Signalement clos avec l’accord de la directrice.</Notice>}
+          {state.step === 5 && <Notice>Signalement clos avec l’accord de la direction.</Notice>}
         </div>
         <div className="flex flex-col gap-5">
           <CaseSummary info={info} />

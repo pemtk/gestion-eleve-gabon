@@ -14,7 +14,7 @@ import {
 } from '~/components/ui';
 import { Icon } from '~/components/icon';
 import { run, spaceApi } from '~/lib/api.server';
-import { todayIso } from '~/components/teacher/today';
+import { todayIso } from '@sge/shared';
 import { flag, str } from '~/lib/form';
 import type { Route } from './+types/reports';
 
@@ -30,11 +30,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   const api = await spaceApi(request, 'agent');
   const [reports, schools] = await Promise.all([
     api.get<Report[]>('/agent/reports'),
-    api.get<{ name: string }[]>('/agent/schools'),
+    api.get<{ id: string; name: string }[]>('/agent/schools'),
   ]);
   return {
     reports,
-    schools: schools.map((s) => s.name),
+    schools,
+    asked: new URL(request.url).searchParams.get('ecole') ?? undefined,
     today: todayIso(),
   };
 }
@@ -55,6 +56,7 @@ export async function action({ request }: Route.ActionArgs) {
   );
 }
 
+/** Comptes-rendus de visite de l'agent : saisie et historique. */
 export default function Reports({ loaderData: d, actionData }: Route.ComponentProps) {
   const [visible, setVisible] = useState(false);
   return (
@@ -66,14 +68,16 @@ export default function Reports({ loaderData: d, actionData }: Route.ComponentPr
           <Form method="post" encType="multipart/form-data" className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="École">
-                <Select name="school">
+                <Select name="school" defaultValue={d.asked} required>
                   {d.schools.map((s) => (
-                    <option key={s}>{s}</option>
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
                   ))}
                 </Select>
               </Field>
               <Field label="Date de la visite">
-                <Input name="date" type="date" defaultValue={d.today} required />
+                <Input name="date" type="date" defaultValue={d.today} max={d.today} required />
               </Field>
             </div>
             <Field label="Observations">
@@ -100,6 +104,11 @@ export default function Reports({ loaderData: d, actionData }: Route.ComponentPr
           </Form>
         </Section>
         <Section title="Comptes-rendus précédents">
+          {!d.reports.length && (
+            <p className="text-[13.5px] italic text-neutral-600">
+              Aucun compte-rendu pour l’instant.
+            </p>
+          )}
           {d.reports.map((r) => (
             <div key={r.id} className="border-t border-divider py-3 text-[13.5px]">
               <div className="font-semibold">

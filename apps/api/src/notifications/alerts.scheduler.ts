@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
-import { and, eq, gt, isNotNull } from 'drizzle-orm';
+import { Cron } from '@nestjs/schedule';
+import { and, eq, gt, gte, isNotNull, lte, notExists } from 'drizzle-orm';
 import { dueLabel } from '@sge/shared';
+import { SCHOOL_TIME_ZONE } from '../common/timezone.js';
+import { IncidentsService } from '../incidents/incidents.service.js';
 import { DB, type Db } from '../db/db.module.js';
 import {
   studentParents,
@@ -20,15 +22,19 @@ export class AlertsScheduler {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly notifications: NotificationsService,
+    private readonly incidents: IncidentsService,
   ) {}
 
-  @Cron(CronExpression.EVERY_HOUR)
+  /** Toutes les heures, de 7 h à 19 h : aucun rappel ne sonne la nuit. */
+  @Cron('0 7-19 * * *', { timeZone: SCHOOL_TIME_ZONE })
   async run() {
     try {
       await this.dueTomorrow();
       await this.inactiveThreeDays();
+      await this.incidents.resolve('rappels');
     } catch (e) {
       this.logger.error((e as Error).message);
+      await this.incidents.report('rappels');
     }
   }
 
@@ -36,11 +42,15 @@ export class AlertsScheduler {
   private async dueTomorrow() {
     const now = new Date();
     const soon = now.getTime() + DAY_MS;
-    const all = await this.db.select().from(tasks);
-    const due = all.filter((t) => {
-      const d = t.due;
-      return d.getTime() <= soon && d.getTime() >= now.getTime() - DAY_MS;
-    });
+    const due = await this.db
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          lte(tasks.due, new Date(soon)),
+          gte(tasks.due, new Date(now.getTime() - DAY_MS)),
+        ),
+      );
     for (const task of due) {
       const roster = await this.db
         .select()
@@ -90,25 +100,28 @@ export class AlertsScheduler {
   private async inactiveThreeDays() {
     const now = new Date();
     const since = new Date(now.getTime() - 3 * DAY_MS);
-    const active = new Set(
-      (
-        await this.db
-          .select({ studentId: taskCompletions.studentId })
-          .from(taskCompletions)
-          .where(
-            and(
-              isNotNull(taskCompletions.completedAt),
-              gt(taskCompletions.completedAt, since),
-            ),
-          )
-      ).map((r) => r.studentId),
-    );
     const all = await this.db
       .select()
       .from(students)
-      .where(eq(students.activated, true));
+      .where(
+        and(
+          eq(students.activated, true),
+          isNotNull(students.classId),
+          notExists(
+            this.db
+              .select({ id: taskCompletions.studentId })
+              .from(taskCompletions)
+              .where(
+                and(
+                  eq(taskCompletions.studentId, students.id),
+                  gt(taskCompletions.completedAt, since),
+                ),
+              ),
+          ),
+        ),
+      );
     const week = `${now.getFullYear()}-w${String(Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / (7 * DAY_MS))).padStart(2, '0')}`;
-    for (const s of all.filter((x) => !active.has(x.id))) {
+    for (const s of all) {
       await this.notifications.notify(await this.parentsOf(s.id), {
         kind: 'inactive',
         params: { firstName: s.firstName },

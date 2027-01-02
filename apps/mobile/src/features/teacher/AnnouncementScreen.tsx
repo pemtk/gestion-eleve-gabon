@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { ANNOUNCE_TEMPLATES, reachLabel, type Reach } from '@sge/shared';
+import { ANNOUNCE_TEMPLATES, plural, reachLabel, type Reach } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { Btn, Chips, Field, Header, Loading, Muted, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -47,7 +47,7 @@ export function AnnouncementScreen() {
     <Screen gap={16}>
       <Header
         title="Annonce à la classe"
-        sub={`${current.name} · ${current.students} élèves`}
+        sub={`${current.name} · ${plural(current.students, 'élève')}`}
         close
       />
       <ClassPicker classes={classes} selected={selected} onSelect={select} />

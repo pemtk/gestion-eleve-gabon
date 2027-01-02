@@ -14,11 +14,10 @@ interface Props {
   /** Nombre de lignes acceptées, déjà mis en forme (« 2 000 »). */
   maxRows: string;
   onFile: (file?: File) => void;
-  onSample?: () => void;
 }
 
 /** Étape « Fichier » : zone de dépôt du CSV et rappel des colonnes attendues. */
-export function UploadStep({ columns, maxRows, onFile, onSample }: Props) {
+export function UploadStep({ columns, maxRows, onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -52,11 +51,6 @@ export function UploadStep({ columns, maxRows, onFile, onSample }: Props) {
         >
           Choisir un fichier
         </Button>
-        {onSample && (
-          <Button variant="ghost" onClick={onSample}>
-            Essayer avec un fichier d’exemple
-          </Button>
-        )}
         <div className="text-[12.5px] text-neutral-600">
           Fichier .csv · {maxRows} lignes au maximum
         </div>

@@ -9,7 +9,7 @@ export function CodeBoxes({ value, onChange }: { value: string; onChange: (v: st
   return (
     <Pressable
       onPress={() => ref.current?.focus()}
-      accessibilityLabel="Code à 6 chiffres"
+      accessible={false}
       style={{ flexDirection: 'row', gap: 8 }}
     >
       {Array.from({ length: 6 }, (_, i) => (
@@ -26,13 +26,14 @@ export function CodeBoxes({ value, onChange }: { value: string; onChange: (v: st
             justifyContent: 'center',
           }}
         >
-          <H size={30} style={{ fontVariant: ['tabular-nums'] }}>
+          <H size={30} style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
             {value[i] ?? ''}
           </H>
         </View>
       ))}
       <TextInput
         ref={ref}
+        accessibilityLabel="Code à 6 chiffres"
         value={value}
         onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, 6))}
         keyboardType="number-pad"

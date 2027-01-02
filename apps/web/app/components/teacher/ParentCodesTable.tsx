@@ -13,9 +13,9 @@ export function ParentCodesTable({
     <Section
       title={`Élèves de ${className}`}
       note={`${rows.length} élèves`}
-      className="overflow-x-auto !p-0"
+      className="overflow-x-auto !px-0 !pb-0"
     >
-      <table className="w-full min-w-[520px] text-[14px]">
+      <table className="data-table w-full sm:min-w-[520px] text-[14px]">
         <thead>
           <tr className="border-b border-divider text-left text-[11px] tracking-[.08em] text-neutral-700 uppercase">
             <th className="px-5 py-2.5 font-normal">Élève</th>
@@ -33,11 +33,18 @@ export function ParentCodesTable({
                   {row.name}
                 </span>
               </td>
-              <td className="tnum px-3 py-2.5 font-mono tracking-wider">{row.code}</td>
-              <td className="px-3 py-2.5">
+              <td
+                data-label="Code parent"
+                className="tnum px-5 sm:px-3 py-2.5 font-mono tracking-wider"
+              >
+                {row.code}
+              </td>
+              <td data-label="Parents rattachés" className="px-5 py-2.5 sm:px-3">
                 <Tag tone={row.linked ? 'hi' : 'n'}>{row.linked} sur 2</Tag>
               </td>
-              <td className="px-5 py-2.5 text-right text-neutral-700">{row.validUntil}</td>
+              <td data-label="Valable jusqu’au" className="px-5 py-2.5 text-right text-neutral-700">
+                {row.validUntil}
+              </td>
             </tr>
           ))}
         </tbody>

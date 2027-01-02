@@ -6,6 +6,7 @@ import {
   exists,
   inArray,
   isNotNull,
+  isNull,
   ne,
   notExists,
   or,
@@ -58,6 +59,7 @@ export class LicenseSeatsService {
       .where(
         and(
           inArray(users.role, SEAT_ROLES),
+          isNull(users.disabledAt),
           notExists(revoked),
           notExists(goneTeacher),
           or(ne(users.role, 'personnel'), exists(portal)),

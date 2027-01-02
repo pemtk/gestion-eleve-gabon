@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Form, useNavigation } from 'react-router';
-import { ATTENDANCE_STATUSES, JUSTIFICATIONS } from '@sge/shared';
+import { ATTENDANCE_STATUSES, JUSTIFICATIONS, type RollLesson } from '@sge/shared';
 import { Avatar, Button, Section, Select, cx } from '~/components/ui';
+import { lessonLabel } from './LessonPicker';
 import type { AttendanceLine } from './types';
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
@@ -10,8 +11,16 @@ const summary = (present: number, absent: number, late: number) =>
 
 const LABEL = { P: 'Présent', A: 'Absent', R: 'En retard' } as const;
 
-/** Appel du jour : tout le monde est présent par défaut ; un absent ou un retardataire peut recevoir un motif. */
-export function AttendanceSheet({ lines, date }: { lines: AttendanceLine[]; date: string }) {
+/** Appel d'un cours : tout le monde est présent par défaut ; un absent ou un retardataire peut recevoir un motif. */
+export function AttendanceSheet({
+  lines,
+  date,
+  lesson,
+}: {
+  lines: AttendanceLine[];
+  date: string;
+  lesson?: RollLesson;
+}) {
   const navigation = useNavigation();
   const [status, setStatus] = useState<Record<string, AttendanceLine['status']>>(
     Object.fromEntries(lines.map((l) => [l.studentId, l.status])),
@@ -22,7 +31,11 @@ export function AttendanceSheet({ lines, date }: { lines: AttendanceLine[]; date
   return (
     <Form method="post" className="flex flex-col gap-4">
       <input type="hidden" name="date" value={date} />
-      <Section title="Appel" note={summary(lines.length - absent - late, absent, late)}>
+      <input type="hidden" name="lesson" value={lesson?.lesson ?? ''} />
+      <Section
+        title={lesson ? lessonLabel(lesson) : 'Appel'}
+        note={summary(lines.length - absent - late, absent, late)}
+      >
         <ul className="-mx-5 -mb-4.5">
           {lines.map((line) => {
             const current = status[line.studentId] ?? 'P';

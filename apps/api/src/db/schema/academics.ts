@@ -23,6 +23,8 @@ export const evaluations = pgTable(
       .references(() => organizations.id),
     classId: text('class_id').notNull(),
     subject: text('subject').notNull(),
+    /** Libellé de l'année scolaire (« 2026–2027 ») : les notes des années passées restent consultables. */
+    year: text('year').notNull().default(''),
     trimester: text('trimester').notNull(),
     label: text('label').notNull(),
     coefficient: integer('coefficient').notNull().default(1),
@@ -37,6 +39,7 @@ export const evaluations = pgTable(
     uniqueIndex('evaluations_class_subject_term_label_uq').on(
       t.classId,
       t.subject,
+      t.year,
       t.trimester,
       t.label,
     ),

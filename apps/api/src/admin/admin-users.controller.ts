@@ -4,7 +4,10 @@ import {
   Controller,
   Get,
   Inject,
+  NotFoundException,
+  Param,
   Post,
+  Put,
 } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import {
@@ -17,8 +20,15 @@ import {
 } from '@sge/shared';
 import { z } from 'zod';
 import { Roles } from '../common/auth.js';
+import { manualCodes } from '../activation/manual-codes.js';
 import { DB, type Db } from '../db/db.module.js';
-import { institutionalUsers, organizations, userScopes } from '../db/schema.js';
+import {
+  institutionalUsers,
+  organizations,
+  users,
+  userScopes,
+} from '../db/schema.js';
+import { AccountLifecycleService } from '../accounts/account-lifecycle.service.js';
 import { AccountsService } from '../accounts/accounts.service.js';
 
 const adminInvite = inviteSchema
@@ -85,14 +95,21 @@ export class AdminUsersController {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly accounts: AccountsService,
+    private readonly lifecycle: AccountLifecycleService,
   ) {}
 
   @Get('users')
   async users() {
-    const rows = await this.db
-      .select()
+    const accounts = await this.db
+      .select({ u: institutionalUsers, disabledAt: users.disabledAt })
       .from(institutionalUsers)
+      .leftJoin(users, eq(users.id, institutionalUsers.userId))
       .orderBy(institutionalUsers.id);
+    const rows = accounts.map(({ u, disabledAt }) => ({
+      ...u,
+      disabled: !!disabledAt,
+      status: disabledAt ? 'Désactivé' : u.status,
+    }));
     const netIds = [...new Set(rows.flatMap((r) => r.networks ?? []))];
     const [assigned, netOrgs] = await Promise.all([
       this.db
@@ -118,11 +135,31 @@ export class AdminUsersController {
     const networkNames = new Map(netOrgs.map((o) => [o.id, o.name]));
     return rows.map(({ userId, ...u }) => ({
       ...u,
+      /** Une ligne sans compte ne se connecte pas : rien à désactiver. */
+      hasAccount: !!userId,
       scope:
         u.role === 'Agent'
           ? (schoolsOf.get(userId ?? '') ?? []).join(', ') || 'Aucune école'
           : scopeLabel(u, networkNames),
     }));
+  }
+
+  /** Désactive un agent ou un partenaire (il ne peut plus se connecter), ou le réactive. */
+  @Put('users/:id/disabled')
+  async setDisabled(
+    @Param('id') id: string,
+    @Body({ schema: z.object({ disabled: z.boolean() }) })
+    { disabled }: { disabled: boolean },
+  ) {
+    const [row] = /^\d{1,9}$/.test(id)
+      ? await this.db
+          .select({ userId: institutionalUsers.userId })
+          .from(institutionalUsers)
+          .where(eq(institutionalUsers.id, Number(id)))
+      : [];
+    if (!row?.userId) throw new NotFoundException('Compte introuvable.');
+    await this.lifecycle.setDisabled(row.userId, disabled);
+    return { disabled };
   }
 
   /** §10.3 — agents (écoles assignées) et partenaires (régions et réseaux autorisés, données agrégées). */
@@ -163,7 +200,7 @@ export class AdminUsersController {
         },
         tx,
       );
-      // Un agent n'accède qu'aux écoles de son périmètre, dans SES pays (les noms choisis dans l'interface sont rapprochés des établissements).
+      // Un agent n'accède qu'aux écoles de son périmètre, dans SES pays.
       if (role === 'agent') {
         const orgs = await tx
           .select({ id: organizations.id })
@@ -172,13 +209,16 @@ export class AdminUsersController {
             and(
               eq(organizations.type, 'École'),
               inArray(organizations.country, body.countries),
-              inArray(organizations.name, body.scopes),
+              inArray(organizations.id, body.scopes),
             ),
           );
-        if (orgs.length)
-          await tx
-            .insert(userScopes)
-            .values(orgs.map((o) => ({ userId: account.id, orgId: o.id })));
+        if (orgs.length !== new Set(body.scopes).size)
+          throw new BadRequestException(
+            'Une école choisie est introuvable dans ces pays.',
+          );
+        await tx
+          .insert(userScopes)
+          .values(orgs.map((o) => ({ userId: account.id, orgId: o.id })));
       }
       const [row] = await tx
         .insert(institutionalUsers)
@@ -202,7 +242,12 @@ export class AdminUsersController {
         .returning();
       return { row: row!, account };
     });
-    this.accounts.invite(result.account);
-    return result.row;
+    const smsSent = await this.accounts.invite(result.account);
+    if (!smsSent && !manualCodes())
+      await this.db
+        .update(institutionalUsers)
+        .set({ status: 'Invitation non envoyée' })
+        .where(eq(institutionalUsers.id, result.row.id));
+    return { ...result.row, smsSent };
   }
 }
