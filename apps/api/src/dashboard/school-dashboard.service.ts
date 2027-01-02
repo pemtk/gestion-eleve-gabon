@@ -14,6 +14,21 @@ import { WEEK, measures } from './measures.js';
 import { IndicatorsService } from '../indicators/indicators.service.js';
 import { DashboardBody } from './dashboard.shared.js';
 
+/** Comptes élèves activés ; les élèves sans téléphone n'ont pas de compte et sont comptés à part. */
+function activationNote(
+  t: { students: number; accounts: number },
+  activation: number | null,
+): string {
+  if (!t.students) return 'Aucun élève pour le moment';
+  const without = t.students - t.accounts;
+  return [
+    t.accounts ? `${pctLabel(activation)} des comptes activés` : '',
+    without ? `${spaced(without)} sans téléphone` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** Tableau de bord de l'école (§7.1) : effectifs, complétion, points d'attention et activation par classe, calculés sur 7 jours. */
 @Injectable()
 export class SchoolDashboardService {
@@ -30,10 +45,8 @@ export class SchoolDashboardService {
       {
         label: 'Élèves actifs',
         value: spaced(t.activated),
-        unit: ` / ${spaced(t.students)}`,
-        sub: t.students
-          ? `${pctLabel(m.activation)} des comptes activés`
-          : 'Aucun élève pour le moment',
+        unit: ` / ${spaced(t.accounts)}`,
+        sub: activationNote(t, m.activation),
         icon: 'backpack',
       },
       {
@@ -84,7 +97,7 @@ export class SchoolDashboardService {
             : `En retard · ${daysSince(c.lastAttendance, today())} j`;
       return [
         c.name,
-        `${c.activated} / ${c.students}`,
+        c.accounts ? `${c.activated} / ${c.accounts}` : '—',
         `${c.withParent} / ${c.students}`,
         pctLabel(entry),
         call,

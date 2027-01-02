@@ -200,7 +200,7 @@ export class AgentDashboardService {
         },
       ],
       activation: [
-        ['Élèves', `${m.t.activated} / ${m.t.students}`, m.activation ?? 0],
+        ['Élèves', `${m.t.activated} / ${m.t.accounts}`, m.activation ?? 0],
         ['Parents', `${m.t.withParent} / ${m.t.students}`, m.parents ?? 0],
         [
           'Enseignants',

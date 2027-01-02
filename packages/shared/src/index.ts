@@ -28,6 +28,7 @@ export * from './payroll.js';
 export * from './salary-payments.js';
 export * from './loans.js';
 export * from './school-access.js';
+export * from './students.js';
 export * from './school-life.js';
 export * from './subscriptions.js';
 export * from './staff-portal.js';

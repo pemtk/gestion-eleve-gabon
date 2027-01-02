@@ -1,6 +1,7 @@
 import type { spaceApi } from './api.server';
 import { run } from './api.server';
 import { str } from './form';
+import { studentFile } from './student-file.server';
 
 type Api = Awaited<ReturnType<typeof spaceApi>>;
 
@@ -9,12 +10,7 @@ export const moveActions: Record<string, (api: Api, fd: FormData) => ReturnType<
   updateStudent: (api, fd) =>
     run(
       () =>
-        api.patch<{ transferred: boolean }>(`/school/students/${str(fd, 'id')}`, {
-          lastName: str(fd, 'lastName'),
-          firstName: str(fd, 'firstName'),
-          phone: str(fd, 'phone'),
-          classId: str(fd, 'classId'),
-        }),
+        api.patch<{ transferred: boolean }>(`/school/students/${str(fd, 'id')}`, studentFile(fd)),
       (r) => (r.transferred ? 'Élève transféré dans sa nouvelle classe.' : 'Fiche corrigée.'),
     ),
   leaveStudent: (api, fd) =>

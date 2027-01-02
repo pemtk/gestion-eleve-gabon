@@ -1,11 +1,10 @@
 import type { CsvStudentRow } from '@sge/shared';
 import { Icon } from '~/components/icon';
-import { Button, Input, Section, Tag, cx } from '~/components/ui';
+import { Button, Section, Tag, cx } from '~/components/ui';
+import { ReviewRowEditor } from './ReviewRowEditor';
 import { ReviewFilter } from './ReviewFilter';
 
 const COLUMNS = '[--cols:.45fr_1fr_1fr_1.5fr_.9fr_2.2fr]';
-const EDITABLE = ['nom', 'prenom', 'phone', 'classe'] as const;
-const LABELS = { nom: 'Nom', prenom: 'Prénom', phone: 'Téléphone', classe: 'Classe' };
 const PAGE_SIZE = 50;
 
 interface Props {
@@ -44,26 +43,26 @@ export function ReviewTable({
             </div>
           ))}
         </div>
-        {rows.slice(0, PAGE_SIZE).map((row) => (
-          <div
-            key={row.line}
-            className={cx(
-              'data-row items-center border-b border-divider px-2 py-2 text-[13.5px]',
-              COLUMNS,
-              row.error && 'bg-accent-100/60',
-            )}
-          >
-            <div className="tnum px-2 text-neutral-600">
-              <span className="sm:hidden">Ligne </span>
-              {row.line}
-            </div>
-            {fixing === row.line ? (
-              <EditableRow row={row} onFix={onFix} onDone={() => onFixing(null)} />
-            ) : (
+        {rows.slice(0, PAGE_SIZE).map((row) =>
+          fixing === row.line ? (
+            <ReviewRowEditor key={row.line} row={row} onFix={onFix} onDone={() => onFixing(null)} />
+          ) : (
+            <div
+              key={row.line}
+              className={cx(
+                'data-row items-center border-b border-divider px-2 py-2 text-[13.5px]',
+                COLUMNS,
+                row.error && 'bg-accent-100/60',
+              )}
+            >
+              <div className="tnum px-2 text-neutral-600">
+                <span className="sm:hidden">Ligne </span>
+                {row.line}
+              </div>
               <ReadOnlyRow row={row} onEdit={() => onFixing(row.line)} />
-            )}
-          </div>
-        ))}
+            </div>
+          ),
+        )}
         {rows.length > PAGE_SIZE && (
           <div className="px-5 py-3 text-[12.5px] text-neutral-600">
             … et {rows.length - PAGE_SIZE} autres lignes
@@ -79,36 +78,6 @@ export function ReviewTable({
   );
 }
 
-function EditableRow({
-  row,
-  onFix,
-  onDone,
-}: {
-  row: CsvStudentRow;
-  onFix: Props['onFix'];
-  onDone: () => void;
-}) {
-  return (
-    <>
-      {EDITABLE.map((field) => (
-        <div key={field} data-label={LABELS[field]} className="px-2 sm:px-1">
-          <Input
-            aria-label={LABELS[field]}
-            value={row[field]}
-            onChange={(event) => onFix(row.line, { [field]: event.target.value })}
-            className="!min-h-8 !px-2 !text-[13px]"
-          />
-        </div>
-      ))}
-      <div className="px-2">
-        <Button variant="ghost" onClick={onDone}>
-          OK
-        </Button>
-      </div>
-    </>
-  );
-}
-
 function ReadOnlyRow({ row, onEdit }: { row: CsvStudentRow; onEdit: () => void }) {
   return (
     <>
@@ -119,7 +88,7 @@ function ReadOnlyRow({ row, onEdit }: { row: CsvStudentRow; onEdit: () => void }
         {row.prenom || '—'}
       </div>
       <div data-label="Téléphone" className="tnum px-2 whitespace-nowrap">
-        {row.phone}
+        {row.phone || '—'}
       </div>
       <div data-label="Classe" className="px-2">
         {row.classe}

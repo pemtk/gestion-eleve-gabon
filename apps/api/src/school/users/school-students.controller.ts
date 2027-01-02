@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
   Inject,
@@ -33,6 +34,7 @@ import { manualCodes } from '../../activation/manual-codes.js';
 import { SchoolPolicy } from '../school.policy.js';
 import { code, codeExpiry } from './school-users.shared.js';
 import { StudentEnrollmentService } from './student-enrollment.service.js';
+import { StudentFileService } from './student-file.service.js';
 import { StudentMovesService } from './student-moves.service.js';
 import { Allow } from '../access/school-access.js';
 
@@ -47,6 +49,7 @@ export class SchoolStudentsController {
     private readonly accounts: AccountsService,
     private readonly enrollment: StudentEnrollmentService,
     private readonly moves: StudentMovesService,
+    private readonly file: StudentFileService,
   ) {}
 
   /** Élèves inscrits ; `?left=1` : élèves partis, avec leur dernière classe. */
@@ -70,8 +73,10 @@ export class SchoolStudentsController {
       .innerJoin(students, eq(students.id, studentParents.studentId))
       .where(eq(students.schoolId, sid))
       .orderBy(studentParents.id);
+    const contacts = await this.file.contactsOf(sid);
     return rows.map(({ s, className }) => ({
       ...s,
+      contacts: contacts.get(s.id) ?? [],
       className: className ?? s.lastClass ?? '',
       codeLabel: formatCode(s.code),
       codeValidUntil: longDate(s.codeExpiresAt),
@@ -82,7 +87,7 @@ export class SchoolStudentsController {
     }));
   }
 
-  /** §7.5 — création manuelle : l'élève reçoit un SMS d'activation (formule Standard et plus). */
+  /** §7.5 — création manuelle : un élève qui a son téléphone reçoit un SMS d'activation (formule Standard et plus). */
   @Post('students')
   async createStudent(
     @CurrentUser() user: AuthUser,
@@ -97,7 +102,8 @@ export class SchoolStudentsController {
     if (!cls) throw new NotFoundException('Classe introuvable.');
     const sms = (await this.policy.features(sid)).sms && !manualCodes();
     const { student, account } = await this.enrollment.insertStudent(sid, body);
-    const smsSent = sms && (await this.accounts.inviteStudent(account));
+    const smsSent =
+      sms && !!account && (await this.accounts.inviteStudent(account));
     return { student: { ...student, smsSent }, smsSent, smsIncluded: sms };
   }
 
@@ -162,6 +168,10 @@ export class SchoolStudentsController {
       ? await this.db.select().from(users).where(eq(users.id, st.userId))
       : [];
     const pending = !!account && !account.activated;
+    if (!st.phone)
+      throw new ConflictException(
+        'Cet élève n’a pas de téléphone : ajoutez-le à sa fiche pour lui ouvrir un compte.',
+      );
     const sent = pending && (await this.accounts.inviteStudent(account));
     return { sent, activated: !pending };
   }

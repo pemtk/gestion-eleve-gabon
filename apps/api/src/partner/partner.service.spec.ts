@@ -9,6 +9,7 @@ const cls = (students: number, o: Partial<ClassStats> = {}): ClassStats => ({
   id: `c${students}`,
   name: 'Classe',
   students,
+  accounts: students,
   activated: students,
   withParent: 0,
   tasks: 2,

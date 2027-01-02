@@ -55,6 +55,7 @@ describe('Base de données PostgreSQL', () => {
     await expect(
       db.insert(students).values({
         id: 'dup',
+        number: 'dup',
         schoolId: first!.schoolId,
         firstName: 'X',
         lastName: 'Y',
@@ -155,6 +156,7 @@ describe('Base de données PostgreSQL', () => {
     await expect(
       db.insert(students).values({
         id: 'x-cross',
+        number: 'x-cross',
         schoolId: 'o6',
         firstName: 'X',
         lastName: 'Y',
@@ -165,6 +167,7 @@ describe('Base de données PostgreSQL', () => {
     await expect(
       db.insert(students).values({
         id: 'x-ok',
+        number: 'x-ok',
         schoolId: 'o6',
         firstName: 'X',
         lastName: 'Y',

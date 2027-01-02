@@ -130,7 +130,7 @@ export class NetworkDashboardService {
           const m = measures(s);
           return [
             s.name,
-            `${m.t.activated} / ${m.t.students}`,
+            `${m.t.activated} / ${m.t.accounts}`,
             pctLabel(m.parents),
             pctLabel(m.completion),
             plans.get(s.id) ?? '—',

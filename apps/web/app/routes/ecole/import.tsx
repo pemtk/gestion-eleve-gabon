@@ -1,18 +1,18 @@
-import { plural, STUDENT_CSV_HEADER } from '@sge/shared';
+import { buildStudentCsv, plural, STUDENT_IMPORT_COLUMNS } from '@sge/shared';
+import { data } from 'react-router';
 import { PageHeader } from '~/components/blocks';
 import { FileBanner } from '~/components/import/FileBanner';
 import { downloadCsv } from '~/components/import/csv-download';
-import { ImportDone } from '~/components/import/ImportDone';
+import { StudentImportDone, type StudentImportResult } from '~/components/import/StudentImportDone';
 import { ImportStepper } from '~/components/import/ImportStepper';
 import { ImportSummary } from '~/components/import/ImportSummary';
 import { ReviewTable } from '~/components/import/ReviewTable';
 import { UploadStep } from '~/components/import/UploadStep';
-import { useStudentImport } from '~/components/import/use-student-import';
+import { useStudentImport, type StudentImportReply } from '~/components/import/use-student-import';
 import { Button, Notice } from '~/components/ui';
-import { run, spaceApi } from '~/lib/api.server';
+import { ApiError, spaceApi } from '~/lib/api.server';
 import { str } from '~/lib/form';
 import { useManualCodes } from '~/lib/manual-codes';
-import { invited } from '~/lib/manual-codes.server';
 import type { ClassRow, SubscriptionInfo } from '~/lib/types';
 import type { Route } from './+types/import';
 
@@ -28,28 +28,40 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const api = await spaceApi(request, 'ecole');
   const fd = await request.formData();
-  return run(
-    () =>
-      api.post<{ imported: number; skipped: number }>('/school/students/import/confirm', {
-        csv: str(fd, 'csv'),
-      }),
-    (r) =>
-      invited(
-        `Import terminé : ${r.imported} compte${r.imported > 1 ? 's' : ''} créé${r.imported > 1 ? 's' : ''}${r.skipped ? `, ${r.skipped} ligne${r.skipped > 1 ? 's' : ''} ignorée${r.skipped > 1 ? 's' : ''}` : ''}.`,
-        'Chaque élève active son compte avec le code SMS.',
-      ),
-  );
+  try {
+    const result = await api.post<StudentImportResult>('/school/students/import/confirm', {
+      csv: str(fd, 'csv'),
+    });
+    return data<StudentImportReply>({ ok: true, ...result });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return data<StudentImportReply>({ ok: false, error: error.message }, { status: error.status });
+  }
 }
 
 const STEPS = ['Modèle', 'Fichier', 'Vérification', 'Validation'];
-const COLUMNS = ['nom', 'prénom', 'téléphone', 'classe'].map((name) => ({ name, required: true }));
+const COLUMNS = STUDENT_IMPORT_COLUMNS.map((column) => ({
+  name: column.label,
+  required: 'required' in column,
+  hint: 'hint' in column ? column.hint : undefined,
+}));
 
 /** Import d'élèves en quatre étapes : modèle, fichier, vérification ligne par ligne, validation. */
 export default function ImportStudents({ loaderData: { classNames, sms } }: Route.ComponentProps) {
   const upload = useStudentImport(classNames);
   const manualCodes = useManualCodes();
-  // La ligne d'exemple n'a pas de vrai numéro : oubliée dans le fichier, elle est signalée en erreur.
-  const template = `${STUDENT_CSV_HEADER}\nNom,Prénom,+236 XX XX XX XX,${classNames[0] ?? '3ème B'}`;
+  // La classe d'exemple n'existe pas : oubliée dans le fichier, la ligne est signalée en erreur.
+  const template = buildStudentCsv([
+    {
+      nom: 'NOM',
+      prenom: 'Prénom',
+      classe: 'Classe (exemple à effacer)',
+      sexe: 'F',
+      naissance: '15/03/2014',
+      contact: 'Nom du parent',
+      lien: 'Mère',
+    },
+  ]);
   const currentStep = upload.step === 'upload' ? 2 : 3;
 
   return (
@@ -67,23 +79,17 @@ export default function ImportStudents({ loaderData: { classNames, sms } }: Rout
           </Button>
         }
       />
-      <ImportStepper steps={STEPS} current={currentStep} done={upload.done} />
+      <ImportStepper steps={STEPS} current={currentStep} done={!!upload.done} />
 
       {upload.problem && <Notice tone="error">{upload.problem}</Notice>}
       {upload.submitError && <Notice tone="error">{upload.submitError}</Notice>}
 
       {upload.done ? (
-        <ImportDone
-          title={`${plural(upload.valid, 'élève')} ${upload.valid > 1 ? 'importés' : 'importé'}`}
-          back={{ to: '/ecole', label: 'Retour au tableau de bord' }}
+        <StudentImportDone
+          result={upload.done}
+          sms={sms && !manualCodes}
           onRestart={upload.restart}
-        >
-          {manualCodes
-            ? 'Les comptes sont créés. Chaque code se crée dans la page « Codes d’activation ».'
-            : sms
-              ? 'Les comptes sont créés. Les SMS d’activation partent l’un après l’autre ; vous pouvez fermer cette page. La liste des élèves indique ceux dont le SMS n’est pas parti.'
-              : 'Les comptes sont créés. Chaque élève active le sien dans l’application, avec « Code SMS » et son numéro.'}
-        </ImportDone>
+        />
       ) : upload.step === 'upload' ? (
         <UploadStep columns={COLUMNS} maxRows="2 000" onFile={upload.loadFile} />
       ) : (
@@ -111,14 +117,14 @@ export default function ImportStudents({ loaderData: { classNames, sms } }: Rout
               consequences={[
                 {
                   icon: 'user-plus',
-                  text: `${plural(upload.valid, 'compte élève créé et rattaché à sa classe', 'comptes élèves créés et rattachés à leur classe')}.`,
+                  text: `${plural(upload.valid, 'élève inscrit dans sa classe', 'élèves inscrits dans leur classe')}.`,
                 },
                 {
                   icon: 'message-square',
                   text: manualCodes
                     ? 'Aucun SMS : les codes d’activation se remettent en main propre.'
                     : sms
-                      ? 'Un SMS d’activation est envoyé à chaque numéro.'
+                      ? 'Un SMS d’activation est envoyé aux élèves qui ont un téléphone.'
                       : 'Pas de SMS d’invitation : il est inclus à partir de la formule Standard.',
                 },
               ]}

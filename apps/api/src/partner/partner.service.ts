@@ -70,8 +70,8 @@ export function aggregateProvinces(
         province,
         schools: group.length,
         cells: [
-          rate(t.activated, t.students, t.students),
-          rate(t.done, t.expected, t.students),
+          rate(t.activated, t.accounts, t.accounts),
+          rate(t.done, t.expected, t.accounts),
           rate(t.present, t.records, t.students),
           masked === null ? null : String(masked),
         ],
@@ -177,13 +177,13 @@ export class PartnerService {
       kpis: [
         kpi(
           'Taux d’activation',
-          rate(t.activated, t.students, t.students),
+          rate(t.activated, t.accounts, t.accounts),
           'comptes élèves activés',
           'user-check',
         ),
         kpi(
           'Complétion des tâches',
-          rate(t.done, t.expected, t.students),
+          rate(t.done, t.expected, t.accounts),
           `moyenne sur ${DAYS} jours`,
           'list-checks',
         ),

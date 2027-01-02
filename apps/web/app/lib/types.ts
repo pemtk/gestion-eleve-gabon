@@ -1,6 +1,13 @@
-import type { AttendanceStatus, Student, Teacher } from '@sge/shared';
+import type { AttendanceStatus, Student, Teacher, Sex, StudentContact } from '@sge/shared';
 
 export type StudentRow = Student & {
+  /** Renseignements facultatifs : chaîne vide quand ils ne sont pas saisis. */
+  number: string;
+  sex: '' | Sex;
+  birthDate: string;
+  birthPlace: string;
+  address: string;
+  contacts: StudentContact[];
   className: string;
   codeLabel: string;
   codeValidUntil: string;

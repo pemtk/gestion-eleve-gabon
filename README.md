@@ -225,7 +225,7 @@ Les tableaux de bord (école, agent, partenaire, administrateur, vue réseau) so
 
 | Indicateur | Calcul |
 | --- | --- |
-| Élèves actifs | comptes élèves activés (code SMS saisi) / élèves de l'école |
+| Élèves actifs | comptes élèves activés (code SMS saisi) / élèves qui ont un téléphone ; les autres, sans compte, sont comptés à part |
 | Parents rattachés | élèves ayant au moins un parent rattaché / élèves |
 | Complétion des tâches | tâches terminées et non invalidées / (tâches publiées sur la période × élèves de la classe) — 7 jours (école, agent, réseau), 30 jours (partenaire) |
 | Notes saisies | notes enregistrées / (évaluations × élèves de la classe) |
@@ -338,7 +338,7 @@ mot de passe : leur titulaire les active avec le **code SMS** (« Code SMS » + 
 | Direction d'une école | l'administrateur | lors de la création de l'école (champs « Direction »), SMS d'invitation |
 | Agent, partenaire | l'administrateur | « Utilisateurs institutionnels » ; l'agent n'accède qu'aux écoles de son périmètre |
 | Enseignant | la direction | « Inviter un enseignant » (formule Standard et plus), renvoi possible |
-| Élève | la direction | création manuelle ou import CSV : fiche + compte dans la même transaction, code parent à 8 chiffres, valable 180 jours |
+| Élève | la direction | création manuelle ou import CSV : fiche avec matricule et personnes à joindre ; un compte seulement si l'élève a son propre téléphone (ajouté plus tard, il ouvre le compte ; retiré, il le ferme et libère le numéro) ; code parent à 8 chiffres, valable 180 jours |
 | Parent | lui-même | inscription, puis rattachement à ses enfants avec le code parent |
 
 Une école neuve se met donc en service **sans base de démonstration** : `SEED_DEMO=false`, création de l'administrateur,

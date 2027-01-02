@@ -211,6 +211,13 @@
       "when": 1798886355852,
       "tag": "0029_school_life",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798888062762,
+      "tag": "0030_student_file",
+      "breakpoints": true
     }
   ]
 }

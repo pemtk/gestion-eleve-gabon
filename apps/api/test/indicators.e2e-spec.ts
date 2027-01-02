@@ -70,8 +70,11 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
       const d = await dash('ecole', ecole);
       const rows = d.table.rows;
       const students = (await get('/school/students', ecole).expect(200))
-        .body as { activated: boolean }[];
-      expect(kpi(d, 'Élèves actifs').unit).toBe(` / ${students.length}`);
+        .body as { phone: string | null }[];
+      // Seuls les élèves qui ont un téléphone ont un compte à activer.
+      expect(kpi(d, 'Élèves actifs').unit).toBe(
+        ` / ${students.filter((s) => s.phone).length}`,
+      );
       expect(rows.map((r) => r[0]).sort()).toEqual([
         '3ème B',
         '4ème A',
@@ -538,6 +541,8 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
         Array.from({ length: count }, (_, i) => ({
           id: `${id}-s${i}`,
           schoolId: id,
+          number: `E-${i}`,
+          phone: `+2410799${String(i).padStart(4, '0')}`,
           firstName: `Prénom${i}`,
           lastName: `Nom${i}`,
           classId: `cl-${id}`,
@@ -570,6 +575,8 @@ describe('Indicateurs calculés (PostgreSQL)', () => {
       await dbOf(app).insert(students).values({
         id: 'p1-s9',
         schoolId: 'p1',
+        number: 'E-9',
+        phone: '+24107990009',
         firstName: 'Dixième',
         lastName: 'Élève',
         classId: 'cl-p1',

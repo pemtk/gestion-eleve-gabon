@@ -192,13 +192,6 @@ export const reportInputSchema = z.object({
   description: z.string().trim().min(1),
 });
 
-export const newStudentSchema = z.object({
-  lastName: z.string().trim().min(1),
-  firstName: z.string().trim().min(1),
-  phone: phoneInputSchema,
-  classId: z.string(),
-});
-
 export const inviteSchema = z.object({
   name: z.string().trim().min(1),
   phone: phoneInputSchema,

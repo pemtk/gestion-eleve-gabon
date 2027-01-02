@@ -7,6 +7,11 @@ import {
   validateStudentRow,
   type CsvStudentRow,
 } from '@sge/shared';
+import type { StudentImportResult } from './StudentImportDone';
+
+/** Réponse de la page après l'envoi : le résultat, ou l'erreur. */
+export type StudentImportReply =
+  ({ ok: true } & StudentImportResult) | { ok: false; error: string };
 
 export type ImportStep = 'upload' | 'review';
 const MAX_ROWS = 2000;
@@ -22,12 +27,12 @@ export function useStudentImport(classNames: string[]) {
   const [onlyErrors, setOnlyErrors] = useState(true);
   const [fixing, setFixing] = useState<number | null>(null);
   const [problem, setProblem] = useState('');
-  const submitter = useFetcher<{ ok: boolean; error?: string }>();
+  const submitter = useFetcher<StudentImportReply>();
 
   const errors = rows.filter((row) => row.error).length;
   const valid = rows.length - errors;
   const shown = onlyErrors ? rows.filter((row) => row.error || row.line === fixing) : rows;
-  const done = submitter.data?.ok === true;
+  const done = submitter.data?.ok ? submitter.data : null;
 
   const load = (name: string, text: string) => {
     const parsed = parseStudentCsv(text, classNames);

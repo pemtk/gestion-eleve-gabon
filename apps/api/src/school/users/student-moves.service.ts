@@ -6,9 +6,9 @@ import {
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import type {
+  StudentUpdate,
   studentDepartureSchema,
   studentReturnSchema,
-  studentUpdateSchema,
 } from '@sge/shared';
 import type { z } from 'zod';
 import { AccountLifecycleService } from '../../accounts/account-lifecycle.service.js';
@@ -18,6 +18,7 @@ import {
 } from '../../accounts/accounts.service.js';
 import { DB, type Db } from '../../db/db.module.js';
 import { classes, students } from '../../db/schema.js';
+import { StudentFileService } from './student-file.service.js';
 import { code, codeExpiry } from './school-users.shared.js';
 
 /** Vie d'un élève dans l'école : correction de la fiche, changement de classe, départ et retour. Ses notes et absences sont conservées. */
@@ -27,13 +28,10 @@ export class StudentMovesService {
     @Inject(DB) private readonly db: Db,
     private readonly accounts: AccountsService,
     private readonly lifecycle: AccountLifecycleService,
+    private readonly file: StudentFileService,
   ) {}
 
-  async update(
-    schoolId: string,
-    id: string,
-    body: z.infer<typeof studentUpdateSchema>,
-  ) {
+  async update(schoolId: string, id: string, body: StudentUpdate) {
     return this.db.transaction(async (tx) => {
       const student = await this.lock(tx, schoolId, id);
       if (student.leftOn)
@@ -41,23 +39,53 @@ export class StudentMovesService {
           'Cet élève a quitté l’école : réinscrivez-le avant de modifier sa fiche.',
         );
       await this.classOf(tx, schoolId, body.classId);
-      const phone = student.userId
-        ? await this.lifecycle.update(
-            student.userId,
-            {
-              name: `${body.firstName} ${body.lastName}`,
-              phone: body.phone,
-              schoolId,
-            },
-            tx,
-          )
-        : await this.accounts.internationalPhone(body.phone, schoolId, tx);
+      const { contacts, number, phone, ...details } = body;
       await tx
         .update(students)
-        .set({ ...body, phone })
+        .set({
+          ...details,
+          // Un matricule vidé garde l'actuel : il figure déjà sur des documents.
+          ...(number && {
+            number: await this.file.number(tx, schoolId, number, id),
+          }),
+          ...(await this.account(tx, schoolId, student, body, phone)),
+        })
         .where(eq(students.id, id));
+      if (contacts) await this.file.setContacts(tx, schoolId, id, contacts);
       return { id, transferred: student.classId !== body.classId };
     });
+  }
+
+  /** Compte de l'élève selon son téléphone : corrigé, créé, rouvert, ou fermé quand le numéro est retiré. */
+  private async account(
+    tx: Executor,
+    schoolId: string,
+    student: typeof students.$inferSelect,
+    body: StudentUpdate,
+    phone = student.phone ?? '',
+  ): Promise<Partial<typeof students.$inferInsert>> {
+    const { userId } = student;
+    const name = `${body.firstName} ${body.lastName}`;
+    if (!phone) {
+      if (userId && student.phone) await this.lifecycle.detach(userId, tx);
+      return { phone: null, activated: false, smsSent: false };
+    }
+    if (!userId) {
+      const account = await this.accounts.createStudent(
+        { ...body, phone, schoolId },
+        tx,
+      );
+      return { phone: account.phone, userId: account.id };
+    }
+    if (!student.phone)
+      await this.lifecycle.reopen(
+        userId,
+        await this.accounts.internationalPhone(phone, schoolId, tx),
+        tx,
+      );
+    return {
+      phone: await this.lifecycle.update(userId, { name, phone, schoolId }, tx),
+    };
   }
 
   /** L'élève sort des listes, des appels et des effectifs ; son compte est fermé et son numéro libéré. */

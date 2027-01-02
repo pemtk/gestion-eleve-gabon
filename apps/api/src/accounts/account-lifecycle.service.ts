@@ -3,7 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { initials } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import { isUniqueViolation } from '../db/errors.js';
-import { pushTokens, refreshTokens, users } from '../db/schema.js';
+import { pushTokens, refreshTokens, twoStep, users } from '../db/schema.js';
 import { AccountsService, type Executor } from './accounts.service.js';
 
 /** Numéro d'un compte fermé : l'ancien redevient libre, pour que la personne puisse être inscrite ailleurs. */
@@ -43,6 +43,19 @@ export class AccountLifecycleService {
       disabledAt: new Date(),
     });
     await this.signOut(userId, ex);
+  }
+
+  /**
+   * Retrait du téléphone : le compte se ferme et le numéro est libéré (souvent celui d'un parent). Le mot de passe part avec,
+   * pour que l'ancien utilisateur n'entre pas dans le compte si un nouveau numéro le rouvre.
+   */
+  async detach(userId: string, ex: Executor = this.db) {
+    await this.close(userId, ex);
+    await ex
+      .update(users)
+      .set({ passwordHash: null, activated: false })
+      .where(eq(users.id, userId));
+    await ex.delete(twoStep).where(eq(twoStep.userId, userId));
   }
 
   /** Retour d'une personne partie ; refusé si son numéro sert entre-temps à un autre compte. */

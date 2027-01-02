@@ -96,6 +96,7 @@ import { CasesService } from './school/cases.service.js';
 import { SchoolClassesController } from './school/school-classes.controller.js';
 import { SchoolYearsController } from './school/school-years.controller.js';
 import { ReferentsService } from './school/referents.service.js';
+import { StudentFileService } from './school/users/student-file.service.js';
 import { StudentMovesService } from './school/users/student-moves.service.js';
 import { TeacherMovesService } from './school/users/teacher-moves.service.js';
 import { AccountLifecycleService } from './accounts/account-lifecycle.service.js';
@@ -273,6 +274,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     IncidentsService,
     ReferentsService,
     RollLessonsService,
+    StudentFileService,
     StudentMovesService,
     TeacherMovesService,
     GamificationService,

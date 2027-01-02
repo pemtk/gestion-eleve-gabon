@@ -22,6 +22,7 @@ export function StudentTable({
     return `?${next}`;
   };
   const account = (student: StudentRow) => {
+    if (!student.phone) return 'Sans compte';
     if (student.activated) return 'Activé';
     if (manualCodes) return 'Premier accès';
     return student.smsSent ? 'SMS envoyé' : 'SMS non envoyé';

@@ -413,6 +413,45 @@ describe('Isolation entre établissements', () => {
     expect((await get('/school/years', b)).body[0].active).toBe(true);
   });
 
+  it('les personnes à joindre et le matricule restent propres à chaque école', async () => {
+    const create = (token: string, classId: string) =>
+      c
+        .api()
+        .post('/school/students')
+        .set(c.as(token))
+        .send({
+          lastName: 'Contact',
+          firstName: 'Isolé',
+          classId,
+          number: 'MAT-1',
+          contacts: [
+            { name: 'Parent A', relation: 'Père', phone: '+24107990077' },
+          ],
+        })
+        .expect(201);
+    const ownClass = (await get('/school/classes', b)).body[0].id as string;
+    const created = (await create(a, '3b')).body.student.id as string;
+    const listB = (await get('/school/students', b)).body;
+    expect(JSON.stringify(listB)).not.toContain('Parent A');
+    // Le même matricule peut exister dans deux écoles.
+    await create(b, ownClass);
+    await c
+      .api()
+      .patch(`/school/students/${created}`)
+      .set(c.as(b))
+      .send({
+        lastName: 'X',
+        firstName: 'Y',
+        classId: ownClass,
+        contacts: [],
+      })
+      .expect(404);
+    const row = (await get('/school/students', a)).body.find(
+      (s: { id: string }) => s.id === created,
+    );
+    expect(row.contacts).toHaveLength(1);
+  });
+
   it('le référent vie scolaire est propre à chaque école', async () => {
     expect((await get('/school/referent', a)).body.confidentialEnabled).toBe(
       true,

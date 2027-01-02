@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router';
 import { Pagination } from '~/components/blocks';
 import { DialogForm, LinkButton, Section } from '~/components/ui';
 import { dateLabel } from '~/lib/date';
-import { useManualCodes } from '~/lib/manual-codes';
 import { StudentDetail } from './StudentDetail';
 import { StudentFields } from './StudentFields';
 import { StudentFilters } from './StudentFilters';
@@ -13,7 +12,6 @@ import type { UsersData } from './types';
 
 /** Onglet « Élèves » : créer, chercher, corriger, transférer, enregistrer un départ ou un retour. */
 export function StudentsTab({ d }: { d: UsersData }) {
-  const manualCodes = useManualCodes();
   const selected = d.selected;
   // Sur téléphone la fiche est sous la liste : on y amène la personne qui vient de choisir un élève.
   const chosen = useSearchParams()[0].get('eleve');
@@ -29,7 +27,7 @@ export function StudentsTab({ d }: { d: UsersData }) {
           icon="user-plus"
           variant="primary"
           title="Nouvel élève"
-          submit={manualCodes || !d.sms ? 'Créer l’élève' : 'Créer et envoyer le SMS'}
+          submit="Inscrire l’élève"
           fields={{ intent: 'student' }}
         >
           <StudentFields classes={d.classes} />

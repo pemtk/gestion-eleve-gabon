@@ -27,13 +27,6 @@ export const DEPARTURE_REASONS = [
   'Autre',
 ] as const;
 
-/** Modification de la fiche d'un élève : identité, téléphone, classe (un changement de classe est un transfert). */
-export const studentUpdateSchema = z.object({
-  lastName: z.string().trim().min(1, 'Le nom est obligatoire.'),
-  firstName: z.string().trim().min(1, 'Le prénom est obligatoire.'),
-  phone: phoneInputSchema,
-  classId: z.string().min(1),
-});
 export const studentDepartureSchema = z.object({
   leftOn: notFuture('La date de départ ne peut pas être à venir.'),
   reason: z.enum(DEPARTURE_REASONS),

@@ -26,6 +26,8 @@ export interface Student {
   parents: { name: string; relation: string }[];
   activated: boolean;
   smsSent?: boolean;
+  /** Matricule dans l'école. */
+  number?: string;
 }
 
 export interface SchoolClass {

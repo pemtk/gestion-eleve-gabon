@@ -7,6 +7,8 @@ export interface ClassStats {
   id: string;
   name: string;
   students: number;
+  /** Élèves qui ont leur propre téléphone, donc un compte : eux seuls peuvent l'activer et valider des tâches. */
+  accounts: number;
   /** Comptes élèves activés (code SMS saisi). */
   activated: number;
   /** Élèves ayant au moins un parent rattaché. */
@@ -44,6 +46,7 @@ export const sum = <T>(rows: T[], pick: (r: T) => number): number =>
   rows.reduce((n, r) => n + pick(r), 0);
 export const totals = (classes: ClassStats[]) => ({
   students: sum(classes, (c) => c.students),
+  accounts: sum(classes, (c) => c.accounts),
   activated: sum(classes, (c) => c.activated),
   withParent: sum(classes, (c) => c.withParent),
   tasks: sum(classes, (c) => c.tasks),
@@ -105,10 +108,12 @@ export class IndicatorsService {
         class_id: string;
         class_name: string;
         total: number;
+        accounts: number;
         activated: number;
         with_parent: number;
       }>(sql`
         SELECT s.school_id, s.class_id, c.name AS class_name, count(*)::int AS total,
+               count(*) FILTER (WHERE s.phone IS NOT NULL OR s.activated)::int AS accounts,
                count(*) FILTER (WHERE COALESCE(u.activated, s.activated))::int AS activated,
                count(*) FILTER (WHERE EXISTS (SELECT 1 FROM student_parents p WHERE p.student_id = s.id))::int AS with_parent
         FROM students s JOIN classes c ON c.id = s.class_id LEFT JOIN users u ON u.id = s.user_id
@@ -167,10 +172,11 @@ export class IndicatorsService {
             id: s.class_id,
             name: s.class_name,
             students: n(s.total),
+            accounts: n(s.accounts),
             activated: n(s.activated),
             withParent: n(s.with_parent),
             tasks: t,
-            expected: t * n(s.total),
+            expected: t * n(s.accounts),
             done: n(doneBy.get(s.class_id)?.total),
             gradesExpected: n(g?.evaluations) * n(s.total),
             gradesEntered: n(g?.entered),

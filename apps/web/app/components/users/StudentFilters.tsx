@@ -19,7 +19,7 @@ export function StudentFilters({ d }: { d: UsersData }) {
         name="q"
         type="search"
         defaultValue={d.search}
-        placeholder="Nom ou prénom"
+        placeholder="Nom ou matricule"
         aria-label="Chercher un élève"
         className="sm:!w-56"
       />

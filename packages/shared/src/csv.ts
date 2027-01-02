@@ -1,56 +1,87 @@
+import { csvCell, readCsv, sameKey } from './csv-table.js';
+import { importDate } from './staff-import-check.js';
+import { todayIso } from './staff.js';
+import { CONTACT_RELATIONS, SEXES, type ContactRelation, type NewStudent } from './students.js';
 import { isPhoneValid, normalizePhone } from './validation.js';
 
-export interface CsvStudentRow {
-  line: number;
-  nom: string;
-  prenom: string;
-  phone: string;
-  classe: string;
-  error?: string;
-}
+/* Import d'élèves (§7.5) : colonnes du fichier, lecture, contrôle ligne par ligne et réécriture après correction. */
 
-/** Découpe une ligne CSV (séparateur « , » ou « ; », guillemets simples gérés). */
-function splitLine(line: string, sep: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let quoted = false;
-  for (const ch of line) {
-    if (ch === '"') quoted = !quoted;
-    else if (ch === sep && !quoted) {
-      out.push(cur.trim());
-      cur = '';
-    } else cur += ch;
-  }
-  out.push(cur.trim());
-  return out;
-}
+/** Colonnes reconnues. Seuls le nom, le prénom et la classe sont obligatoires : un élève peut ne pas avoir de téléphone. */
+export const STUDENT_IMPORT_COLUMNS = [
+  { key: 'nom', label: 'nom', required: true },
+  { key: 'prenom', label: 'prénom', required: true },
+  { key: 'classe', label: 'classe', required: true },
+  { key: 'phone', label: 'téléphone', hint: 'Celui de l’élève, s’il en a un' },
+  { key: 'matricule', label: 'matricule', hint: 'Vide : numéro automatique' },
+  { key: 'sexe', label: 'sexe', hint: 'F ou M' },
+  { key: 'naissance', label: 'date de naissance', hint: 'JJ/MM/AAAA' },
+  { key: 'lieu', label: 'lieu de naissance' },
+  { key: 'contact', label: 'parent', hint: 'Nom de la personne à joindre' },
+  { key: 'lien', label: 'lien', hint: 'Père, mère, tuteur, tutrice ou autre' },
+  { key: 'telContact', label: 'téléphone du parent', hint: 'Peut servir à plusieurs enfants' },
+] as const;
 
-/**
- * Vérifie un fichier d'import d'élèves (§7.5) : colonnes nom, prénom, téléphone, classe
- * obligatoires ; chaque ligne en erreur est signalée pour correction en ligne.
- */
-export const STUDENT_CSV_HEADER = 'nom,prénom,téléphone,classe';
+export type StudentImportField = (typeof STUDENT_IMPORT_COLUMNS)[number]['key'];
+/** Une ligne telle qu'elle est écrite dans le fichier : que du texte. */
+export type CsvStudentRow = { line: number; error?: string } & Record<StudentImportField, string>;
+type RowCells = Pick<CsvStudentRow, 'nom' | 'prenom' | 'classe'> &
+  Partial<Record<StudentImportField, string>>;
 
-export function validateStudentRow(
-  row: Omit<CsvStudentRow, 'error'>,
-  knownClasses: string[],
-): string | undefined {
+export const STUDENT_CSV_HEADER = STUDENT_IMPORT_COLUMNS.map(({ label }) => label).join(';');
+
+const sexOf = (raw: string) => {
+  const key = sameKey(raw);
+  if (!key) return '';
+  if (['f', 'feminin', 'fille'].includes(key)) return 'F';
+  if (['m', 'masculin', 'garcon', 'g'].includes(key)) return 'M';
+  return undefined;
+};
+const relationOf = (raw: string): ContactRelation | undefined =>
+  raw.trim() ? CONTACT_RELATIONS.find((relation) => sameKey(relation) === sameKey(raw)) : 'Autre';
+
+/** Premier problème d'une ligne, ou rien si elle peut être importée. */
+export function validateStudentRow(row: RowCells, knownClasses: string[]): string | undefined {
   if (!row.nom.trim()) return 'Nom manquant';
   if (!row.prenom.trim()) return 'Prénom manquant';
-  if (!isPhoneValid(row.phone)) return 'Numéro invalide';
-  if (!knownClasses.some((c) => c.toLowerCase() === row.classe.trim().toLowerCase()))
-    return 'Classe inconnue';
+  if (row.phone?.trim() && !isPhoneValid(row.phone)) return 'Numéro invalide';
+  if (!knownClasses.some((name) => sameKey(name) === sameKey(row.classe))) return 'Classe inconnue';
+  if (sexOf(row.sexe ?? '') === undefined) return 'Sexe : écrivez F ou M';
+  const birth = importDate(row.naissance ?? '');
+  if (birth === undefined) return 'Date de naissance : écrivez JJ/MM/AAAA';
+  if (birth && birth >= todayIso()) return 'Date de naissance : elle est à venir';
+  const contact = row.contact?.trim();
+  const contactPhone = row.telContact?.trim();
+  if (contact && !contactPhone) return 'Téléphone du parent manquant';
+  if (contactPhone && !contact) return 'Nom du parent manquant';
+  if (contactPhone && !isPhoneValid(contactPhone)) return 'Téléphone du parent invalide';
+  if (contact && !relationOf(row.lien ?? '')) return 'Lien inconnu';
   return undefined;
 }
 
+/** Fiche à créer à partir d'une ligne déjà contrôlée. */
+export function studentOfRow(row: CsvStudentRow, classId: string): NewStudent {
+  return {
+    lastName: row.nom,
+    firstName: row.prenom,
+    classId,
+    phone: row.phone,
+    number: row.matricule,
+    sex: (sexOf(row.sexe) ?? '') as '' | keyof typeof SEXES,
+    birthDate: importDate(row.naissance) ?? '',
+    birthPlace: row.lieu,
+    contacts: row.contact
+      ? [{ name: row.contact, relation: relationOf(row.lien) ?? 'Autre', phone: row.telContact }]
+      : [],
+  };
+}
+
 /** Reconstruit un CSV propre à partir des lignes (après corrections en ligne). */
-export function buildStudentCsv(
-  rows: Pick<CsvStudentRow, 'nom' | 'prenom' | 'phone' | 'classe'>[],
-): string {
-  const esc = (v: string) => (/[",;\n]/.test(v) ? `"${v.replace(/"/g, '')}"` : v);
+export function buildStudentCsv(rows: RowCells[]): string {
   return [
     STUDENT_CSV_HEADER,
-    ...rows.map((r) => [r.nom, r.prenom, r.phone, r.classe].map(esc).join(',')),
+    ...rows.map((row) =>
+      STUDENT_IMPORT_COLUMNS.map(({ key }) => csvCell(row[key] ?? '')).join(';'),
+    ),
   ].join('\n');
 }
 
@@ -58,46 +89,32 @@ export function parseStudentCsv(
   text: string,
   knownClasses: string[],
 ): { rows: CsvStudentRow[]; missingColumns: string[] } {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (!lines.length) return { rows: [], missingColumns: ['nom', 'prénom', 'téléphone', 'classe'] };
-  const sep = lines[0]!.includes(';') ? ';' : ',';
-  const header = splitLine(lines[0]!, sep).map((h) => h.toLowerCase());
-  const idx = (name: string, alt: string) => {
-    const i = header.indexOf(name);
-    return i >= 0 ? i : header.indexOf(alt);
-  };
-  const cols = {
-    nom: idx('nom', 'nom'),
-    prenom: idx('prénom', 'prenom'),
-    phone: idx('téléphone', 'telephone'),
-    classe: idx('classe', 'classe'),
-  };
-  const missingColumns = [
-    cols.nom < 0 && 'nom',
-    cols.prenom < 0 && 'prénom',
-    cols.phone < 0 && 'téléphone',
-    cols.classe < 0 && 'classe',
-  ].filter(Boolean) as string[];
+  const [header, ...lines] = readCsv(text);
+  const titles = (header?.cells ?? []).map(sameKey);
+  const position = new Map(
+    STUDENT_IMPORT_COLUMNS.map(({ key, label }) => [key, titles.indexOf(sameKey(label))]),
+  );
+  const missingColumns = STUDENT_IMPORT_COLUMNS.filter(
+    (column) => 'required' in column && position.get(column.key)! < 0,
+  ).map(({ label }) => label);
   if (missingColumns.length) return { rows: [], missingColumns };
 
-  // Un numéro = un compte : deux lignes ne peuvent pas partager le même numéro.
-  const seen = new Set<string>();
-  const rows = lines.slice(1).map((raw, i): CsvStudentRow => {
-    const c = splitLine(raw, sep);
-    const row: CsvStudentRow = {
-      line: i + 2,
-      nom: c[cols.nom] ?? '',
-      prenom: c[cols.prenom] ?? '',
-      phone: c[cols.phone] ?? '',
-      classe: c[cols.classe] ?? '',
-    };
+  // Un numéro d'élève = un compte, un matricule = un élève : deux lignes ne peuvent pas les partager.
+  const phones = new Set<string>();
+  const numbers = new Set<string>();
+  const rows = lines.map(({ line, cells }): CsvStudentRow => {
+    const values = Object.fromEntries(
+      STUDENT_IMPORT_COLUMNS.map(({ key }) => [key, cells[position.get(key)!] ?? '']),
+    ) as Record<StudentImportField, string>;
+    const row: CsvStudentRow = { line, ...values };
     const error = validateStudentRow(row, knownClasses);
-    if (error) row.error = error;
-    else {
-      const phone = normalizePhone(row.phone);
-      if (seen.has(phone)) row.error = 'Numéro en double dans le fichier';
-      seen.add(phone);
-    }
+    if (error) return { ...row, error };
+    const phone = row.phone && normalizePhone(row.phone);
+    if (phone && phones.has(phone)) return { ...row, error: 'Numéro en double dans le fichier' };
+    if (row.matricule && numbers.has(row.matricule))
+      return { ...row, error: 'Matricule en double dans le fichier' };
+    phones.add(phone);
+    numbers.add(row.matricule);
     return row;
   });
   return { rows, missingColumns: [] };
