@@ -137,6 +137,7 @@ export class StaffQueryService {
         phone: member.phone,
         campus,
         department,
+        photoFileId: member.photoFileId,
         archived: !!member.archivedAt,
       })),
     };

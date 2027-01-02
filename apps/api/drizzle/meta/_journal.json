@@ -183,6 +183,13 @@
       "when": 1798721687668,
       "tag": "0025_careful_riptide",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798724347112,
+      "tag": "0026_nifty_callisto",
+      "breakpoints": true
     }
   ]
 }

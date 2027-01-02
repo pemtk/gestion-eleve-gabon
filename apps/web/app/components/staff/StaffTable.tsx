@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { StaffListResult } from '@sge/shared';
 import { DataGrid } from '~/components/blocks';
 import { LinkButton, Tag, toneOf } from '~/components/ui';
+import { StaffPhoto } from './StaffPhoto';
 
 /** Liste paginée du personnel ; chaque nom ouvre le dossier. */
 export function StaffTable({
@@ -19,9 +20,12 @@ export function StaffTable({
         empty="Aucun dossier ne correspond."
         rows={list.rows.map((row) => [
           row.number,
-          <Link key="name" to={`/ecole/personnel/${row.id}`}>
-            {row.lastName} {row.firstName}
-          </Link>,
+          <span key="name" className="flex items-center gap-2.5">
+            <StaffPhoto person={row} />
+            <Link to={`/ecole/personnel/${row.id}`}>
+              {row.lastName} {row.firstName}
+            </Link>
+          </span>,
           <span key="job">
             {row.jobTitle}
             {row.department && (

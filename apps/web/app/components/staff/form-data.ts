@@ -48,3 +48,10 @@ export const campusBody = (fd: FormData) => ({
   address: str(fd, 'address'),
   phone: str(fd, 'phone'),
 });
+
+export const bankBody = (fd: FormData) => ({
+  kind: str(fd, 'kind'),
+  institution: str(fd, 'institution'),
+  holder: str(fd, 'holder'),
+  number: str(fd, 'number'),
+});

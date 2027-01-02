@@ -1,6 +1,7 @@
 import { Form, useNavigation } from 'react-router';
 import { STAFF_CHANGE_FIELDS, STAFF_CHANGE_LABELS, type MyStaffFile } from '@sge/shared';
 import { Button, Field, Input, Notice, Section } from '~/components/ui';
+import { StaffPhoto } from '~/components/staff/StaffPhoto';
 import { dateLabel, dayLabel } from '~/lib/date';
 
 /** Poste, affectation et coordonnées ; une correction part en demande, que l'école valide. */
@@ -22,6 +23,11 @@ export function MyDetailsTab({ file }: { file: MyStaffFile }) {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
       <Section title="Mon poste">
+        {file.photoFileId && (
+          <div className="mb-3">
+            <StaffPhoto person={file} size={84} />
+          </div>
+        )}
         <dl className="tnum text-[14px]">
           {rows.map(([label, value]) => (
             <div

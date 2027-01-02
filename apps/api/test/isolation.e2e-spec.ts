@@ -649,6 +649,20 @@ describe('Isolation entre établissements', () => {
     }).expect(404);
     const csv = (await get('/school/staff-export.csv', b).expect(200)).text;
     expect(csv).not.toContain('Moussavou');
+    const put = (path: string, token: string, body: object) =>
+      c.api().put(path).set(c.as(token)).send(body);
+    const bank = {
+      kind: 'Mobile Money',
+      institution: 'Opérateur',
+      holder: 'Claire Moussavou',
+      number: '+23670123456',
+    };
+    await put('/school/staff/demo-staff-1/bank', a, bank).expect(200);
+    await get('/school/staff/demo-staff-1/bank', b).expect(404);
+    await put('/school/staff/demo-staff-1/bank', b, bank).expect(404);
+    await put('/school/staff/demo-staff-1/photo', b, { fileId: null }).expect(
+      404,
+    );
     // L'import ne reconnaît ni les campus ni les personnes d'une autre école.
     const row = {
       line: 2,
