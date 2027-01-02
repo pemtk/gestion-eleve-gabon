@@ -13,6 +13,7 @@ import {
   timestamp,
   unique,
   uniqueIndex,
+  type PgTableExtraConfigValue,
 } from 'drizzle-orm/pg-core';
 import { files, users } from './accounts.js';
 import { organizations } from './platform.js';
@@ -36,10 +37,18 @@ export const campuses = pgTable(
     city: text('city').notNull().default(''),
     address: text('address').notNull().default(''),
     phone: text('phone').notNull().default(''),
+    /** Responsable du campus (membre du personnel de la même école) ; retiré à son départ. */
+    managerId: text('manager_id'),
   },
-  (t) => [
+  // Type écrit : campus et personnel se désignent l'un l'autre.
+  (t): PgTableExtraConfigValue[] => [
     uniqueIndex('campuses_school_name_uq').on(t.schoolId, t.name),
     unique('campuses_id_school_uq').on(t.id, t.schoolId),
+    foreignKey({
+      columns: [t.managerId, t.schoolId],
+      foreignColumns: [staff.id, staff.schoolId],
+      name: 'campuses_manager_same_school_fk',
+    }),
   ],
 );
 

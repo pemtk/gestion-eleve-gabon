@@ -176,6 +176,22 @@ describe('Personnel (PostgreSQL)', () => {
     await call('delete', 'staff/demo-staff-3').expect(404);
   });
 
+  it('nomme un responsable de campus, retiré à son départ', async () => {
+    const manager = async () =>
+      (await call('get', 'staff-structure', a)).body.campuses.find(
+        (campus: { id: string }) => campus.id === 'demo-campus-2',
+      ).managerName;
+    const body = { name: 'Annexe', managerId: 'demo-staff-1' };
+    await call('put', 'campuses/demo-campus-2', a, body).expect(200);
+    expect(await manager()).toBe('Moussavou Claire');
+    await call('post', 'staff/demo-staff-1/archive', a, {
+      leftOn: todayIso(),
+      reason: 'Démission',
+    }).expect(201);
+    expect(await manager()).toBeNull();
+    await call('put', 'campuses/demo-campus-2', a, body).expect(404);
+  });
+
   it('suit un contrat de la signature à la rupture, avec des montants exacts et des lectures tracées', async () => {
     const { id } = await create();
     const contract = (
@@ -321,6 +337,7 @@ describe('Personnel (PostgreSQL)', () => {
     await call('delete', contract, b).expect(404);
     await call('put', 'campuses/demo-campus-1', b, { name: 'X' }).expect(404);
     await call('delete', 'departments/demo-dept-1', b).expect(404);
+    await call('post', 'campuses', b, { name: 'X', managerId: id }).expect(404);
     // ni s'y rattacher : campus, responsable ou enseignant d'une autre école
     for (const link of [
       { campusId: 'demo-campus-1' },

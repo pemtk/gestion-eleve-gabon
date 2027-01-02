@@ -47,6 +47,7 @@ export const campusBody = (fd: FormData) => ({
   city: str(fd, 'city'),
   address: str(fd, 'address'),
   phone: str(fd, 'phone'),
+  managerId: str(fd, 'managerId') || null,
 });
 
 export const bankBody = (fd: FormData) => ({
