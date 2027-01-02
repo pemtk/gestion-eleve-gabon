@@ -146,6 +146,8 @@ export const campusInputSchema = z.object({
   city: text(100),
   address: text(300),
   phone: optionalPhone,
+  /** Responsable du campus : un membre du personnel en activité. */
+  managerId: optionalId,
 });
 export const departmentInputSchema = z.object({
   name: z.string().trim().min(1, 'Le nom du département est obligatoire.').max(100),
@@ -295,6 +297,9 @@ export interface Campus {
   city: string;
   address: string;
   phone: string;
+  managerId: string | null;
+  /** Nom du responsable ; null s'il n'y en a pas, ou pour un accès qui ne voit pas sa fiche. */
+  managerName: string | null;
   staffCount: number;
 }
 export interface Department {
@@ -306,7 +311,7 @@ export interface StaffStructure {
   campuses: Campus[];
   departments: Department[];
   contractAlertDays: number;
-  /** Personnes pouvant être choisies comme responsable hiérarchique. */
+  /** Personnes pouvant être choisies comme responsable, hiérarchique ou de campus. */
   managers: { id: string; name: string }[];
   /** Comptes enseignants qui n'ont pas encore de dossier. */
   freeTeachers: { id: string; name: string }[];

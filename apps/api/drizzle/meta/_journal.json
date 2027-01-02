@@ -197,6 +197,13 @@
       "when": 1798792810052,
       "tag": "0027_even_killmonger",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798886354852,
+      "tag": "0028_chief_landau",
+      "breakpoints": true
     }
   ]
 }
