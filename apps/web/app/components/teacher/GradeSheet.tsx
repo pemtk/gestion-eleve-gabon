@@ -2,24 +2,28 @@ import { Form, useNavigation } from 'react-router';
 import { Avatar, Button, Chips, Field, Input, Section } from '~/components/ui';
 import type { ClassStudent } from './types';
 
-const TRIMESTERS = ['T1', 'T2', 'T3'];
-
 interface Props {
   students: ClassStudent[];
   trimester: string;
   onTrimester: (value: string) => void;
+  /** Trimestres commencés. */
+  open: string[];
+  today: string;
 }
 
 /** Saisie des notes d'une évaluation : une note sur 20 et un commentaire facultatif par élève ; les cases vides ne sont pas publiées. */
-export function GradeSheet({ students, trimester, onTrimester }: Props) {
+export function GradeSheet({ students, trimester, onTrimester, open, today }: Props) {
   const navigation = useNavigation();
   return (
     <Form method="post" className="flex flex-col gap-5">
       <input type="hidden" name="trimester" value={trimester} />
       <Section title="L’évaluation">
-        <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+        <div className="grid gap-4 sm:grid-cols-[1fr_11rem_8rem]">
           <Field label="Intitulé">
             <Input name="label" required placeholder="Ex. Devoir surveillé n° 2" />
+          </Field>
+          <Field label="Date de l’évaluation">
+            <Input name="heldOn" type="date" required max={today} defaultValue={today} />
           </Field>
           <Field label="Coefficient">
             <Input
@@ -34,12 +38,7 @@ export function GradeSheet({ students, trimester, onTrimester }: Props) {
         </div>
         <fieldset className="mt-4 flex flex-col gap-2">
           <legend className="mb-1 text-[12.5px] text-neutral-700">Trimestre</legend>
-          <Chips
-            name="trimester-choice"
-            options={TRIMESTERS}
-            value={trimester}
-            onChange={onTrimester}
-          />
+          <Chips name="trimester-choice" options={open} value={trimester} onChange={onTrimester} />
         </fieldset>
       </Section>
       <Section

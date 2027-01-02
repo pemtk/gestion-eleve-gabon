@@ -278,13 +278,23 @@ describe('Isolation entre établissements', () => {
 
   it('chaque école a son propre abonnement', async () => {
     const admin = await c.token('admin');
-    // B est en formule Essentiel : pas d'invitation SMS ; A (Standard) oui
+    // B est en formule Essentiel : l'enseignant a son compte, mais aucun SMS ne part ; A (Standard) l'invite par SMS
     expect(
       (
         await post('/school/teachers/invite', b, {
           name: 'Test B',
           phone: '07 00 00 01',
-        }).expect(403)
+        }).expect(201)
+      ).body,
+    ).toMatchObject({ smsIncluded: false, smsSent: false });
+    const own = (await get('/school/students', b).expect(200)).body as {
+      id: string;
+    }[];
+    expect(
+      (
+        await post(`/school/students/${own[0]!.id}/send-code`, b, {}).expect(
+          403,
+        )
       ).body.code,
     ).toBe('PLAN_REQUIRED');
     await post('/school/teachers/invite', a, {

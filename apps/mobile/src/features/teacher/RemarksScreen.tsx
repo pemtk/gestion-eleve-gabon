@@ -20,6 +20,7 @@ export function RemarksScreen() {
         sub={`${current.subject}, pour le bulletin`}
       />
       <ClassPicker
+        withSubject
         classes={classes}
         selected={selected}
         onSelect={(id) => {

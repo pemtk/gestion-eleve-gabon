@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayIso } from './staff.js';
+import { todayIso } from './format.js';
 import { phoneInputSchema, taskInputSchema } from './validation.js';
 
 /* Vie courante de l'école : trimestre en cours, modification et départ d'un élève ou d'un enseignant, correction d'une tâche. */
@@ -14,6 +14,15 @@ export function currentTrimester(
 ): Trimester {
   const started = terms.filter((term) => term.start <= today).length;
   return TRIMESTERS[Math.min(Math.max(started, 1), TRIMESTERS.length) - 1]!;
+}
+
+/** Trimestres où l'on peut noter : ceux qui ont commencé. Sans dates enregistrées, tous. */
+export function openTrimesters(
+  terms: readonly { start: string }[],
+  today = todayIso(),
+): Trimester[] {
+  if (!terms.length) return [...TRIMESTERS];
+  return TRIMESTERS.slice(0, TRIMESTERS.indexOf(currentTrimester(terms, today)) + 1);
 }
 
 const notFuture = (message: string) =>

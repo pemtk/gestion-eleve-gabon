@@ -11,7 +11,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { and, count, eq } from 'drizzle-orm';
-import { classInputSchema, pct } from '@sge/shared';
+import { compareClassNames, classInputSchema, pct } from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { CurrentUser, Roles, schoolOf, type AuthUser } from '../common/auth.js';
@@ -61,6 +61,7 @@ export class SchoolClassesController {
     const measured = new Map(
       (stats?.classes ?? []).map((c) => [c.id, pct(c.done, c.expected)]),
     );
+    rows.sort((a, b) => compareClassNames(a.name, b.name));
     return rows.map(({ id, name, level, capacity }) => ({
       id,
       name,

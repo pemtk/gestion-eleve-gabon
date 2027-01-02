@@ -9,6 +9,10 @@ export function planHas(plan: Plan) {
   const lvl = planLevel(plan);
   return { sms: lvl >= 1, stats: lvl >= 1, network: lvl >= 2, diocese: lvl >= 3 };
 }
+/** Fonctions ouvertes à une école : pendant l'essai, au moins celles de la formule Standard, pour tout essayer. */
+export function openFeatures(plan: Plan, onTrial: boolean) {
+  return planHas(onTrial && planLevel(plan) < planLevel('Standard') ? 'Standard' : plan);
+}
 export type PlanFeatureKey = keyof ReturnType<typeof planHas>;
 export function planPrice(plan: Plan, period: 'mensuelle' | 'annuelle' = 'annuelle'): number {
   return period === 'annuelle' ? PLAN_PRICES[plan] * 10 : PLAN_PRICES[plan];

@@ -4,7 +4,6 @@ import {
   PLAN_ORDER,
   PLANS,
   planFeatureList,
-  planHas,
   planLevel,
   planPrice,
   type Plan,
@@ -45,7 +44,7 @@ export class SchoolSubscriptionController {
   @AllowAnyAccess()
   @Get('subscription')
   async get(@CurrentUser() user: AuthUser) {
-    const { plan, suspended, requestedPlan, status, endsOn } =
+    const { plan, features, suspended, requestedPlan, status, endsOn } =
       await getSubscription(this.db, schoolOf(user));
     return {
       plan,
@@ -53,7 +52,8 @@ export class SchoolSubscriptionController {
       status,
       dueDate: endsOn && endsOn.split('-').reverse().join('/'),
       requestedPlan,
-      features: planHas(plan),
+      features,
+      onTrial: status.startsWith('Essai ·'),
       ...planFeatureList(plan),
       price: planPrice(plan),
       ...(await this.organization(schoolOf(user))),

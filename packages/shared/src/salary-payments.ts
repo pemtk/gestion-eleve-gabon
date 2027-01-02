@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayIso } from './staff.js';
+import { todayIso } from './format.js';
 import { toCents } from './payroll-calc.js';
 
 /** Paiement des salaires : ce qui est réellement versé, distinct du net calculé sur le bulletin. */

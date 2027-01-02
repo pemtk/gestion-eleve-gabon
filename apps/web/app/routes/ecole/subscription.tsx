@@ -53,8 +53,13 @@ export default function Subscription({ loaderData: s }: Route.ComponentProps) {
           <Kicker>Formule actuelle</Kicker>
           <div className="flex items-center gap-3">
             <span className="font-heading text-[36px] leading-tight">{s.plan}</span>
-            <Tag tone={s.suspended ? 'warn' : 'hi'}>{s.suspended ? 'Suspendu' : 'Actif'}</Tag>
+            <Tag tone={s.suspended ? 'warn' : 'hi'}>{s.status}</Tag>
           </div>
+          {s.onTrial && (
+            <p className="mt-1 text-[13px] text-neutral-700">
+              Pendant l’essai, vous disposez aussi des fonctions de la formule Standard.
+            </p>
+          )}
         </div>
         <dl className="grid grid-cols-2 gap-x-8 gap-y-1 text-[14px]">
           <dt className="text-neutral-700">Tarif</dt>

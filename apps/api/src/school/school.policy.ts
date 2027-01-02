@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { planHas, type PlanFeatureKey } from '@sge/shared';
+import type { PlanFeatureKey } from '@sge/shared';
 import { DB, type Db } from '../db/db.module.js';
 import { getSubscription } from '../db/subscription.js';
 
@@ -13,7 +13,7 @@ export class SchoolPolicy {
   }
 
   async features(schoolId: string) {
-    return planHas((await this.subscription(schoolId)).plan);
+    return (await this.subscription(schoolId)).features;
   }
 
   async assertWritable(schoolId: string) {

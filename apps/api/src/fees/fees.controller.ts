@@ -12,7 +12,12 @@ import {
   Put,
 } from '@nestjs/common';
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { feeSchema, type Fee, type FeeInput } from '@sge/shared';
+import {
+  compareClassNames,
+  feeSchema,
+  type Fee,
+  type FeeInput,
+} from '@sge/shared';
 import { randomUUID } from 'node:crypto';
 import type { Executor } from '../accounts/accounts.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -56,11 +61,10 @@ export class FeesController {
     const groups = await this.db
       .select({ id: classes.id, name: classes.name })
       .from(classes)
-      .where(eq(classes.schoolId, sid))
-      .orderBy(asc(classes.name));
+      .where(eq(classes.schoolId, sid));
     return {
       year,
-      classes: groups,
+      classes: groups.sort((a, b) => compareClassNames(a.name, b.name)),
       fees: rows.map(({ id, label, amount, dueOn }) => ({
         id,
         year,

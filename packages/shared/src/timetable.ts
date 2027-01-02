@@ -42,6 +42,8 @@ export const timetableEntrySchema = z
     startTime: timeSchema,
     endTime: timeSchema,
     room: z.string().trim().nullish(),
+    /** Enregistrer malgré un conflit d'horaire signalé. */
+    force: z.boolean().optional(),
   })
   .refine(
     (v) => (v.dayOfWeek == null) !== (v.date == null || v.date === ''),
@@ -58,7 +60,22 @@ export const timetableEntryUpdateSchema = z.object({
   startTime: timeSchema.optional(),
   endTime: timeSchema.optional(),
   room: z.string().trim().nullish(),
+  force: z.boolean().optional(),
 });
+
+/** Jour de la semaine d'une date ISO (1 = lundi … 7 = dimanche). */
+export const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
+
+type Slot = Pick<TimetableEntry, 'dayOfWeek' | 'date' | 'startTime' | 'endTime' | 'cancellations'>;
+
+/** Deux créneaux tombent-ils au même moment ? Un cours hebdomadaire annulé à une date laisse la place ce jour-là. */
+export function slotsCollide(a: Slot, b: Slot): boolean {
+  if (a.startTime >= b.endTime || b.startTime >= a.endTime) return false;
+  if (a.date && b.date) return a.date === b.date;
+  if (!a.date && !b.date) return a.dayOfWeek === b.dayOfWeek;
+  const [dated, weekly] = a.date ? [a, b] : [b, a];
+  return weekdayOf(dated.date!) === weekly.dayOfWeek && !weekly.cancellations.includes(dated.date!);
+}
 
 /** Annulation d'une occurrence d'un créneau récurrent pour une date donnée. */
 export const timetableCancelSchema = z.object({ date: dateSchema });

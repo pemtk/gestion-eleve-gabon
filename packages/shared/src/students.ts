@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { todayIso } from './staff.js';
+import { todayIso } from './format.js';
 import { phoneInputSchema } from './validation.js';
 
 /* Fiche d'un élève : identité, contacts de la famille et téléphone propre (facultatif). */

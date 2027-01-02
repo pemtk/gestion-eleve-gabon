@@ -1,6 +1,6 @@
 import { csvCell, readCsv, sameKey } from './csv-table.js';
 import { importDate } from './staff-import-check.js';
-import { todayIso } from './staff.js';
+import { todayIso } from './format.js';
 import { CONTACT_RELATIONS, SEXES, type ContactRelation, type NewStudent } from './students.js';
 import { isPhoneValid, normalizePhone } from './validation.js';
 

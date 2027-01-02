@@ -94,6 +94,8 @@ export class SchoolAbsencesController {
       lesson: r.lesson,
       status: r.status,
       justification: r.justification,
+      parentReason: r.parentReason,
+      parentNote: r.parentNote,
     }));
   }
 
@@ -165,7 +167,7 @@ export class SchoolAbsencesController {
           status: STATUS_TEXT[record.status as AttendanceStatus],
           label: record.justification ?? undefined,
         },
-        target: `/activite?kid=${record.studentId}`,
+        target: `/absences?kid=${record.studentId}`,
         pref: 'a3',
         dedupe: `a3-corr:${record.id}:${record.status}:${record.justification ?? ''}`,
       },

@@ -106,7 +106,7 @@ export async function action({ request }: Route.ActionArgs) {
     case 'invite':
       return run(
         () =>
-          api.post<{ smsSent: boolean }>('/school/teachers/invite', {
+          api.post<{ smsSent: boolean; smsIncluded: boolean }>('/school/teachers/invite', {
             name: str(fd, 'name'),
             phone: str(fd, 'phone'),
           }),
@@ -115,7 +115,9 @@ export async function action({ request }: Route.ActionArgs) {
             'Compte créé.',
             r.smsSent
               ? 'Invitation envoyée par SMS. Affectez l’enseignant dès qu’il a activé son compte.'
-              : 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.',
+              : r.smsIncluded
+                ? 'Le SMS n’est pas parti : renvoyez l’invitation dans quelques minutes.'
+                : 'Demandez à l’enseignant d’ouvrir Scovia et de choisir « Code SMS » avec son numéro.',
           ),
       );
     case 'resend':

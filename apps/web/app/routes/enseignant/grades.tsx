@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useActionData } from 'react-router';
+import { todayIso } from '@sge/shared';
 import { PageHeader } from '~/components/blocks';
 import { ClassPicker } from '~/components/teacher/ClassPicker';
 import { GradeTabs } from '~/components/teacher/GradeTabs';
@@ -20,8 +21,10 @@ export async function loader({ request }: Route.LoaderArgs) {
       )
     : [];
   // Trimestre en cours, proposé par défaut.
-  const { trimester } = await api.get<{ trimester: string }>('/me/teacher/period');
-  return { classes, selected, students, trimester };
+  const { trimester, open } = await api.get<{ trimester: string; open: string[] }>(
+    '/me/teacher/period',
+  );
+  return { classes, selected, students, trimester, open, today: todayIso() };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -47,6 +50,7 @@ export async function action({ request }: Route.ActionArgs) {
         subject: selected.subject,
         trimester: str(fd, 'trimester'),
         label: str(fd, 'label'),
+        heldOn: str(fd, 'heldOn'),
         coefficient: Number(str(fd, 'coefficient').replace(',', '.')),
         entries,
       }),
@@ -61,7 +65,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 /** Saisie des notes d'une évaluation pour la classe choisie. */
 export default function Grades({
-  loaderData: { classes, selected, students, trimester: current },
+  loaderData: { classes, selected, students, trimester: current, open, today },
 }: Route.ComponentProps) {
   const result = useActionData<typeof action>();
   const [trimester, setTrimester] = useState(current);
@@ -85,6 +89,8 @@ export default function Grades({
             students={students}
             trimester={trimester}
             onTrimester={setTrimester}
+            open={open}
+            today={today}
           />
         </>
       )}

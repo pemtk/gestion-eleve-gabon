@@ -21,7 +21,7 @@ export function ParentCodesScreen() {
       linked: number;
       validUntil: string;
     }[]
-  >(selected ? `/me/teacher/parent-codes?classId=${selected}` : null);
+  >(current ? `/me/teacher/parent-codes?classId=${current.id}` : null);
   const [open, setOpen] = useState<number | null>(0);
   if (classes && !classes.length) return <NoClassNotice />;
   if (!data || !current) return <Loading error={error ?? classError} />;

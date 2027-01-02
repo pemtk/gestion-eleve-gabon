@@ -39,3 +39,5 @@ export * from './branding.js';
 export * from './licensing.js';
 export * from './license-views.js';
 export * from './school-fees.js';
+export * from './class-order.js';
+export * from './student-absences.js';

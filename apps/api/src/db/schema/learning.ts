@@ -141,6 +141,9 @@ export const attendanceRecords = pgTable(
     /** P présent, A absent, R en retard. */
     status: text('status').notNull(),
     justification: text('justification'),
+    /** Motif indiqué par un parent, en attente de la décision de l'école. */
+    parentReason: text('parent_reason'),
+    parentNote: text('parent_note').notNull().default(''),
     takenBy: text('taken_by'),
   },
   (t) => [

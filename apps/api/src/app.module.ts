@@ -60,6 +60,7 @@ import { SchoolLinkRequestsController } from './school/users/school-link-request
 import { ParentChildrenService } from './learning/parent/parent-children.service.js';
 import { ParentChildrenController } from './learning/parent/parent-children.controller.js';
 import { ParentAlertsController } from './learning/parent/parent-alerts.controller.js';
+import { ParentAbsencesController } from './learning/parent/parent-absences.controller.js';
 import { ParentResultsController } from './learning/parent/parent-results.controller.js';
 import { ParentRewardsController } from './learning/parent/parent-rewards.controller.js';
 import { AdminOrganizationsController } from './admin/admin-organizations.controller.js';
@@ -119,6 +120,7 @@ import { TeacherTaskEditController } from './learning/teacher/teacher-task-edit.
 import { AdminPaymentsController } from './admin/admin-payments.controller.js';
 import { SchoolConfigController } from './school/school-config.controller.js';
 import { SchoolTimetableController } from './school/school-timetable.controller.js';
+import { TimetableConflictsService } from './school/timetable-conflicts.service.js';
 import { TimetableService } from './school/timetable.service.js';
 import { MeTimetableController } from './learning/me-timetable.controller.js';
 import { SchoolSubscriptionController } from './school/school-subscription.controller.js';
@@ -266,6 +268,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     ParentChildrenController,
     ParentAlertsController,
     ParentResultsController,
+    ParentAbsencesController,
     ParentRewardsController,
     TeacherClassesController,
     TeacherAttendanceController,
@@ -346,6 +349,7 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     CasesService,
     SchoolPolicy,
     TimetableService,
+    TimetableConflictsService,
     PartnerService,
     SchoolAccessService,
     StaffAccessService,

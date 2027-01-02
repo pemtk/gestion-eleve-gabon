@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { average, formatGrade, plural, type Trimester } from '@sge/shared';
+import { average, formatGrade, plural, todayIso, type Trimester } from '@sge/shared';
 import { Avatar, B, Btn, Chips, Field, Header, Loading, Muted, Screen, Seg } from '@/components/ui';
+import { DayPicker } from '@/components/day-picker';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 import { C, F, R } from '@/theme';
@@ -18,15 +19,18 @@ export function GradesScreen() {
   const { send } = useSession();
   const { classes, current, selected, select, error: classError } = useClassPicker();
   const { data: roster, error } = useApi<{ id: string; name: string; initials: string }[]>(
-    selected ? `/me/teacher/classes/${selected}/students` : null,
+    current ? `/me/teacher/classes/${current.id}/students` : null,
   );
   const [vals, setVals] = useState<Record<string, string>>({});
   const [label, setLabel] = useState('Interrogation n°1');
   const [coef, setCoef] = useState<string | null>('1');
   // Trimestre en cours tant que l'enseignant n'en choisit pas un autre.
-  const { data: period } = useApi<{ trimester: Trimester }>('/me/teacher/period');
+  const { data: period } = useApi<{ trimester: Trimester; open: Trimester[] }>(
+    '/me/teacher/period',
+  );
   const [chosen, setChosen] = useState<Trimester | null>(null);
   const trim = chosen ?? period?.trimester ?? 'T1';
+  const [heldOn, setHeldOn] = useState(todayIso());
   const [saved, setSaved] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -55,6 +59,7 @@ export function GradesScreen() {
           trimester: trim,
           label: label.trim(),
           coefficient: Number(coef),
+          heldOn,
           entries,
         },
         `Notes « ${label.trim()} » · ${current.name}`,
@@ -76,8 +81,9 @@ export function GradesScreen() {
         title={`Nouvelle note · ${current.name}`}
         sub={`${current.subject} · ${TRIMS.find((t) => t.key === trim)!.label}`}
       />
-      <ClassPicker classes={classes} selected={selected} onSelect={select} />
+      <ClassPicker withSubject classes={classes} selected={selected} onSelect={select} />
       <Field label="Évaluation" value={label} onChangeText={setLabel} />
+      <DayPicker label="Date de l’évaluation" past value={heldOn} onChange={setHeldOn} />
       <View style={{ gap: 8 }}>
         <Muted size={13}>Coefficient</Muted>
         <Chips
@@ -89,7 +95,10 @@ export function GradesScreen() {
       <Seg
         value={trim}
         onChange={setChosen}
-        options={TRIMS.map((t) => ({ key: t.key, label: t.label }))}
+        options={TRIMS.filter((t) => period.open.includes(t.key)).map((t) => ({
+          key: t.key,
+          label: t.label,
+        }))}
       />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Muted>

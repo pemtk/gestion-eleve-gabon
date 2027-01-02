@@ -10,8 +10,9 @@ import {
   Query,
   StreamableFile,
 } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import {
+  compareClassNames,
   appreciationSchema,
   publishReportCardsSchema,
   TRIMESTERS,
@@ -53,8 +54,8 @@ export class ReportCardsController {
     const groups = await this.db
       .select({ id: classes.id, name: classes.name })
       .from(classes)
-      .where(eq(classes.schoolId, sid))
-      .orderBy(asc(classes.name));
+      .where(eq(classes.schoolId, sid));
+    groups.sort((a, b) => compareClassNames(a.name, b.name));
     const trimester = asked.trimester ?? current.trimester;
     if (!TRIMESTERS.includes(trimester as Trimester))
       throw new BadRequestException('Trimestre inconnu.');

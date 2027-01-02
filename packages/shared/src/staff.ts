@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { todayIso } from './format.js';
 import { isPhoneValid } from './validation.js';
 
 /** Ressources humaines : catégories, statuts, contrats et règles partagés par l'API et le web. */
@@ -171,11 +172,6 @@ export function addDays(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-/** Date du jour des pays couverts (tous à UTC+1), au format ISO. */
-export function todayIso(now = new Date()): string {
-  return new Date(now.getTime() + 3_600_000).toISOString().slice(0, 10);
 }
 
 /** État d'un contrat à une date donnée : toujours calculé, jamais enregistré (il change avec le temps). */

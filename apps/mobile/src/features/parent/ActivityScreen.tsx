@@ -183,6 +183,12 @@ export function ActivityScreen() {
       />
       <Btn
         variant="secondary"
+        icon="calendar-check"
+        label="Absences et retards"
+        onPress={() => router.push(`/parent/absences?kid=${d.kid.id}`)}
+      />
+      <Btn
+        variant="secondary"
         icon="wallet"
         label="Frais de scolarité"
         onPress={() => router.push(`/parent/scolarite?kid=${d.kid.id}`)}

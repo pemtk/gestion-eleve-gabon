@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { todayIso } from './format.js';
 import {
   addDays,
   contractInputSchema,
   contractNeedsAction,
   contractState,
   formatMoney,
-  todayIso,
 } from './staff.js';
 
 const base = {

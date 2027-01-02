@@ -7,20 +7,22 @@ import { B, Chips, Muted } from './ui';
 
 const WEEK = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
-/** Choix d'un jour : aujourd'hui, demain, ou n'importe quel jour suivant dans un calendrier. */
+/** Choix d'un jour : aujourd'hui, demain ou plus tard ; avec `past`, aujourd'hui, hier ou avant. */
 export function DayPicker({
   label,
   value,
   onChange,
+  past = false,
 }: {
   label: string;
+  past?: boolean;
   /** Jour choisi (AAAA-MM-JJ). */
   value: string;
   onChange: (day: string) => void;
 }) {
   const today = todayIso();
-  const tomorrow = addDays(today, 1);
-  const quick = value === today ? 'today' : value === tomorrow ? 'tomorrow' : 'other';
+  const next = addDays(today, past ? -1 : 1);
+  const quick = value === today ? 'today' : value === next ? 'next' : 'other';
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 8 }}>
@@ -28,19 +30,19 @@ export function DayPicker({
       <Chips
         options={[
           { key: 'today', label: 'Aujourd’hui' },
-          { key: 'tomorrow', label: 'Demain' },
+          { key: 'next', label: past ? 'Hier' : 'Demain' },
           { key: 'other', label: quick === 'other' ? longDate(dayFromIso(value)) : 'Autre jour' },
         ]}
         value={open ? 'other' : quick}
         onChange={(key) => {
           setOpen(key === 'other' && !open);
-          if (key !== 'other') onChange(key === 'today' ? today : tomorrow);
+          if (key !== 'other') onChange(key === 'today' ? today : next);
         }}
       />
       {open && (
         <MonthGrid
           value={value}
-          min={today}
+          {...(past ? { max: today } : { min: today })}
           onPick={(day) => {
             onChange(day);
             setOpen(false);
@@ -51,14 +53,16 @@ export function DayPicker({
   );
 }
 
-/** Un mois en grille, du lundi au dimanche ; les jours avant `min` ne se choisissent pas. */
+/** Un mois en grille, du lundi au dimanche ; les jours avant `min` ou après `max` ne se choisissent pas. */
 function MonthGrid({
   value,
-  min,
+  min = '',
+  max = '9999-12-31',
   onPick,
 }: {
   value: string;
-  min: string;
+  min?: string;
+  max?: string;
   onPick: (day: string) => void;
 }) {
   const [month, setMonth] = useState((value < min ? min : value).slice(0, 7));
@@ -80,7 +84,12 @@ function MonthGrid({
         <B semi style={{ flex: 1, textAlign: 'center' }}>
           {title}
         </B>
-        <MonthArrow icon="chevron-right" label="Mois suivant" onPress={() => setMonth(next)} />
+        <MonthArrow
+          icon="chevron-right"
+          label="Mois suivant"
+          disabled={next > max.slice(0, 7)}
+          onPress={() => setMonth(next)}
+        />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {WEEK.map((letter, index) => (
@@ -94,7 +103,7 @@ function MonthGrid({
         {Array.from({ length }, (_, index) => {
           const day = addDays(first, index);
           const on = day === value;
-          const disabled = day < min;
+          const disabled = day < min || day > max;
           return (
             <Pressable
               key={day}

@@ -53,9 +53,9 @@ describe('Espace enseignant (PostgreSQL)', () => {
       subject: string;
     }[];
     expect(classes.map((x) => [x.name, x.students])).toEqual([
-      ['3ème B', 8],
-      ['4ème A', 2],
       ['6ème C', 1],
+      ['4ème A', 2],
+      ['3ème B', 8],
     ]);
     expect(classes.every((x) => x.subject === 'Mathématiques')).toBe(true);
     const roster = (

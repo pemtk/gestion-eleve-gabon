@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { Form, Link, useNavigation, useSearchParams } from 'react-router';
-import { formatMoney, formatPhone, plural, toCents, type FeeAccountRow } from '@sge/shared';
+import {
+  compareClassNames,
+  formatMoney,
+  formatPhone,
+  plural,
+  toCents,
+  type FeeAccountRow,
+} from '@sge/shared';
 import { DataGrid, Pagination } from '~/components/blocks';
 import { Button, Input, Select, Tag } from '~/components/ui';
 
@@ -50,7 +57,7 @@ export function FeeAccountsTab({ rows }: { rows: FeeAccountRow[] }) {
           className="!w-auto"
         >
           <option value="">Toutes les classes</option>
-          {[...new Set(rows.map((row) => row.className))].sort().map((name) => (
+          {[...new Set(rows.map((row) => row.className))].sort(compareClassNames).map((name) => (
             <option key={name}>{name}</option>
           ))}
         </Select>

@@ -500,7 +500,7 @@ export const ALERT_PREFS = [
   { id: 'a1', label: 'Une tâche non faite 24 h avant l’échéance', on: true },
   { id: 'a2', label: 'Aucune activité pendant 3 jours', on: true },
   { id: 'a3', label: 'Une absence ou un retard', on: true },
-  { id: 'a4', label: 'Une nouvelle note publiée', on: false },
+  { id: 'a4', label: 'Une nouvelle note publiée', on: true },
 ];
 
 /* ---- Enseignant ---- */

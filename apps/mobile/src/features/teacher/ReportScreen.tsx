@@ -6,13 +6,17 @@ import { Avatar, B, Btn, Card, Field, H, Header, Muted, Screen } from '@/compone
 import { useSession } from '@/lib/session';
 import { C, R } from '@/theme';
 import { errorMessage } from './format';
+import { StudentPicker } from './components/StudentPicker';
 import { ErrorNote, SuccessNote } from './components/Notices';
 
 /** Signaler une difficulté ou un fait de vie scolaire concernant un élève (§6.7). */
 export function ReportScreen() {
   const router = useRouter();
   const { send } = useSession();
-  const { student, studentId } = useLocalSearchParams<{ student?: string; studentId?: string }>();
+  const asked = useLocalSearchParams<{ student?: string; studentId?: string }>();
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
+  const studentId = picked?.id ?? asked.studentId;
+  const student = picked?.name ?? asked.student;
   const [kind, setKind] = useState<'conduite' | 'confidentiel' | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +45,7 @@ export function ReportScreen() {
     return (
       <Screen gap={16}>
         <Header title="Signaler une situation" close />
-        <B color={C.n[700]}>Choisissez d’abord l’élève dans le suivi d’une de vos tâches.</B>
-        <Btn label="Ouvrir le suivi" onPress={() => router.replace('/prof/suivi')} />
+        <StudentPicker onPick={setPicked} />
       </Screen>
     );
   return (
@@ -64,7 +67,7 @@ export function ReportScreen() {
       {sent ? (
         <>
           <SuccessNote text={sent} />
-          <Btn label="Retour au suivi" onPress={() => router.back()} />
+          <Btn label="Terminer" onPress={() => router.back()} />
         </>
       ) : (
         <>

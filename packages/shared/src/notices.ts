@@ -169,7 +169,8 @@ export function renderNotice(
   params: NoticeParams,
 ): string {
   const template = (locale === 'sg' && sg[kind]) || fr[kind];
-  return template(params);
+  // Une date abrégée en fin de phrase (« 30 déc. ») apporte déjà son point.
+  return template(params).replace(/\.\.$/, '.');
 }
 
 /** Onglet de « Mon dossier » où mène une notification adressée à un membre du personnel ; absent pour les autres. */

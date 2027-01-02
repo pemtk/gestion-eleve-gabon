@@ -223,6 +223,15 @@ La direction donne à chaque collaborateur son propre accès (page « Accès »,
 - **Droits** : `fees.collect` pour encaisser et relancer, `fees.manage` pour les tarifs, les réductions et les annulations.
 - **Parents** (application, `/parent/scolarite`) : reste à payer, échéances et reçus. Le paiement se fait auprès de l'école.
 
+## Essai, emplois du temps et absences
+
+- **Essai** : une école en essai dispose des fonctions de la formule Standard (`openFeatures`). Un enseignant peut être ajouté dans toutes les formules ;
+  sans SMS inclus, il active son compte avec « Code SMS » et son numéro.
+- **Conflits d'horaire** (`TimetableConflictsService`) : classe, enseignant ou salle déjà pris. L'API répond 409 `TIMETABLE_CONFLICT` ; `force: true` garde
+  le créneau (classes regroupées, demi-groupes).
+- **Motif d'absence** : le parent le donne dans l'application (`/parent/absences`), l'école l'accepte ou non sur la page des absences.
+- **Notes** : chaque évaluation porte sa date ; un trimestre qui n'a pas commencé est refusé.
+
 ## Vie courante de l'école
 
 - **Départ et retour** : un élève ou un enseignant parti n'est jamais effacé. Son compte est fermé (le numéro redevient libre), ses notes,

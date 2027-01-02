@@ -147,7 +147,7 @@ export class TeacherAttendanceController {
       const reached = await this.notifications.notify(parents, {
         kind: e.status === 'R' ? 'late' : 'absence',
         params: { firstName: s.firstName, date: dateLabel(body.date) },
-        target: '/activite',
+        target: `/absences?kid=${e.studentId}`,
         pref: 'a3',
         dedupe: `a3:${e.studentId}:${body.date}`,
       });
