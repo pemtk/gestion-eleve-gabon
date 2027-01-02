@@ -182,6 +182,12 @@ export function ActivityScreen() {
         onPress={() => router.push(`/parent/resultats?kid=${d.kid.id}`)}
       />
       <Btn
+        variant="secondary"
+        icon="wallet"
+        label="Frais de scolarité"
+        onPress={() => router.push(`/parent/scolarite?kid=${d.kid.id}`)}
+      />
+      <Btn
         icon="message-circle"
         label="Écrire à l’enseignant"
         onPress={() => router.push('/parent/messages')}

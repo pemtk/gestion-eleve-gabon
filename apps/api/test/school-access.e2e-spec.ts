@@ -88,6 +88,7 @@ describe('Accès à l’espace établissement (PostgreSQL)', () => {
       '/ecole/paie',
       '/ecole/avances',
       '/ecole/rapports',
+      '/ecole/scolarite',
       '/ecole/notifications',
     ]);
     const censor = await join('Censeur');

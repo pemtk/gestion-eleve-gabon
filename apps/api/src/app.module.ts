@@ -42,6 +42,12 @@ import { ReportCardBuilder } from './report-cards/report-card-builder.service.js
 import { ReportCardsController } from './report-cards/report-cards.controller.js';
 import { ReportCardsService } from './report-cards/report-cards.service.js';
 import { TeacherRemarksController } from './report-cards/teacher-remarks.controller.js';
+import { FeeAccountsController } from './fees/fee-accounts.controller.js';
+import { FeeAccountsService } from './fees/fee-accounts.service.js';
+import { FeePaymentsService } from './fees/fee-payments.service.js';
+import { FeeReceiptsService } from './fees/fee-receipts.service.js';
+import { FeesController } from './fees/fees.controller.js';
+import { MyFeesController } from './fees/my-fees.controller.js';
 import { SchoolResultsController } from './school/life/school-results.controller.js';
 import { SchoolAnnouncementsController } from './school/life/school-announcements.controller.js';
 import { SchoolCasesController } from './school/life/school-cases.controller.js';
@@ -215,6 +221,9 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     SchoolYearsController,
     SchoolAbsencesController,
     SchoolResultsController,
+    FeesController,
+    FeeAccountsController,
+    MyFeesController,
     CoefficientsController,
     ReportCardsController,
     MyReportCardsController,
@@ -286,6 +295,9 @@ export const jwtSecret = () => requiredSecret('JWT_SECRET');
     IncidentsService,
     ReferentsService,
     RollLessonsService,
+    FeeAccountsService,
+    FeePaymentsService,
+    FeeReceiptsService,
     ReportCardBuilder,
     ReportCardsService,
     StudentFileService,

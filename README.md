@@ -213,6 +213,16 @@ La direction donne à chaque collaborateur son propre accès (page « Accès »,
   Les bulletins d'une année passée ne changent plus. La moyenne annuelle paraît au 3ème trimestre.
 - Ex æquo : même rang, le suivant est sauté (1, 2, 2, 4). Un élève sans note n'est pas classé.
 
+## Frais de scolarité
+
+- **Tarifs** : fixés pour l'année active, pour toute l'école ou certaines classes (`fees`, `fee_classes`). Chaque élève inscrit reçoit sa ligne dans
+  `student_fees` (`syncStudentFees`) ; un élève parti garde les frais échus avant son départ ; les années passées ne bougent plus.
+- **Encaissements** (`/ecole/scolarite`) : versement total ou partiel, réparti du frais le plus ancien au plus récent (`settleCharges`). Chaque versement
+  crée un reçu PDF numéroté par école (R-000001). Un encaissement ne s'efface pas : il s'annule avec un motif et son reçu reste dans l'historique.
+- **Impayés** : filtre « En retard », téléphone de la personne à joindre, relance des parents dans l'application (aucun SMS).
+- **Droits** : `fees.collect` pour encaisser et relancer, `fees.manage` pour les tarifs, les réductions et les annulations.
+- **Parents** (application, `/parent/scolarite`) : reste à payer, échéances et reçus. Le paiement se fait auprès de l'école.
+
 ## Vie courante de l'école
 
 - **Départ et retour** : un élève ou un enseignant parti n'est jamais effacé. Son compte est fermé (le numéro redevient libre), ses notes,

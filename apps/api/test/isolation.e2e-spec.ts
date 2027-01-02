@@ -413,6 +413,56 @@ describe('Isolation entre établissements', () => {
     expect((await get('/school/years', b)).body[0].active).toBe(true);
   });
 
+  it('tarifs, comptes et encaissements d’une autre école restent invisibles et intouchables', async () => {
+    const day = todayIso();
+    const send = (
+      token: string,
+      method: 'get' | 'put' | 'post' | 'delete',
+      path: string,
+      body?: object,
+    ) => c.api()[method](path).set(c.as(token)).send(body);
+    const fee = { label: 'Tarif secret', amount: '9000', dueOn: day };
+    const feeId = (await send(a, 'post', '/school/fees', fee).expect(201)).body
+      .id as string;
+    const payment = { amount: '1000', paidOn: day, method: 'Espèces' };
+    const account = '/school/fee-accounts/s1';
+    const paymentId = (
+      await send(a, 'post', `${account}/payments`, payment).expect(201)
+    ).body.id as string;
+
+    for (const path of ['/school/fees', '/school/fee-accounts'])
+      expect(JSON.stringify((await get(path, b)).body)).not.toContain('secret');
+    expect(
+      (await get(`/school/fee-payments?month=${day.slice(0, 7)}`, b)).body,
+    ).toEqual([]);
+    for (const row of (await get('/school/fee-accounts', b)).body)
+      expect(row.due).toBe('0.00');
+    await send(b, 'put', `/school/fees/${feeId}`, fee).expect(404);
+    await send(b, 'delete', `/school/fees/${feeId}`).expect(404);
+    await send(b, 'post', '/school/fees', {
+      ...fee,
+      classIds: ['3b'],
+    }).expect(404);
+    await send(b, 'get', account).expect(404);
+    await send(b, 'post', `${account}/payments`, payment).expect(404);
+    await send(b, 'put', `${account}/discount`, {
+      feeId,
+      amount: '10',
+      reason: 'x',
+    }).expect(404);
+    await send(b, 'get', `/school/fee-payments/${paymentId}/pdf`).expect(404);
+    await send(b, 'post', `/school/fee-payments/${paymentId}/cancel`, {
+      reason: 'x',
+    }).expect(404);
+    expect(
+      (
+        await send(b, 'post', '/school/fee-reminders', {
+          studentIds: ['s1'],
+        }).expect(201)
+      ).body,
+    ).toEqual({ reminded: 0, unreachable: 0 });
+  });
+
   it('coefficients, appréciations et bulletins d’une autre école restent invisibles et intouchables', async () => {
     const send = (token: string, method: 'put' | 'post', path: string) =>
       c.api()[method](path).set(c.as(token));

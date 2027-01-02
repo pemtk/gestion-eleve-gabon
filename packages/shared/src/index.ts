@@ -38,3 +38,4 @@ export * from './recruitment.js';
 export * from './branding.js';
 export * from './licensing.js';
 export * from './license-views.js';
+export * from './school-fees.js';

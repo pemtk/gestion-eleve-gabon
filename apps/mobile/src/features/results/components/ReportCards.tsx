@@ -2,12 +2,12 @@ import { Pressable, View } from 'react-native';
 import { formatAverage, rankLabel, trimesterLabel, type PublishedReportCard } from '@sge/shared';
 import { Icon } from '@/components/icon';
 import { B, H, Muted, Num } from '@/components/ui';
+import { useSignedDocument } from '@/lib/use-signed-document';
 import { C, R } from '@/theme';
-import { useReportCard } from '../use-report-card';
 
 /** Bulletins publiés par l'école, du plus récent au plus ancien ; un toucher ouvre le PDF. */
 export function ReportCards({ cards }: { cards: PublishedReportCard[] }) {
-  const { open, error } = useReportCard();
+  const { open, error } = useSignedDocument();
   if (!cards.length) return null;
   return (
     <View style={{ gap: 10 }}>
@@ -17,7 +17,7 @@ export function ReportCards({ cards }: { cards: PublishedReportCard[] }) {
       {cards.map((card) => (
         <Pressable
           key={card.id}
-          onPress={() => open(card.id)}
+          onPress={() => open(`/me/report-cards/${card.id}/url`)}
           accessibilityRole="button"
           accessibilityLabel={`Ouvrir le bulletin, ${trimesterLabel(card.trimester)} ${card.year}`}
           style={{

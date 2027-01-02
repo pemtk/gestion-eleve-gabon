@@ -20,6 +20,8 @@ export type NoticeKind =
   | 'grade_parent'
   | 'report_card_student'
   | 'report_card_parent'
+  | 'fee_paid'
+  | 'fee_reminder'
   | 'task_due_student'
   | 'task_due_parent'
   | 'inactive'
@@ -55,6 +57,8 @@ export const NOTICE_ICONS: Record<NoticeKind, string> = {
   grade_parent: 'award',
   report_card_student: 'file-text',
   report_card_parent: 'file-text',
+  fee_paid: 'hand-coins',
+  fee_reminder: 'wallet',
   task_due_student: 'clock',
   task_due_parent: 'clock',
   inactive: 'moon',
@@ -88,6 +92,8 @@ export interface NoticeParams {
   date?: string;
   subject?: string;
   label?: string;
+  /** Montant déjà mis en forme. */
+  amount?: string;
   title?: string;
   due?: string;
   /** Auteur d'une annonce. */
@@ -110,6 +116,8 @@ const fr: Record<NoticeKind, Template> = {
   grade_student: (p) => `Nouvelle note : ${p.subject}, publiée (${p.label}).`,
   grade_parent: (p) => `Nouvelle note pour ${p.firstName} : ${p.subject} (${p.label}).`,
   report_card_student: (p) => `Ton bulletin est disponible (${p.label}).`,
+  fee_paid: (p) => `Paiement reçu pour ${p.firstName} : ${p.amount}. Le reçu est disponible.`,
+  fee_reminder: (p) => `Frais de scolarité en retard pour ${p.firstName} : ${p.amount} à régler.`,
   report_card_parent: (p) => `Bulletin disponible pour ${p.firstName} (${p.label}).`,
   task_due_student: (p) => `« ${p.title} » (${p.subject}) est à rendre ${p.due}.`,
   task_due_parent: (p) => `${p.firstName} n’a pas encore fait « ${p.title} » (${p.due}).`,

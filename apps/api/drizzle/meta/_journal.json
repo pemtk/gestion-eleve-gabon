@@ -225,6 +225,13 @@
       "when": 1798888682665,
       "tag": "0031_report_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798889234718,
+      "tag": "0032_school_fees",
+      "breakpoints": true
     }
   ]
 }
